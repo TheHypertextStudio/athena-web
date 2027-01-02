@@ -98,7 +98,7 @@ it('reviews only explicit examples before generation and resumes the real saved 
   fireEvent.click(screen.getByRole('button', { name: 'Review selected examples' }));
   const ask = await screen.findByRole('button', { name: 'Ask Athena' });
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-  expect(screen.getByText(/Your existing work and labels stay as they are/)).toBeVisible();
+  expect(screen.getByText(/Your existing work and labels stay unchanged/)).toBeVisible();
   expect(mocks.preview).toHaveBeenCalledWith(
     { labelGroupId: groupId, labelId, kind: 'task', workIds: [workId] },
     expect.anything(),

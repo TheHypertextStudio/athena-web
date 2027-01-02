@@ -250,7 +250,7 @@ export default function TeamDetailClient(): JSX.Element {
                 onSave={(value) => {
                   saveDescription.mutate(value);
                 }}
-                placeholder="What is this team for? Anything you reference here shows up in its Library."
+                placeholder="What is this team for? Anything you mention here appears in the team's Library."
               />
             </MediaOriginProvider>
           </section>
@@ -390,7 +390,7 @@ function TeamLibraryTab({
         <EmptyState
           icon={Folder}
           title="Nothing in the library yet"
-          body="Mention a document or a project in the team description and it appears here — nobody has to attach it separately."
+          body="Documents and projects mentioned in the team description appear here automatically."
           cta={{
             label: 'Write the description',
             onClick: onWriteDescription,

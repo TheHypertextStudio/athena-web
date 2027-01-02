@@ -131,11 +131,10 @@ function GalleryDestination({ props }: { readonly props: GalleryReviewProps }): 
       <p className="text-body-medium text-on-surface-variant">
         {published
           ? `Members of ${props.workspaceName} can see and use the published templates.`
-          : 'Only you can see these drafts. You can share them with the workspace later.'}
+          : 'Only you can see these drafts until you share with the workspace.'}
       </p>
       <p className="text-body-medium text-on-surface-variant">
-        These are starting points for future work. Saving them does not create work or start
-        routines.
+        These are starting points for future work. Saving does not create work or start routines.
       </p>
     </Surface>
   );

@@ -61,7 +61,7 @@ function discountProgramSummaryText(
   program: DiscountProgramSummaryInput | undefined,
   programKey: ProgramKey,
 ): string {
-  if (!program) return 'Docket reviews eligible customer discounts before applying them.';
+  if (!program) return 'Customer discounts apply after Docket reviews your eligibility.';
   const planName = getPaidPlan(DISCOUNT_PROGRAMS[programKey].applicablePlanKey).name;
   return `${program.name} provides ${program.percentOff}% off ${planName} for ${program.reviewMonths} months after approval.`;
 }

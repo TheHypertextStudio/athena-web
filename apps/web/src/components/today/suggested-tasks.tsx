@@ -139,7 +139,7 @@ export default function SuggestedTasks({
           </p>
           <p className="text-on-surface-variant text-body-medium mt-1">
             {blockedPlan
-              ? 'Open the blocked task to resolve its dependency, or ask Athena to rebuild the plan.'
+              ? 'Open the blocked task to resolve the dependency, or ask Athena to rebuild the plan.'
               : 'No remaining task fits the time left. Athena can rebuild the rest of the day.'}
           </p>
         </div>

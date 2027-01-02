@@ -208,7 +208,7 @@ function GalleryAudienceStart({
     >
       <h2 className="text-headline-small">What are you organizing?</h2>
       <p className="text-body-large py-3">
-        Choose a starting point. You’ll review everything before it is added.
+        Choose a starting point. You’ll review everything before anything is added.
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {GALLERY_FORKS.map((fork) => (

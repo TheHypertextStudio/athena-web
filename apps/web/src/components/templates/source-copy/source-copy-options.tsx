@@ -107,7 +107,7 @@ export function SourceCopyOptions(props: OptionsProps): JSX.Element {
           {locked ? (
             <>
               <p className="text-body-medium">
-                Check whether this copy was saved before changing its choices.
+                Check whether this copy was saved before changing any choices.
               </p>
               <Button wrapLabel onClick={props.onCheck}>
                 Check copy result

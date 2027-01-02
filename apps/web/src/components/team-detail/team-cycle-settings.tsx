@@ -205,7 +205,7 @@ export function TeamCycleSettings({ orgId, team }: TeamCycleSettingsProps): JSX.
           Cycle cadence
         </h2>
         <p className="text-on-surface-variant text-body-medium mt-1">
-          Set the length of new cycles. Existing assignments keep their current dates.
+          Set the length of new cycles. Dates of existing assignments don’t change.
         </p>
       </div>
 

@@ -76,8 +76,7 @@ export function WorkTemplateReviewNestedVersion({
     return (
       <div className="flex min-w-0 flex-col gap-2">
         <Badge variant="outline" className="max-w-full break-words whitespace-normal">
-          Unpublished {pending.definition.name} — publish this template before the one that includes
-          it
+          Unpublished {pending.definition.name} — publish this template before the parent template
         </Badge>
         {pending.canEdit ? (
           <Button asChild variant="ghost" className="self-start">

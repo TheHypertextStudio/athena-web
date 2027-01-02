@@ -29,7 +29,7 @@ export function ConversionReview({
         </h1>
         <p className="text-body-medium text-on-surface-variant">
           Only the labels shown below will be removed. Descriptions, dates and contained work stay
-          as they are.
+          unchanged.
         </p>
       </header>
       <Surface

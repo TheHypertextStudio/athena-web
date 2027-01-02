@@ -77,7 +77,7 @@ function WorkspaceEmpty(): React.JSX.Element {
         No workspace yet
       </Text>
       <Text as="p" token="body-medium" tone="muted">
-        Switch into a workspace to see its projects and tasks here.
+        Switch into a workspace to see projects and tasks here.
       </Text>
     </div>
   );

@@ -137,7 +137,7 @@ export function WorkdayControls({ plan }: { readonly plan: ReadyPlanningControll
         <p role="status" className="text-body-medium text-on-surface-variant">
           {invalid
             ? 'Start must be before finish. Adjust the workday to schedule this day.'
-            : 'The workday has ended. Change its finish time to schedule more work.'}
+            : 'The workday has ended. Change the finish time to schedule more work.'}
         </p>
       ) : null}
     </div>

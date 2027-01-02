@@ -148,7 +148,7 @@ function IncludedWorkOutline({
           Included work
         </h2>
         <p className="text-body-medium text-on-surface-variant">
-          Add the work you want to include. Open an item to edit its details.
+          Add the work you want to include. Open an item to edit details.
         </p>
       </div>
       <CreatedTogether
@@ -200,7 +200,7 @@ function CreatedTogether({
             <>
               <p className="text-body-medium">No included work yet</p>
               <p className="text-body-medium text-on-surface-variant">
-                {`A new ${noun} can stand on its own. Add work only when it belongs in every new ${noun}.`}
+                {`A new ${noun} can start empty. Add only the work that every new ${noun} needs.`}
               </p>
             </>
           ) : null}

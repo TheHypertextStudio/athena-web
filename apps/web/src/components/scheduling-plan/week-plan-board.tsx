@@ -35,12 +35,12 @@ import { WeekAllocation } from './week-allocation';
 
 /** Stable machine code → application-owned sentence. Never a server string. */
 const UNPLACED_COPY: Readonly<Record<UnplacedDemandOut['reason'], string>> = {
-  no_matching_window: 'There was no window of the right kind for it this week.',
+  no_matching_window: 'No suitable time window was open this week.',
   window_too_short: 'Every window left was shorter than one session needs.',
-  missing_location: 'It needs a location before it can be scheduled.',
-  missing_attendees: 'It needs at least one person before it can be scheduled.',
-  no_source_event: 'It follows an event, and there was no event to follow.',
-  week_full: 'The week filled up before it got a turn.',
+  missing_location: 'Scheduling needs a location.',
+  missing_attendees: 'Scheduling needs at least one person.',
+  no_source_event: 'There was no event to follow this week.',
+  week_full: 'The week filled up first.',
 };
 
 /**
@@ -317,7 +317,7 @@ function BlockCard(props: {
       )}
       {block.anchorCalendarItemId === null ? null : (
         <Text token="label-medium" tone="muted">
-          Follows the block above it
+          Follows the block above
         </Text>
       )}
     </article>

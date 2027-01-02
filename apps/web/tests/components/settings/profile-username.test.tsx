@@ -109,7 +109,7 @@ describe('ProfileUsername', () => {
     expect(await screen.findByDisplayValue('@ada.example.com')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Disconnected from your account');
     expect(screen.getByDisplayValue('@ada.example.com')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('link', { name: 'Fix it on pds.example.org' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Fix username on pds.example.org' })).toHaveAttribute(
       'href',
       'https://pds.example.org',
     );
@@ -164,7 +164,7 @@ describe('ProfileUsername', () => {
     try {
       render(<ProfileUsername />, { wrapper: wrapper() });
       expect(
-        await screen.findByText('That ATProto account already has its own Docket account.'),
+        await screen.findByText('That ATProto account already has a separate Docket account.'),
       ).toBeInTheDocument();
       expect(authFetch).toHaveBeenCalledWith('/atproto/pending/adopt', {
         method: 'POST',

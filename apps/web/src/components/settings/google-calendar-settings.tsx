@@ -568,7 +568,7 @@ export default function GoogleCalendarSettings(): JSX.Element {
           <EmptyState
             icon={Calendar}
             title="No Google account linked"
-            body="Link a Google account, then choose which of its calendars appear in Docket."
+            body="Link a Google account, then choose which calendars appear in Docket."
             frame="none"
             {...(googleAvailable
               ? {
@@ -629,7 +629,7 @@ export default function GoogleCalendarSettings(): JSX.Element {
           }
           if (
             !window.confirm(
-              'Remove this calendar from the linked account? Docket will keep its task links and saved metadata.',
+              'Remove this calendar from the linked account? Docket will keep the task links and saved details.',
             )
           ) {
             return;

@@ -128,8 +128,8 @@ export function Roadmap({
         </div>
         {lanes.length === 0 ? (
           <p className="text-on-surface-variant text-body-medium rounded-lg p-4 text-center">
-            No {programNoun.toLowerCase()} lanes — link a {programNoun.toLowerCase()} to this theme
-            to track it as an ongoing lane.
+            No {programNoun.toLowerCase()} lanes. Link a {programNoun.toLowerCase()} to this theme
+            to track ongoing work.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">

@@ -83,9 +83,8 @@ export default function TriagePage(): JSX.Element {
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-on-surface text-title-large">Triage</h1>
           <p className="text-on-surface-variant text-body-medium">
-            Unsorted incoming work — {taskNounPlural.toLowerCase()} that have no home yet. Sort each
-            one onward into a {projectNoun.toLowerCase()} or {programNoun.toLowerCase()}, or dismiss
-            it.
+            Incoming {taskNounPlural.toLowerCase()} without a {projectNoun.toLowerCase()} or{' '}
+            {programNoun.toLowerCase()}. Assign or dismiss each one.
           </p>
         </div>
         <InPageFindButton onClick={openSearch} />

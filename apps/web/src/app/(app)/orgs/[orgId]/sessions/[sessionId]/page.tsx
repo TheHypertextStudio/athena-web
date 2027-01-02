@@ -134,7 +134,7 @@ export default function SessionViewPage(): JSX.Element {
             <EmptyState
               icon={Activity}
               title="No activity yet"
-              body="When the agent starts working, its steps will appear here."
+              body="Steps appear here once the agent starts working."
             />
           ) : (
             <ul className="flex flex-col gap-4">

@@ -162,7 +162,7 @@ function ChannelPreviews({
         </div>
       ) : (
         <Text as="p" token="body-medium" tone="muted">
-          Create or select an announcement to see how it renders per channel.
+          Create or select an announcement to preview each channel.
         </Text>
       )}
     </Stack>

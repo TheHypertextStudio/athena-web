@@ -263,7 +263,7 @@ export default function CyclesClient(): JSX.Element {
         <QueryLoadFailure title={cycleNounPlural} query={cyclesQ} />
       ) : total === 0 ? (
         // Only reachable with no team to roll for — cycles auto-materialize per team cadence.
-        <EmptyState icon={RefreshCw} title={`${cycleNounPlural} roll on their own`} />
+        <EmptyState icon={RefreshCw} title={`${cycleNounPlural} are automatic`} />
       ) : applied.rows.length === 0 ? (
         <EmptyState icon={RefreshCw} title={`No matching ${cycleNounPlural.toLowerCase()}`} />
       ) : applied.groups ? (

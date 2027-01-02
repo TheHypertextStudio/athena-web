@@ -29,7 +29,7 @@ export default function NotionMirrorPage(): JSX.Element {
   return (
     <SettingsSectionPage
       title="Notion"
-      description="Build databases in your Notion workspace from your Docket work, and keep them current."
+      description="Create up-to-date Notion databases from your Docket work."
       parent={parent}
     >
       <NotionMirrorPanel orgId={orgId} canManage={canManage} />

@@ -124,7 +124,7 @@ function FocusHeading(props: {
   const { data } = props;
   const accepted = data.accepted.at(-1);
   const detail = data.draft
-    ? 'Review these outcomes, then commit to them.'
+    ? 'Review and commit to these outcomes.'
     : accepted
       ? `${String(accepted.focus.objectives.length)} ${accepted.focus.objectives.length === 1 ? 'outcome' : 'outcomes'} you chose`
       : 'Choose what would make this week count.';

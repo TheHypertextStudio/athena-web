@@ -171,7 +171,7 @@ export function StatusEntitySection({
       {scopeForked && canManage && onReset !== undefined ? (
         <div className="bg-surface-container-low flex items-center justify-between gap-4 rounded-lg px-3 py-2.5">
           <p className="text-on-surface-variant text-body-medium">
-            This team keeps its own statuses.
+            This team uses separate statuses.
           </p>
           <Button type="button" variant="ghost" size="sm" onClick={onReset}>
             Reset to workspace default

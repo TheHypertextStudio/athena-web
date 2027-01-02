@@ -177,7 +177,7 @@ interface FetchFacetPageInput<TTarget extends ViewTarget> {
 
 function fetchFacetPage<TTarget extends ViewTarget>(input: FetchFacetPageInput<TTarget>) {
   if (!input.facetRequest) {
-    throw new UserFacingError('Choose a filter field before loading its options.');
+    throw new UserFacingError('Choose a filter field before loading options.');
   }
   const pageRequest = parseFacetRequest(input.target, {
     ...input.facetRequest,

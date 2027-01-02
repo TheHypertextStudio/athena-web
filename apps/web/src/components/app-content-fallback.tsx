@@ -32,7 +32,7 @@ const FALLBACK_COPY: Readonly<
   'not-found': {
     eyebrow: '404',
     title: 'This page doesn’t exist',
-    body: 'It may have moved, or the link may be out of date.',
+    body: 'The page may have moved, or the link may be out of date.',
   },
 };
 

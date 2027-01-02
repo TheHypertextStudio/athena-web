@@ -43,7 +43,7 @@ function LabelChoice({
   return (
     <Field
       label={`Map ${suggestion} for ${item.name}`}
-      description="Choose an existing destination label, or leave it out."
+      description="Choose an existing destination label, or none."
     >
       <EntitySelect
         disabled={props.disabled}

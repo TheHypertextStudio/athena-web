@@ -71,8 +71,8 @@ function StatusBoard({ status }: { readonly status: AdminStatus }): JSX.Element 
       {status.probesEnabled ? null : (
         <AdminSection title="Probing is off">
           <Text as="p" token="body-medium" tone="muted">
-            Scheduled checks are switched off, so everything below is as old as the last pass that
-            ran. Turn them back on in Settings.
+            Scheduled checks are switched off, so everything below dates from the last run. Turn
+            scheduled checks back on in Settings.
           </Text>
         </AdminSection>
       )}
@@ -87,7 +87,7 @@ function StatusBoard({ status }: { readonly status: AdminStatus }): JSX.Element 
 
       <AdminSection
         title="Dependencies"
-        description="Read from the requests we actually sent, so a provider failing real work shows here even while it answers a ping."
+        description="Based on real requests, so a provider that fails real work shows here even when pings succeed."
         body="rows"
       >
         <AdminList label="Dependencies">

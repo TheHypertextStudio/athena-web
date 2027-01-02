@@ -97,8 +97,8 @@ function TemplateFormContent({
       ) : null}
       {initial?.isBase ? (
         <p className="text-body-medium text-on-surface-variant">
-          Every item of this kind can use the blank template. Its name follows your workspace’s
-          terminology.
+          Every item of this kind can use the blank template. The template name follows your
+          workspace’s terminology.
         </p>
       ) : null}
       {validation ? (
@@ -146,8 +146,7 @@ function TemplateFormContent({
           </>
         ) : (
           <p className="text-body-medium text-on-surface-variant">
-            Save a private draft to keep this template. Then publish it when your workspace is ready
-            to use it.
+            Save a private draft to keep this template, then publish when your workspace is ready.
           </p>
         )}
       </TemplateDefinitionSections>

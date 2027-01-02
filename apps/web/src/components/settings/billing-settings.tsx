@@ -299,8 +299,8 @@ function BillingStatusDetails({
       ) : null}
       {product?.status === 'canceled' ? (
         <p className="text-on-surface-variant text-body-medium">
-          Shared work is read-only. Docket keeps it available for viewing and export, and an
-          administrator can reactivate Pro at any time.
+          Shared work is read-only. You can still view and export everything, and an administrator
+          can reactivate Pro at any time.
         </p>
       ) : null}
       {effectiveDiscount ? (

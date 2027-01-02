@@ -377,7 +377,7 @@ describe('SignInClient', () => {
     [
       'accepted',
       'Your invitation to Acme Corp was already used',
-      'If you used it, sign in to open the workspace.',
+      'If you accepted the invitation, sign in to open the workspace.',
     ],
   ] as const)('says before sign-in that an invitation is %s', (status, title, next) => {
     window.history.replaceState(null, '', '/sign-in?callbackURL=%2Finvitations%2Ftok-abc');

@@ -520,7 +520,7 @@ describe('PlacesSettingsPage', () => {
     expect(screen.getByRole('switch', { name: 'Automatic location' })).not.toBeChecked();
     expect(
       screen.getByText(
-        'Location permission is off. Allow it in this browser’s site settings, then turn automatic location on again.',
+        'Location permission is off. Allow location in this browser’s site settings, then turn automatic location on again.',
       ),
     ).toBeVisible();
     expect(localStorage.getItem('docket.work-location.device-opt-in')).toBe('0');

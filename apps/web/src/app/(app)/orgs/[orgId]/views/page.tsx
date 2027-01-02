@@ -99,7 +99,7 @@ export default function ViewsPage(): JSX.Element {
               <EmptyState
                 icon={LayoutGrid}
                 title="No saved views"
-                body="Build a query below with filters and grouping, then save it to come back to it in one click."
+                body="Build a query with filters and grouping below. A saved view opens in one click."
                 frame="none"
               />
             ) : (

@@ -6,10 +6,10 @@ import { InlineBanner } from '@docket/ui/components';
 import type { JSX } from 'react';
 
 const COPY: Record<BlueprintWarningCode, string> = {
-  missing_anchor: 'Dated work has no parent date. Choose its timing in the draft.',
-  waiting_completion: 'Timing waits for other work to finish. Review its completion rule.',
+  missing_anchor: 'Dated work has no parent date. Choose timing in the draft.',
+  waiting_completion: 'Timing waits for other work to finish. Review the completion rule.',
   capture_actor: 'A specific person becomes unassigned. Choose who should own future work.',
-  capture_team: 'A specific team was removed. Choose how future work finds its team.',
+  capture_team: 'A specific team was removed. Choose how future work gets a team.',
   capture_schedule_assignment:
     'Specific schedule assignments were removed. Choose who should own future work.',
   capture_schedule_provider:
@@ -17,7 +17,7 @@ const COPY: Record<BlueprintWarningCode, string> = {
   capture_schedule_cadence:
     'Some repeat dates could not be copied. Check when the routines should run.',
   capture_schedule_draft:
-    'Private schedule changes are not copied. Check each new routine before it runs.',
+    'Private schedule changes are not copied. Check each new routine before the first run.',
   capture_cycle: 'A specific cycle was removed. Review how future work joins a cycle.',
   capture_dependency: 'A link to work outside this group was left out. Check the work order.',
   actor_unavailable:

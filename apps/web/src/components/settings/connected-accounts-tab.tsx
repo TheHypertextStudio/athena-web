@@ -116,7 +116,7 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
   return (
     <section className="flex flex-col gap-4" aria-label="Connected accounts">
       <p className="text-on-surface-variant text-body-medium max-w-prose">
-        Link the external accounts you work in — Docket can then sync their work. Choose what
+        Link the external accounts you work in so Docket can sync work from each one. Choose what
         actually syncs, and into which workspace, in{' '}
         <NextLink
           href={`/orgs/${orgId}/settings/connections`}

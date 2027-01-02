@@ -47,7 +47,7 @@ export function integrationStatusLabel(existing: IntegrationOut): string {
   // else, you would reasonably assume it keeps itself current.
   const cadence =
     existing.syncCadenceMinutes === null ? null : cadencePhrase(existing.syncCadenceMinutes);
-  const rhythm = cadence === null ? ' · Syncs when you ask it to' : ` · Syncs ${cadence}`;
+  const rhythm = cadence === null ? ' · Syncs when you ask' : ` · Syncs ${cadence}`;
   if (existing.lastSyncedAt)
     return `Connected · Last synced ${relativeTime(existing.lastSyncedAt)}${rhythm}`;
   return `Connected${rhythm}`;
@@ -83,4 +83,4 @@ export function isHealthyStatus(status: IntegrationOut['status']): boolean {
  * reader cannot see.
  */
 export const CONNECTION_ERROR_MESSAGE =
-  'This connection needs attention. Reconnect it to restore syncing.';
+  'This connection needs attention. Reconnect to restore syncing.';

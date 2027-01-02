@@ -168,7 +168,7 @@ function RecoveryControls({
       {plan.savedDraftReview ? (
         <InlineBanner
           tone="info"
-          title={`Saved plan: ${plan.savedDraftReview.draft.tasks.length} tasks and ${plan.savedDraftReview.draft.sessions.length} blocks. Applying it replaces the edits shown here.`}
+          title={`Saved plan: ${plan.savedDraftReview.draft.tasks.length} tasks and ${plan.savedDraftReview.draft.sessions.length} blocks. Using the saved plan replaces the edits shown here.`}
           action={{
             label: 'Use saved plan',
             onSelect: () => {

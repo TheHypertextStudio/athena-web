@@ -104,9 +104,9 @@ function FixUsername({ server }: FixUsernameProps): JSX.Element {
         href={`https://${server}`}
         target="_blank"
         rel="noreferrer"
-        aria-label={`Fix it on ${server}`}
+        aria-label={`Fix username on ${server}`}
       >
-        Fix it
+        Fix username
       </a>
     </Button>
   );

@@ -141,7 +141,7 @@ it('waits for real Undo and explains actual retained definitions without simulat
   );
   expect(screen.getByRole('heading', { name: 'This copy was undone' })).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Templates kept' })).toBeVisible();
-  expect(screen.getByText(/changed after it was copied/)).toBeVisible();
+  expect(screen.getByText(/changed after copying/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Undo this copy' })).not.toBeInTheDocument();
 });
 
@@ -209,7 +209,9 @@ it('explains the next real prerequisite before its parent without repeating page
   render(<GalleryCopyBundle bundle={bundle()} orgId={orgId} onNew={vi.fn()} />);
   expect(screen.getByRole('heading', { name: 'Continue setup', level: 2 })).toBeVisible();
   expect(
-    screen.getByText('Edited community dinner uses this template. Review and share it first.'),
+    screen.getByText(
+      'Edited community dinner uses this template, so review and share this one first.',
+    ),
   ).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Selected templates', level: 2 })).toBeVisible();
   expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();

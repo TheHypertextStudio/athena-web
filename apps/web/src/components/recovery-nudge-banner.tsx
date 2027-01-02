@@ -71,7 +71,7 @@ export function RecoveryNudgeBanner({
   if (!noCodes && !lowCodes) return null;
 
   const message = noCodes
-    ? 'Set up recovery codes — they’re the only way back in if you lose your passkey.'
+    ? 'Set up recovery codes to keep access if you lose your passkey.'
     : `You’re low on recovery codes (${status.remaining} left). Regenerate a fresh set.`;
   const actionLabel = noCodes ? 'Set up recovery codes' : 'Regenerate recovery codes';
 

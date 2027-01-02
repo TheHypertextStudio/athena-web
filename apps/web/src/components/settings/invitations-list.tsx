@@ -77,7 +77,7 @@ export function InvitationsList({
       <EmptyState
         icon={Inbox}
         title="No pending invitations"
-        body="Invite someone and their invitation stays here until they accept it or it expires."
+        body="Invite someone, and the invitation stays here until accepted or expired."
         frame="none"
       />
     );

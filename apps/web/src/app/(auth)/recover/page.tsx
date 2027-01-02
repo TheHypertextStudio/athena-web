@@ -198,7 +198,6 @@ export default function RecoverPage(): JSX.Element {
       description="Enter the email and recovery code for this account."
       footer={
         <>
-          Remembered it?{' '}
           <Link
             href={withReturnPath('/sign-in', returnPath)}
             className="text-primary font-emphasis underline-offset-4 hover:underline"

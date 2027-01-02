@@ -62,7 +62,7 @@ export function GalleryBundleUndo({
                 </Link>
                 <p className="text-body-medium text-on-surface-variant">
                   {entry.reason === 'changed_since'
-                    ? 'Kept because this template changed after it was copied.'
+                    ? 'Kept because this template changed after copying.'
                     : 'Kept because this template is being used.'}
                 </p>
               </li>

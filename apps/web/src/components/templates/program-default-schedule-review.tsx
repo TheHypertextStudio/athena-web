@@ -31,8 +31,8 @@ export function ProgramDefaultScheduleReview({
     >
       <h2 className="text-title-large">Repeating work</h2>
       <p className="text-body-medium text-on-surface-variant">
-        Each new {program} gets its own repeat schedules. Changing this template later leaves
-        existing schedules as they are.
+        Each new {program} gets separate repeat schedules. Later template changes don’t affect
+        existing schedules.
       </p>
       <ol className="flex min-w-0 flex-col gap-4">
         {values.map((value) => (

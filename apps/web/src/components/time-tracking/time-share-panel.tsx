@@ -113,9 +113,8 @@ export function TimeSharePanel(): JSX.Element {
           Show what you are working on
         </Text>
         <Text as="p" token="body-medium" tone="muted" className="max-w-prose">
-          Create a link key and a widget on your own website can show the task you are tracking
-          right now. It can see nothing else — no history, no totals, no other work — and you can
-          turn it off at any time.
+          Create a link key so a widget on your website can show the task you are tracking now. The
+          widget sees no history, totals, or other work. You can turn the link off at any time.
         </Text>
       </div>
 
@@ -137,7 +136,7 @@ export function TimeSharePanel(): JSX.Element {
           Show the task’s name
         </ShareOption>
         <ShareOption checked={includeWorkspace} onChange={setIncludeWorkspace}>
-          Show which workspace it belongs to
+          Show the task's workspace
         </ShareOption>
         <Text as="p" token="body-medium" tone="muted">
           The key is shown once, right after you create the key, and cannot be recovered afterwards.
@@ -168,7 +167,7 @@ export function TimeSharePanel(): JSX.Element {
 
       {minted ? (
         <Surface tone="card" shape="medium" className="flex min-w-0 flex-col gap-3 p-5">
-          <Text token="title-small">Copy this now — it is not shown again</Text>
+          <Text token="title-small">Copy this now. Docket won’t show this again.</Text>
           <Field label="Paste this into your page">
             <Textarea readOnly rows={8} value={minted.embedSnippet} className="font-mono" />
           </Field>

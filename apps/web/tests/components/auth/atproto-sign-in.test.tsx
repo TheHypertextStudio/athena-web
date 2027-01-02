@@ -123,7 +123,7 @@ describe('AtprotoSignInStep', () => {
     setLocation('/sign-in/atproto?error=atproto_account_in_use');
     render(<AtprotoSignInStep />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'That ATProto account already has its own Docket account.',
+      'That ATProto account already has a separate Docket account.',
     );
   });
 

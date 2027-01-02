@@ -38,8 +38,8 @@ export function LibraryEmptyState(): JSX.Element {
         Create a plan you can use again.
       </p>
       <p className="text-body-medium text-on-surface-variant max-w-prose">
-        Choose Define work to shape your own, or browse starting points to adapt an example. Save a
-        draft as you go; publish when it is ready for your workspace to use.
+        Choose Define work to create your own, or browse starting points to adapt an example. Save
+        drafts along the way, and publish when your workspace can use the template.
       </p>
     </Surface>
   );

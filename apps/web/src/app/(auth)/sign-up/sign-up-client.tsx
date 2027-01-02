@@ -56,7 +56,7 @@ function laterHeading(step: Exclude<SignUpStep, 'collect'>, email: string): Step
     return {
       eyebrow: 'Email verification',
       title: 'Check your email',
-      subtitle: `We emailed a 6-digit code to ${email.trim()}. Enter it to verify your address.`,
+      subtitle: `Enter the 6-digit code emailed to ${email.trim()} to verify your address.`,
     };
   }
   return {

@@ -54,8 +54,8 @@ export function AtprotoInfo(): JSX.Element {
       subhead="Your account in the Atmosphere"
       action={{ label: 'Learn more', href: ATPROTO_HELP_URL }}
     >
-      Bluesky and other apps on ATProto share one kind of account. It belongs to you, so you can use
-      it to sign in to Docket.
+      Your Bluesky or other ATProto account belongs to you, so the same account also works for
+      signing in to Docket.
     </RichTooltip>
   );
 }

@@ -136,7 +136,7 @@ async function readBlueprintFailure(
   const problem = await readProblemError(response, fallback);
   if (problem.code === 'blueprint_preview_stale') {
     await review();
-    return 'The included work changed. Review it again before creating your work.';
+    return 'The included work changed. Review the changes before creating your work.';
   }
   return failureSentence(problem, fallback);
 }

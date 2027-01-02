@@ -39,8 +39,8 @@ export function GalleryCopyResult(props: GalleryCopyResultProps): JSX.Element {
           ? (props.undoneDescription ??
             'This copy is still undone. Choose starting points to make a new copy.')
           : privateDrafts
-            ? 'Your selected templates are ready to review. Only you can see these drafts. Share them when you are ready.'
-            : `These templates are ready to use in ${workspaceName}. Existing work stays as it is.`}
+            ? 'Your selected templates are ready to review. Only you can see these drafts. Share when ready.'
+            : `These templates are ready to use in ${workspaceName}. Existing work is unchanged.`}
       </p>
       <CopyResultActions {...props} />
     </Surface>

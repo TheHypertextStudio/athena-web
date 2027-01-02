@@ -14,7 +14,7 @@ describe('StepAthena', () => {
 
     expect(screen.getByLabelText('What Athena does')).toBeInTheDocument();
     expect(screen.getByText(/Drafts a realistic daily plan/)).toBeInTheDocument();
-    expect(screen.getByText('How much should Athena do on its own?')).toBeInTheDocument();
+    expect(screen.getByText('How much should Athena do without asking?')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Act on routine work'));
     expect(onChange).toHaveBeenCalledWith('routine_autonomy');

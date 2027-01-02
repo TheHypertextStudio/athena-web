@@ -215,7 +215,7 @@ function clampIndex(index: number, total: number): number {
 
 /** Announce that a row is now held and the arrow keys will move it. */
 function grabbedMessage(name: string, position: number, total: number): string {
-  return `${name} grabbed, position ${position} of ${total}. Use the arrow keys to move it, then press Enter to drop it.`;
+  return `${name} grabbed, position ${position} of ${total}. Move with the arrow keys, then press Enter to drop.`;
 }
 
 /** Announce where a row sits mid-move. */

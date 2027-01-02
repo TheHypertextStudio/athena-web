@@ -240,8 +240,8 @@ export function NotionTableDesigner({
       </div>
 
       <p className="text-on-surface-variant text-body-medium max-w-prose">
-        This is what the table will look like in Notion, filled with your own rows. Click a column
-        to rename it or change what it shows. {directionNote(design.database.direction)}
+        A preview of the Notion table with your own rows. Click any column to rename the column or
+        change the data shown. {directionNote(design.database.direction)}
       </p>
 
       {/* A wide table must scroll inside its own container; the page itself never scrolls

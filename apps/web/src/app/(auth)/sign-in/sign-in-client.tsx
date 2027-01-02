@@ -223,7 +223,7 @@ function signInIntro(
     title: closed,
     description:
       invitation.status === 'accepted'
-        ? 'If you used it, sign in to open the workspace.'
+        ? 'If you accepted the invitation, sign in to open the workspace.'
         : askForNewInvitation(invitation),
     mark,
     footer,

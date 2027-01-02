@@ -39,7 +39,7 @@ const START_FAILED = 'We couldn’t reach your account’s server. Please try ag
 const RETURN_ERRORS: Readonly<Record<string, string>> = {
   atproto_denied: 'Sign-in was canceled on your server.',
   atproto_failed: 'We couldn’t finish signing you in. Please try again.',
-  atproto_account_in_use: 'That ATProto account already has its own Docket account.',
+  atproto_account_in_use: 'That ATProto account already has a separate Docket account.',
   atproto_identity_set: 'Your Docket account already uses a different ATProto account.',
   atproto_session_changed: 'You signed in as someone else before linking finished. Try again.',
   atproto_account_not_linked: 'No Docket account uses that ATProto account yet.',

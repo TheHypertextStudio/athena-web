@@ -61,7 +61,7 @@ function SuggestionWorkspace(props: Props): JSX.Element {
         <header className="space-y-2">
           <h1 className="text-headline-small">Suggest a template from labelled work</h1>
           <p className="text-body-medium text-on-surface-variant">
-            Choose examples of work you already do. Athena can turn their outline into a reusable
+            Choose examples of work you already do. Athena can use the outlines to draft a reusable
             starting point.
           </p>
         </header>

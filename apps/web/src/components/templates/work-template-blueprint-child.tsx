@@ -367,7 +367,7 @@ function ChildActions({
             onChange(removeBlueprintChild(blueprint, step.key));
           }}
         >
-          Remove work and its included items
+          Remove work and included items
         </Button>
       </div>
     </>

@@ -146,7 +146,7 @@ export function ProjectMilestonesField({
           // row being typed, rather than as an opaque refusal of the whole project on submit.
           if (value.length >= PROJECT_CREATE_MILESTONE_LIMIT) {
             throw new UserFacingError(
-              `A new project can start with at most ${String(PROJECT_CREATE_MILESTONE_LIMIT)} milestones. Create it, then add the rest from its Milestones list.`,
+              `A new project can start with at most ${String(PROJECT_CREATE_MILESTONE_LIMIT)} milestones. Create the project, then add the rest from the Milestones list.`,
             );
           }
           onChange([...value, draftFrom(name)]);

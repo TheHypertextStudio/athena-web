@@ -115,7 +115,7 @@ function UsageReport({ usage }: { readonly usage: AdminAthenaUsage }): JSX.Eleme
         <SliceList slices={usage.byModel} />
       </AdminSection>
 
-      <AdminSection title="Where it ran">
+      <AdminSection title="Where Athena ran">
         <SliceList slices={usage.bySurface} label={(key) => SURFACE_LABEL[key] ?? key} />
       </AdminSection>
 

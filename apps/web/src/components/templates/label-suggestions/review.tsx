@@ -26,7 +26,7 @@ export function LabelSuggestionReview({
       </ul>
       <p className="text-body-medium text-on-surface-variant">
         Athena will use these saved descriptions to suggest starting work. Review the proposal in
-        Inbox before keeping a private draft. Your existing work and labels stay as they are.
+        Inbox before keeping a private draft. Your existing work and labels stay unchanged.
       </p>
     </section>
   );

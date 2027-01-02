@@ -16,7 +16,7 @@ export async function removeProgram(
   } catch (error) {
     if (error instanceof ApiRequestError && error.code === 'program_has_history') {
       throw new ApiRequestError({
-        message: `Archive this ${programLabel.toLowerCase()} to keep its recurring work and run history.`,
+        message: `Archive this ${programLabel.toLowerCase()} to keep the recurring work and run history.`,
         status: error.status,
         code: error.code,
         organizationId: error.organizationId,

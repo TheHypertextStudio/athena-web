@@ -38,7 +38,7 @@ export function syncStateCopy(state: string, reason: WorkLocationSyncReason | nu
   if (state === 'pending') return 'Preparing location sync';
   if (state === 'retrying') return 'Retrying safely';
   if (state === 'unsupported') return 'Work-location sync is not supported for this account.';
-  return 'This account needs attention before it can sync working locations.';
+  return 'This account needs attention before working locations can sync.';
 }
 
 /**

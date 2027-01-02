@@ -57,7 +57,7 @@ describe('fixRequest', () => {
       { path: ['items', 1, 'title'], message: DOMAIN_MESSAGE, kind: 'shape' },
     ]);
     expect(request.split('\n').slice(2)).toEqual([
-      '- Item "t1" (Write it): its parent "p9" is not a project in this import.',
+      '- Item "t1" (Write it): the parent "p9" is not a project in this import.',
       '- Item 2: needs a title.',
     ]);
     expect(request).not.toContain(DOMAIN_MESSAGE);

@@ -43,7 +43,7 @@ function useReview(orgId: string, proposalId: string) {
     } catch (error) {
       setFailure(
         error instanceof UserFacingError && error.status === 409
-          ? 'This template changed since you reviewed it. Review the latest version before deciding; your edits are preserved.'
+          ? 'This template changed after your review. Review the latest version before deciding. Your edits are preserved.'
           : 'This decision could not be saved. Try again.',
       );
       await query.refetch();
@@ -104,8 +104,8 @@ function reviewStatus(review: TemplateProposalReview): string {
   if (review.publicationState === 'published')
     return 'You published this template. Existing work is preserved.';
   if (review.state === 'kept')
-    return 'Saved as your private draft. Publish from the editor when you are ready to share it.';
-  return 'Keep a private draft, or adjust its outline first. Publishing is a separate choice.';
+    return 'Saved as your private draft. Publish from the editor when ready to share.';
+  return 'Keep a private draft, or adjust the outline first. Publishing is a separate choice.';
 }
 function ReviewContent({
   orgId,

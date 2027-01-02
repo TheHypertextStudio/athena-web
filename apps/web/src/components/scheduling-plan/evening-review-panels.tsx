@@ -255,7 +255,7 @@ function UnfinishedChoices(
         </Button>
       </ControlGroup>
       <Field
-        label="Or drop it, with a reason"
+        label="Or drop this, with a reason"
         description="Keep a note of why this no longer needs doing."
       >
         <ControlGroup controlSize="sm">

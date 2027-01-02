@@ -227,7 +227,7 @@ export default function FocusImmersive({ userId = null }: FocusImmersiveProps): 
               <div className="flex flex-col gap-2">
                 <Text token="headline-large">Ready for the next thing.</Text>
                 <Text token="body-large" tone="muted">
-                  Start from what your day suggests, or begin without naming it yet.
+                  Start with a suggestion from today, or start now and name the session later.
                 </Text>
               </div>
               <FocusIdle

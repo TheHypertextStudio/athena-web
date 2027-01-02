@@ -322,6 +322,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
         // Roving focus lives on the tabs; -1 keeps the list itself out of the tab order.
         tabIndex={-1}
         data-layout={scrollable ? 'scrollable' : 'fixed'}
+        data-density={density}
         onScroll={syncEdges}
         onKeyDown={(event) => {
           handleTabKey(event, onValueChange);

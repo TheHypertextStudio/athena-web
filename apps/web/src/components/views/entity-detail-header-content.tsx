@@ -117,11 +117,16 @@ export function FullDetailMasthead({
             <div
               className={cn(
                 'flex min-w-0 flex-col',
-                identityLayout === 'inline' ? 'gap-2' : 'gap-3',
+                subtitle ? 'gap-4' : identityLayout === 'inline' ? 'gap-2' : 'gap-3',
               )}
             >
               {subtitle ? (
-                <div className="text-on-surface-variant text-body-large min-w-0">{subtitle}</div>
+                <div
+                  data-detail-summary=""
+                  className="text-on-surface-variant text-body-large min-w-0"
+                >
+                  {subtitle}
+                </div>
               ) : null}
               {metadata}
             </div>

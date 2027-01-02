@@ -239,8 +239,8 @@ export function EditableTitle({
         // grew by 8px at the masthead's type scale — a heading that changed height the moment it
         // became editable, and a list row that grew when double-clicked into edit.
         'm-0 block [field-sizing:content] w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none',
-        // Tapped to focus, so it answers to the same coarse floor every other control does.
-        'coarse:min-h-10',
+        // A taller box to tap on touch, drawn at the text's own height so the summary stays close.
+        'coarse:-my-1.5 coarse:py-1.5',
         className,
       )}
     />

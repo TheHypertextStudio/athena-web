@@ -164,9 +164,21 @@
   margin-block-start: 0.5rem;
 }
 
+/* A compact tab pads its label by 8px. Pull the row back so the first label starts on the same edge
+ * as the title above it and the content below. */
+.detail-tabs [role='tablist'][data-density='compact'] {
+  margin-inline-start: -0.5rem;
+  width: calc(100% + 0.5rem);
+}
+
 /* Compact inline work mastheads keep identity, metadata, and tabs tight above the body. */
 [data-detail-identity='inline'] .detail-masthead {
   row-gap: 0.75rem;
+}
+
+/* A summary belongs to its title: it sits close under it, and the properties sit further off. */
+[data-detail-identity] .detail-masthead:has([data-detail-summary]) {
+  row-gap: 0.25rem;
 }
 
 [data-detail-identity='inline'] .masthead-content {
@@ -175,16 +187,6 @@
 
 [data-detail-identity='inline'] .detail-tabs {
   margin-block-start: 0.25rem;
-}
-
-/* A narrow work masthead already ends with an interactive property row. Keep its tabs adjacent. */
-@container (max-width: 35.999rem) {
-  [data-detail-identity='inline'] .masthead-content {
-    padding-block-end: 0;
-  }
-  [data-detail-identity='inline'] .detail-tabs {
-    margin-block-start: 0;
-  }
 }
 
 /*

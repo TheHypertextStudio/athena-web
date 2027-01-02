@@ -130,16 +130,21 @@
 
 /* Narrow panes keep identity and actions in separate lanes. A transformed, full-width compact title
  * otherwise paints underneath the timer controls. Keep the narrow-pane title readable at one size;
- * the existing secondary-row collapse still removes supporting metadata when scrolling. */
+ * the existing secondary-row collapse still removes supporting metadata when scrolling. Actions
+ * share the glyph's row, above the title, so nothing sits between the title and its summary. */
 @container (max-width: 55.999rem) {
   .detail-primary {
     grid-template-columns: var(--detail-expanded-glyph-size) minmax(0, 1fr);
     grid-template-rows: auto auto;
-    grid-template-areas:
-      'glyph title'
-      'actions actions';
+    grid-template-areas: 'glyph title';
     row-gap: 0.5rem;
     animation-name: none;
+  }
+
+  .detail-primary:has(> .detail-actions) {
+    grid-template-areas:
+      'glyph actions'
+      'title title';
   }
 
   .detail-title {

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "sunrise-gate-plugin/1",
+  "id": "docket-sunrise",
+  "name": "Docket",
+  "command": "node",
+  "arguments": ["./gate.mjs"],
+  "supportsAcknowledge": true
+}

@@ -276,7 +276,7 @@ function DraftText({ node, focusTitle = false, canEdit, setField }: DraftProps):
         label="Description"
         value={node.fields.description ?? ''}
         multiline
-        placeholder="Describe this work and the reason for the work"
+        placeholder="Describe the work and the purpose"
         disabled={!canEdit}
         onCommit={(description) => {
           setField({ description: description.length === 0 ? null : description });

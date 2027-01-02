@@ -25,7 +25,11 @@ function OpenedMenu(): React.JSX.Element {
   );
 }
 
-function RightClickedRow({ menuOpen }: { readonly menuOpen: boolean }): React.JSX.Element {
+interface RightClickedRowProps {
+  readonly menuOpen: boolean;
+}
+
+function RightClickedRow({ menuOpen }: RightClickedRowProps): React.JSX.Element {
   const [row, setRow] = React.useState<HTMLDivElement | null>(null);
   useMarkOpener(menuOpen ? row : null);
   return <div ref={setRow}>Row</div>;

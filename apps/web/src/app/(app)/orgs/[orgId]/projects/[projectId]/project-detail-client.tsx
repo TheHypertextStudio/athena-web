@@ -749,9 +749,7 @@ export default function ProjectDetailPage(): JSX.Element {
                     mutations.patchProject({ description });
                   }}
                   placeholder={
-                    canEdit
-                      ? 'Describe this work and the reason for the work…'
-                      : 'No description yet.'
+                    canEdit ? 'Describe the work and the purpose…' : 'No description yet.'
                   }
                 />
               </MediaOriginProvider>

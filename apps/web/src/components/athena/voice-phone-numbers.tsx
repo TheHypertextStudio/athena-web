@@ -58,11 +58,11 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { type JSX, useEffect, useMemo, useRef, useState } from 'react';
 
-import { QueryLoadFailure } from '@/components/feedback';
+import { QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { SettingsGroup } from '@/components/settings/settings-group';
 import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
 import { useReauth } from '@/components/settings/use-reauth';
-import { ConfirmDestructiveDialog, InlineBanner } from '@docket/ui/components';
+import { ConfirmDestructiveDialog } from '@docket/ui/components';
 
 import { api } from '@/lib/api';
 import { formatClock } from '@/lib/format-time';
@@ -789,9 +789,7 @@ export function VoicePhoneNumbers(): JSX.Element {
           </p>
         ) : null}
         {challengeNotice ? (
-          <InlineBanner tone="critical" title={challengeNotice.title}>
-            {challengeNotice.body}
-          </InlineBanner>
+          <FailureNotice title={challengeNotice.title} detail={challengeNotice.body} />
         ) : null}
       </>
     );

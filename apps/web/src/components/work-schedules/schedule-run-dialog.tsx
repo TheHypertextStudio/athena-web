@@ -1,7 +1,7 @@
 'use client';
 import { useState, type JSX } from 'react';
 import type { WorkScheduleOut } from '@docket/work/work-schedule-management';
-import { InlineBanner, todayIso } from '@docket/ui/components';
+import { todayIso } from '@docket/ui/components';
 import {
   Button,
   Dialog,
@@ -14,7 +14,6 @@ import {
   Field,
 } from '@docket/ui/primitives';
 import { DatePicker } from '@/components/date-picker';
-import { userErrorMessage } from '@/lib/problem';
 import { useWorkScheduleWrites } from './work-schedule-queries';
 
 /** Run one explicit civil date with a stable retry key while preserving rejected input. */
@@ -29,10 +28,8 @@ export function ScheduleRunDialog({
 }): JSX.Element {
   const [date, setDate] = useState(todayIso);
   const [key] = useState(() => `manual:${crypto.randomUUID()}`);
-  const [failure, setFailure] = useState<string | null>(null);
   const writes = useWorkScheduleWrites(orgId);
   const run = async (): Promise<void> => {
-    setFailure(null);
     try {
       await writes.run.mutateAsync({
         id: schedule.id,
@@ -43,10 +40,8 @@ export function ScheduleRunDialog({
           : {}),
       });
       onClose();
-    } catch (error) {
-      setFailure(
-        userErrorMessage(error, 'Could not run this schedule. Your date is kept. Try again.'),
-      );
+    } catch {
+      // The write reports its own failure. The dialog stays open with the date kept.
     }
   };
   return (
@@ -76,11 +71,6 @@ export function ScheduleRunDialog({
               triggerVariant="secondary"
             />
           </Field>
-          {failure ? (
-            <InlineBanner tone="critical" title="Run was not created">
-              {failure}
-            </InlineBanner>
-          ) : null}
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" disabled={writes.run.isPending} onClick={onClose}>

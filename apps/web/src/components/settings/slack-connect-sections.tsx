@@ -5,8 +5,9 @@
  */
 import type { JSX } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
+import { failureSentence } from '@/lib/failure-presentation';
 import { useAppSearchParams } from '@/lib/app-location';
-import { userErrorMessage } from '@/lib/problem';
 import { useApiMutation } from '@/lib/query';
 
 import { CardNote } from './card-note';
@@ -36,6 +37,8 @@ export function ConnectedSlackOrgSection({
   const searchParams = useAppSearchParams();
   const returnStatus = searchParams.get('slack');
   const install = useApiMutation({
+    // `ConnectFailure` says what failed.
+    failure: 'silent',
     mutationFn: () => fetchSlackOrgInstallUrl(orgId),
     onSuccess: (result) => {
       window.location.assign(result.url);
@@ -69,6 +72,8 @@ export function ConnectedSlackPersonalSection({
   const searchParams = useAppSearchParams();
   const returnStatus = searchParams.get('slack');
   const connect = useApiMutation({
+    // `ConnectFailure` says what failed.
+    failure: 'silent',
     mutationFn: () => fetchSlackPersonalConnectUrl(orgId),
     onSuccess: (result) => {
       window.location.assign(result.url);
@@ -109,13 +114,13 @@ function SlackReturnBanner({
   errorMessage,
 }: SlackReturnBannerProps): JSX.Element | null {
   if (error) {
-    return <CardNote tone="error">{userErrorMessage(error, fallbackMessage)}</CardNote>;
+    return <FailureNotice title={failureSentence(error, fallbackMessage)} />;
   }
   if (returnStatus === 'connected') {
     return <CardNote tone="muted">{connectedMessage}</CardNote>;
   }
   if (returnStatus === 'error') {
-    return <CardNote tone="error">{errorMessage}</CardNote>;
+    return <FailureNotice title={errorMessage} />;
   }
   return null;
 }

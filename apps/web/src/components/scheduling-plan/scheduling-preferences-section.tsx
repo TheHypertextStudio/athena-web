@@ -8,12 +8,11 @@ import type {
   WorkShape,
   WorkShapeProfile,
 } from '@docket/planning/scheduling-contract';
-import { InlineBanner } from '@docket/ui/components';
 import { Button, Select, Stack, Surface, Switch, Text } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
+import { QueryLoadFailure } from '@/components/feedback';
 import Link from '@/components/docket-link';
-import { userErrorMessage } from '@/lib/problem';
 
 import {
   useSchedulingPreferences,
@@ -172,11 +171,6 @@ function SchedulingPreferencesForm({
 
   return (
     <Stack gap={4}>
-      {save.error ? (
-        <InlineBanner tone="critical" title="Could not save weekly planning rules">
-          {userErrorMessage(save.error, 'Could not save your weekly scheduling preferences.')}
-        </InlineBanner>
-      ) : null}
       <AutoReorganizeToggle
         checked={autoReorganize}
         onChange={(checked) => {
@@ -252,9 +246,11 @@ export function SchedulingPreferencesSection(): JSX.Element | null {
         </div>
 
         {prefsQ.isError ? (
-          <InlineBanner tone="critical" title="Could not load scheduling preferences">
-            {userErrorMessage(prefsQ.error, 'Could not load your scheduling setup.')}
-          </InlineBanner>
+          <QueryLoadFailure
+            title="Scheduling preferences did not load."
+            query={prefsQ}
+            size="panel"
+          />
         ) : null}
 
         {prefs ? <SchedulingPreferencesForm key={prefsKey} prefs={prefs} shapes={shapes} /> : null}

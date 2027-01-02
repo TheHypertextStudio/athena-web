@@ -14,7 +14,7 @@ import {
   Surface,
   Tabs,
 } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
+import { LoadFailure } from '@/components/feedback';
 import { ComposerClosePrompt } from '@/components/composer/composer-close-prompt';
 import { scheduleTitleExample, selectScheduleTemplate } from './schedule-draft';
 import { ScheduleWorkFields, ScheduleWorkStartingFields } from './schedule-work-fields';
@@ -137,20 +137,16 @@ function ScheduleEditorFooter({
   readonly state: EditorState;
   readonly editing: boolean;
 }): JSX.Element {
-  const { options, failure, prompt } = state;
+  const { options, prompt } = state;
   return (
     <DialogFooter inset="responsive" className="flex-col gap-3 sm:flex-col sm:items-stretch">
       {options.error ? (
-        <InlineBanner tone="warning" title="Some responsibility choices are unavailable">
-          <Button variant="ghost" onClick={options.retry}>
-            Reload choices
-          </Button>
-        </InlineBanner>
-      ) : null}
-      {failure ? (
-        <InlineBanner tone="critical" title="Schedule was not saved">
-          {failure}
-        </InlineBanner>
+        <LoadFailure
+          title="Some responsibility choices did not load."
+          error={options.error}
+          onRetry={options.retry}
+          size="panel"
+        />
       ) : null}
       {prompt.confirming ? (
         <ComposerClosePrompt onKeepEditing={prompt.keepEditing} onDiscard={prompt.discard} />

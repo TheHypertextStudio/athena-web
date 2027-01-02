@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { chooseEntity } from '../support/pickers';
+import '../support/toaster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeQueryWrapper, okResponse } from '../support/query';
 
@@ -119,7 +120,7 @@ describe('Athena email setup', () => {
     fireEvent.click(screen.getByLabelText('Enable email conversations'));
     fireEvent.click(screen.getByLabelText('Automatically reply to me'));
     fireEvent.click(screen.getByRole('button', { name: 'Save email settings' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your changes are still here');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save email settings.');
     expect(screen.getByLabelText('Enable email conversations')).toBeChecked();
     expect(screen.queryByText('secret provider diagnostic')).not.toBeInTheDocument();
   });

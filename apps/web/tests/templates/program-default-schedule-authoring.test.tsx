@@ -15,6 +15,7 @@ import { VocabularyProvider } from '@docket/ui/hooks';
 import { BlueprintDefaultScheduleReview } from '@/components/composer/blueprint-default-schedule-review';
 import { ProgramDefaultSchedulePreview } from '@docket/work/work-template-blueprint';
 import { WorkTemplateForm } from '@/components/templates/work-template-authoring';
+import '../support/toaster';
 
 vi.mock('@/components/composer/work-template-picker', () => ({
   WorkTemplatePicker: ({

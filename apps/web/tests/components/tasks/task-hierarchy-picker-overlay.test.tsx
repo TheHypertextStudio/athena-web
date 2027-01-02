@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TaskHierarchyPickerOverlay } from '@/components/tasks/task-hierarchy-picker-overlay';
 import { makeQueryWrapper, okResponse, problemResponse } from '../../support/query';
+import '../../support/toaster';
 
 const { TASKS_GET, PROJECTS_GET, TEAMS_GET, REPARENT } = vi.hoisted(() => ({
   TASKS_GET: vi.fn(),

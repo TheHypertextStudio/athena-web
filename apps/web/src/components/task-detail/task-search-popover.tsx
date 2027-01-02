@@ -16,7 +16,7 @@ import type { TaskDetail } from '@docket/work/task-model';
 import { type JSX, type ReactElement, useCallback, useId, useMemo } from 'react';
 
 import { useCategoryOf } from '@/components/entity-display/use-work-status';
-import { OverlayErrorBanner } from '@/components/pickers/overlay-error-banner';
+import { OverlayFailureNotice } from '@/components/pickers/overlay-failure-notice';
 import type { TaskLink } from '@/lib/use-task-relations';
 import { useTaskSearchOptions } from '@/lib/use-task-search-options';
 
@@ -112,7 +112,7 @@ export function TaskSearchPopover({
         <PopoverAnchor asChild>{children}</PopoverAnchor>
       )}
       <PopoverContent width="lg" align="end">
-        {search.error ? <OverlayErrorBanner title={search.error} /> : null}
+        {search.error ? <OverlayFailureNotice title={search.error} /> : null}
         <PickerList
           options={search.options}
           selected={null}

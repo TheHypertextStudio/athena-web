@@ -21,7 +21,9 @@ interface AthenaActionsOptions {
 
 /** Whether a failed mutation's problem carries the given code or fell back to its HTTP status. */
 function isProblem(error: unknown, code: string, status: number): boolean {
-  return error instanceof ApiRequestError && (error.code === code || error.status === status);
+  if (!(error instanceof ApiRequestError)) return false;
+  // A response that carries its own code says more than its status does.
+  return error.code === undefined ? error.status === status : error.code === code;
 }
 
 /** The notice title for a failed undo: the change may already be gone, or already superseded. */
@@ -33,9 +35,9 @@ function undoFailureTitle(error: unknown): string | null {
   return null;
 }
 
-/** The notice title for a failed decision: a 409 means someone else already decided it. */
+/** The notice title for a failed decision that someone else had already made. */
 function decideFailureTitle(error: unknown): string | null {
-  if (isProblem(error, 'conflict', 409)) return 'This decision was already made.';
+  if (isProblem(error, 'already_answered', 409)) return 'This decision was already made.';
   return null;
 }
 

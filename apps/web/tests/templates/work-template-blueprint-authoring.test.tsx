@@ -18,6 +18,7 @@ import {
   WorkTemplateAuthoring,
   WorkTemplateForm,
 } from '@/components/templates/work-template-authoring';
+import '../support/toaster';
 describe('blueprint sample authoring', () => {
   it('waits for the canonical session owner before accepting new definition input', () => {
     mocks.sessionPending = true;
@@ -412,9 +413,6 @@ describe('blueprint sample authoring', () => {
     change('Title', 'Keep my child', child);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await screen.findByText(/Your changes are still here/);
-    expect(
-      within(screen.getByRole('banner')).getByText("Couldn't update the template"),
-    ).toBeVisible();
     expect(screen.getByLabelText('Title')).toHaveValue('Keep my child');
     expect(screen.queryByText('private provider failure')).not.toBeInTheDocument();
     view.unmount();

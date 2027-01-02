@@ -11,14 +11,14 @@ import type {
 } from '@docket/work/attachment-contract';
 import { type EntityMention } from '../../lib/contracts/mention';
 import { Link as LinkIcon, Plus } from '@docket/ui/icons';
-import { EmptyState, InlineBanner } from '@docket/ui/components';
+import { EmptyState } from '@docket/ui/components';
 import { Button } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 
 import MentionedResources from './mentioned-resources';
 import { ResourceFileUpload } from './resource-file-upload';
-import { LoadFailure } from '@/components/feedback';
+import { LoadFailure, FailureNotice } from '@/components/feedback';
 import type { ResourceLinkInput } from '@/lib/use-work-resources';
 import { ResourceAddForm } from './resource-add-form';
 import { ResourceDetailsDialog } from './resource-details-dialog';
@@ -224,10 +224,9 @@ function ResourceFailure({ message, failure, onRetry }: ResourceFailureProps): J
   if (failure !== undefined && failure !== null)
     return <LoadFailure title="Resources" error={failure} onRetry={onRetry} size="panel" />;
   return (
-    <InlineBanner
-      tone="critical"
+    <FailureNotice
       title={message}
-      {...(onRetry ? { action: { label: 'Try again', onSelect: onRetry } } : {})}
+      action={onRetry ? { label: 'Try again', onSelect: onRetry } : undefined}
     />
   );
 }

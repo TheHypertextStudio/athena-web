@@ -29,6 +29,7 @@ import {
   Select,
   Skeleton,
 } from '@docket/ui/primitives';
+import { FailureNotice } from '@/components/feedback';
 import { useAppSearchParams } from '@/lib/app-location';
 import { type JSX, useEffect, useId, useState } from 'react';
 
@@ -72,7 +73,6 @@ export function McpConnectorsSection({ orgId, canManage }: McpConnectorsSectionP
       { staleTime: STALE.volatile },
     ),
   );
-
   return (
     <SettingsGroup
       capability={SETTINGS_NODES.connectionsTools}
@@ -99,11 +99,8 @@ export function McpConnectorsSection({ orgId, canManage }: McpConnectorsSectionP
         </p>
       ) : null}
       {searchParams.get('mcp') === 'error' ? (
-        <InlineBanner tone="critical" title="Connection was not approved.">
-          Connect the server again and approve access when it asks.
-        </InlineBanner>
+        <FailureNotice title="Connection not approved. Connect the server again." />
       ) : null}
-
       {/* placeholder: the MCP tools connected to this workspace — how many and what each one is.
           The group heading above renders from a static string. */}
       {listQ.isLoading ? (

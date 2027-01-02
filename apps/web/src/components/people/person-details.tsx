@@ -10,11 +10,10 @@
  *
  * @see {@link file://../../../../../docs/engineering/specs/people.md}
  */
+import { failureMessage } from '@/lib/failure-presentation';
 import { Building, Mail, Phone, Trash2 } from '@docket/ui/icons';
 import { Button, Field, IconButton, Input, Select, Text } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
-
-import { userErrorMessage } from '@/lib/problem';
 
 import {
   type PersonContact,
@@ -204,7 +203,7 @@ function DetailsEditor({
       });
       onDone();
     } catch (caught) {
-      setError(userErrorMessage(caught, 'Could not save these details.'));
+      setError(failureMessage(caught, 'Could not save these details.'));
     }
   }
 

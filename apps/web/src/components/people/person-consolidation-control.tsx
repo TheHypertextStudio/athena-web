@@ -5,9 +5,10 @@ import { ActorId } from '@docket/identity-access/ids';
 import { EntitySelect } from '@docket/ui/components';
 import { useFocusOnMount } from '@docket/ui/hooks';
 import { Button, Popover, PopoverContent, PopoverTrigger, Text } from '@docket/ui/primitives';
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
+import { FailureNotice } from '@/components/feedback';
 import { useApiListQuery, useApiMutation, unwrap } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 import { useAppRouter } from '@/lib/interactions/navigation';
 import { peopleQuery } from './people-queries';
 
@@ -45,7 +46,7 @@ function useConsolidationReview(orgId: string, actorId: string) {
     try {
       await preview.mutateAsync(survivor);
     } catch (caught) {
-      setError(userErrorMessage(caught, 'Could not review these people.'));
+      setError(failureMessage(caught, 'Could not review these people.'));
     }
   };
   const confirm = async (): Promise<void> => {
@@ -55,7 +56,7 @@ function useConsolidationReview(orgId: string, actorId: string) {
       await merge.mutateAsync(survivor);
       router.replace(`/orgs/${orgId}/people/${survivor}`);
     } catch (caught) {
-      setError(userErrorMessage(caught, 'Could not combine these people.'));
+      setError(failureMessage(caught, 'Could not combine these people.'));
     }
   };
   const source = roster.data?.items.find((person) => person.actorId === actorId);
@@ -75,11 +76,7 @@ function ConsolidationReview({ orgId, actorId }: { orgId: string; actorId: strin
       ) : (
         <ConsolidationChoices actorId={actorId} state={state} />
       )}
-      {state.error ? (
-        <Text role="alert" token="body-medium" tone="error">
-          {state.error}
-        </Text>
-      ) : null}
+      {state.error ? <FailureNotice title={state.error} /> : null}
     </div>
   );
 }
@@ -167,6 +164,8 @@ function ConsolidationConfirmation({ state }: { state: ConsolidationState }): JS
 
 function useConsolidationRequests(orgId: string, actorId: string) {
   const preview = useApiMutation({
+    // The panel says what failed.
+    failure: 'silent',
     mutationFn: (survivorActorId: string) =>
       unwrap(
         () =>
@@ -178,6 +177,8 @@ function useConsolidationRequests(orgId: string, actorId: string) {
       ),
   });
   const merge = useApiMutation({
+    // The panel says what failed.
+    failure: 'silent',
     mutationFn: (survivorActorId: string) =>
       unwrap(
         () =>

@@ -21,6 +21,7 @@ import {
   useDailyPlanningPreferences,
   type DailyWorkScope,
 } from './daily-planning-queries';
+import { failureSentence } from '@/lib/failure-presentation';
 
 /** The screens in the focused daily flow. */
 export type Stage = 'yesterday' | 'plan' | 'add' | 'review' | 'confirmed';
@@ -117,8 +118,10 @@ function usePlanUndo(
       store.editDraft(previousAccepted);
       setPreviousAccepted(null);
       store.setError(null);
-    } catch {
-      if (store.isCurrentDate()) store.setError('Could not restore the previous plan. Try again.');
+    } catch (error) {
+      if (store.isCurrentDate()) {
+        store.setError(failureSentence(error, 'Could not restore the previous plan.'));
+      }
     }
   };
   return { previousAccepted, setPreviousAccepted, undoAdjustment };

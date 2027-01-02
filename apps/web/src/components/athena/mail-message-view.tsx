@@ -20,10 +20,10 @@ import {
   Text,
   Toolbar,
 } from '@docket/ui/primitives';
+import { failureMessage } from '@/lib/failure-presentation';
 import Link from '@/components/docket-link';
 import { type JSX, useState } from 'react';
 
-import { userErrorMessage } from '@/lib/problem';
 import { useApiQuery } from '@/lib/query';
 
 import { MailAttachDialog } from './mail-attach-dialog';
@@ -58,7 +58,7 @@ export function MailMessageView({ messageId }: MailMessageViewProps): JSX.Elemen
   const [attaching, setAttaching] = useState(false);
 
   const error = messageQ.error
-    ? userErrorMessage(messageQ.error, 'Could not load that message.')
+    ? failureMessage(messageQ.error, 'Could not load that message.')
     : null;
 
   if (error) {

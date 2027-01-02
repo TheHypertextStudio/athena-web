@@ -7,7 +7,7 @@ import type { NotificationOut } from '@docket/notifications/notification-contrac
 import { type JSX } from 'react';
 
 import { useActiveOrg } from '@/components/active-org';
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { ActivityRow } from '@/components/inbox/activity-row';
 import { notificationNeedsAction } from '@/components/inbox/notification-meta';
 import { NotificationRow } from '@/components/inbox/notification-row';
@@ -77,11 +77,7 @@ export default function InboxClient(): JSX.Element {
           ) : null}
         </div>
 
-        {error ? (
-          <PartialLoadBanner title="Inbox did not answer" onRetry={refetch}>
-            {error}
-          </PartialLoadBanner>
-        ) : null}
+        {error ? <PartialLoadNotice title={error} onRetry={refetch} /> : null}
 
         {/* ── Inbox feed (actionable) ───────────────────────────────────────── */}
         <LazyTabPanels

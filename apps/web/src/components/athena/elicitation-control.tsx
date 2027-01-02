@@ -32,6 +32,7 @@ import { type JSX, useCallback, useId, useRef, useState } from 'react';
 
 import { transferFile } from '@/lib/resumable-upload';
 import { uploadControl } from '@/lib/upload-control';
+import { failureSentence } from '@/lib/failure-presentation';
 
 /** Errors keyed by the dotted path the server reported them against. */
 export type ElicitationErrorMap = Readonly<Record<string, string>>;
@@ -434,8 +435,8 @@ function FileControl({
           byteSize: stored.byteSize,
         };
         onChange(control.multiple ? [...files, answer] : answer);
-      } catch {
-        setFailure('That file could not be uploaded. Try again.');
+      } catch (error) {
+        setFailure(failureSentence(error, 'That file could not be uploaded.'));
       } finally {
         setUploading(null);
       }

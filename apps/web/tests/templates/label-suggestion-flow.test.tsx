@@ -5,6 +5,7 @@ import { ContextProvider } from '@docket/ui/components';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LabelSuggestionPage } from '@/components/templates/label-suggestions/page';
+import '../support/toaster';
 const mocks = vi.hoisted(() => ({
   preview: vi.fn(),
   request: vi.fn(),
@@ -136,9 +137,7 @@ it('keeps failure copy owned and focused without inventing a completed proposal'
   choose();
   fireEvent.click(screen.getByRole('button', { name: 'Review selected examples' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Ask Athena' }));
-  await screen.findByText(
-    'This request could not be started. Try again; the saved request will be reused.',
-  );
+  await screen.findByText('Try again. Your choices are still here.');
   expect(screen.getByRole('region', { name: 'Review needed' })).toHaveFocus();
   expect(screen.queryByText('private provider diagnostic')).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Review proposed template' })).not.toBeInTheDocument();
@@ -155,7 +154,7 @@ it('discards the reviewed checkpoint when its label access is revoked', async ()
     screen.queryByRole('button', { name: 'Review selected examples' }),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByText('That label is no longer available. Choose another label to continue.'),
+    await screen.findByText('That label is no longer available. Choose another label to continue.'),
   ).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Ask Athena' })).not.toBeInTheDocument();
   mocks.sourceAvailable = true;

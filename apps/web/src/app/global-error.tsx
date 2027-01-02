@@ -26,9 +26,6 @@ export default function GlobalError({
         <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-4 px-6 py-12">
           <p className="text-on-surface-variant text-label-large">Page unavailable</p>
           <h1 className="text-headline-small">Couldn’t load Docket</h1>
-          <p className="text-on-surface-variant text-body-large">
-            Try again, or return to your work and continue from there.
-          </p>
           <div className="flex flex-wrap gap-3">
             <button
               type="button"

@@ -7,7 +7,8 @@ import type {
   BlueprintPreviewOptions,
 } from '@docket/work/work-template-blueprint';
 import { useApiQuery } from '@/lib/query';
-import { UserFacingError, userErrorMessage, readProblemError } from '@/lib/problem';
+import { failureSentence, failureMessage } from '@/lib/failure-presentation';
+import { UserFacingError, readProblemError } from '@/lib/problem';
 import { workTemplatesDef } from '@/components/templates/work-template-queries';
 import { BlueprintCreationPreviewDialog } from './blueprint-creation-preview';
 import {
@@ -122,7 +123,7 @@ async function readBlueprintFailure(
     await review();
     return 'The included work changed. Review it again before creating your work.';
   }
-  return userErrorMessage(problem, fallback);
+  return failureSentence(problem, fallback);
 }
 
 function useReviewController(
@@ -208,7 +209,7 @@ function reviewError(caught: unknown): string {
   if (caught instanceof UserFacingError && caught.code === 'product_required') {
     return 'Creating work in a shared workspace requires Docket Pro.';
   }
-  return userErrorMessage(
+  return failureMessage(
     caught,
     'Could not review these choices. Check the destination, parents and prerequisites, then try again.',
   );

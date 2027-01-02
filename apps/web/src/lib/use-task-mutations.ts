@@ -19,10 +19,11 @@ import type { QueryKey } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { useStatusRegistry } from '@/components/statuses/status-registry';
 
 import { api } from './api';
-import { userErrorMessage, UserFacingError } from './problem';
+import { UserFacingError } from './problem';
 import { queryKeys, unwrap, useApiMutation } from './query';
 import { isCycleCadenceConflict } from './task-cycle-mutation';
 import { taskPatchBody } from './task-patch-body';
@@ -181,6 +182,11 @@ function useAddSubtaskMutation(orgId: string, taskId: string, detailKey: QueryKe
   });
 }
 
+/** What the delete dialog says, or nothing while there is no failure. */
+function deleteFailure(error: unknown): string | null {
+  return error ? failureMessage(error, 'Could not delete this task.') : null;
+}
+
 /**
  * All write operations for the task detail page.
  *
@@ -198,7 +204,6 @@ export function useTaskMutations(
   const queryClient = useQueryClient();
   const statuses = useStatusRegistry();
   const subject = TaskSubjectRef.parse({ subjectType: 'task', subjectId: taskId });
-
   // The subtask checkbox writes a status *key*, and the keys it used to write were the literals
   // `done` and `todo` — which name nothing in a workspace that renamed its stages. Ticking the box
   // means "this is finished", so it writes the first completed status of the workspace's own set,
@@ -424,6 +429,7 @@ export function useTaskMutations(
   });
 
   const deleteMutation = useApiMutation<TaskArchived, undefined>({
+    failure: 'silent', // The delete dialog says what failed.
     mutationFn: () =>
       unwrap(
         () => api.v1.orgs[':orgId'].tasks[':id'].$delete({ param: { orgId, id: taskId } }),
@@ -480,9 +486,7 @@ export function useTaskMutations(
     deleteMutation.reset();
   }, [deleteMutation]);
 
-  const deleteError = deleteMutation.error
-    ? userErrorMessage(deleteMutation.error, 'Could not delete this task.')
-    : null;
+  const deleteError = deleteFailure(deleteMutation.error);
 
   return {
     setState,

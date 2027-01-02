@@ -14,7 +14,7 @@ export async function removeProgram(
       `Could not delete this ${programLabel.toLowerCase()}.`,
     );
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 409 && error.code === 'conflict') {
+    if (error instanceof ApiRequestError && error.code === 'program_has_history') {
       throw new ApiRequestError({
         message: `Archive this ${programLabel.toLowerCase()} to keep its recurring work and run history.`,
         status: error.status,

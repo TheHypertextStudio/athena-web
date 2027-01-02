@@ -104,7 +104,6 @@ export function useProjectRestoreController(
   refreshStateRef.current = refreshState;
   scopeRef.current = input.scope;
   inputRef.current = input;
-
   const updateRefreshState = useCallback((nextState: ProjectRestoreRefreshState): void => {
     refreshStateRef.current = nextState;
     setRefreshState(nextState);
@@ -228,6 +227,7 @@ export function useProjectRestoreController(
     ObjectCommandRequest,
     RestoreOperationToken
   >({
+    failure: 'silent', // The project page says what happened to the restore.
     mutationFn: async (request) => {
       const attempt = attemptsByCommandIdRef.current.get(request.commandId);
       try {
@@ -252,8 +252,7 @@ export function useProjectRestoreController(
       return attempt;
     },
     onError: (_error, _request, attempt) => {
-      if (!isCurrentToken(attempt)) return;
-      runReconciliation('indeterminate');
+      if (isCurrentToken(attempt)) runReconciliation('indeterminate');
     },
     onSuccess: (result, _request, attempt) => {
       if (!isCurrentToken(attempt)) return;

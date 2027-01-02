@@ -19,7 +19,7 @@ import { useTypedRoute } from '@/lib/app-location';
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
 import { ConfirmDestructiveDialog, type PickerOption } from '@docket/ui/components';
-import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
+import { PartialLoadNotice, QueryLoadFailure } from '@/components/feedback';
 import { PlanWithAthenaAction } from '@/components/initiatives/plan-with-athena-action';
 import { EditableSubtitle } from '@/components/editor/editable-subtitle';
 import { EditableTitle } from '@/components/editor/editable-title';
@@ -323,9 +323,7 @@ export default function InitiativeDetailPage(): JSX.Element {
           snapshot={navigationSnapshot}
         />
         {aggregateQ.isError ? (
-          <div className="px-6 pb-6">
-            <PartialLoadBanner title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
-          </div>
+          <PartialLoadNotice title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
         ) : null}
       </>
     );
@@ -528,7 +526,7 @@ export default function InitiativeDetailPage(): JSX.Element {
       }
     >
       {aggregateQ.isError ? (
-        <PartialLoadBanner title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
+        <PartialLoadNotice title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
       ) : null}
       <ConfirmDestructiveDialog
         open={confirmDeleteOpen}
@@ -599,12 +597,10 @@ export default function InitiativeDetailPage(): JSX.Element {
       />
 
       {isRelationshipTab && relationshipsQ.isError ? (
-        <PartialLoadBanner
+        <PartialLoadNotice
           title={`${initiativeNoun} relationships could not load`}
           onRetry={() => void relationshipsQ.refetch()}
-        >
-          The rest of this {initiativeNoun.toLowerCase()} still works.
-        </PartialLoadBanner>
+        />
       ) : (
         <InitiativeRelationshipPanels
           tab={tab}

@@ -22,9 +22,9 @@ import { Check, Edit, Globe, Trash2, X } from '@docket/ui/icons';
 import { Badge, Button, Input, Text } from '@docket/ui/primitives';
 import { useEffect, useState, type JSX } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { relativeTime } from '@/components/settings/format-time';
 import { SettingRowStatus } from '@/components/settings/setting-row-status';
-import { userErrorMessage } from '@/lib/problem';
 import { useDebouncedAutosave } from '@/lib/use-debounced-autosave';
 
 import { DnsRecord } from './dns-record';
@@ -504,7 +504,7 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
       {verify.error ? (
         <div className={`flex items-center gap-3 ${ROW_INDENT}`}>
           <Text as="p" token="body-medium" tone="error" role="alert">
-            {userErrorMessage(verify.error, 'Could not check this domain.')}
+            {failureMessage(verify.error, 'Could not check this domain.')}
           </Text>
           {/* The auto-reverify effect only runs on mount, so a domain that was already `verified`
               when this row loaded has no other trigger to retry a failed re-check — without this,

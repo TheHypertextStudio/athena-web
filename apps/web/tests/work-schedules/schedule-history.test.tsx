@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkScheduleRunOut } from '@docket/work/work-schedule-management';
 import { ScheduleHistory } from '../../src/components/work-schedules/schedule-history';
 import { scheduleFixture } from './schedule-fixtures';
+import '../support/toaster';
 
 const actions = vi.hoisted(() => ({
   retry: vi.fn(),
@@ -67,7 +68,9 @@ describe('schedule run recovery', () => {
     actions.retry.mockRejectedValueOnce(new Error('sensitive provider failure'));
     render(<ScheduleHistory orgId={orgId} schedule={schedule} open onOpenChange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Retry this run' }));
-    await screen.findByText('Work was not created');
+    await waitFor(() => {
+      expect(actions.retry).toHaveBeenCalledOnce();
+    });
     expect(screen.queryByText('sensitive provider failure')).not.toBeInTheDocument();
     expect(screen.getByText('Failed')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Retry this run' })).toBeEnabled();

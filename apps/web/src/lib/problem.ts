@@ -1,4 +1,5 @@
 import { Problem, type ProblemCode } from './contracts/errors';
+import type { FieldErrors } from './field-reason';
 
 /** A failure whose message is application-owned and safe to render. */
 export class UserFacingError extends Error {
@@ -6,15 +7,23 @@ export class UserFacingError extends Error {
   readonly status?: number | undefined;
   /** Stable API problem code when the response contained a valid Problem body. */
   readonly code?: ProblemCode | undefined;
+  /** Which values a validation failure rejected, when the response said. */
+  readonly fieldErrors?: FieldErrors | undefined;
 
   constructor(
     message: string,
-    details: { status?: number | undefined; code?: ProblemCode | undefined; cause?: unknown } = {},
+    details: {
+      status?: number | undefined;
+      code?: ProblemCode | undefined;
+      fieldErrors?: FieldErrors | undefined;
+      cause?: unknown;
+    } = {},
   ) {
     super(message, { cause: details.cause });
     this.name = 'UserFacingError';
     this.status = details.status;
     this.code = details.code;
+    this.fieldErrors = details.fieldErrors;
   }
 }
 
@@ -27,7 +36,7 @@ export async function readProblemError(
     const parsed = Problem.safeParse(await response.json());
     return new UserFacingError(fallback, {
       status: response.status,
-      ...(parsed.success ? { code: parsed.data.code } : {}),
+      ...(parsed.success ? { code: parsed.data.code, fieldErrors: parsed.data.fieldErrors } : {}),
     });
   } catch {
     return new UserFacingError(fallback, { status: response.status });

@@ -12,7 +12,7 @@ import Link from '@/components/docket-link';
 import { type JSX, type SubmitEventHandler, useEffect, useState } from 'react';
 
 import { useActiveOrg } from '@/components/active-org';
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { api } from '@/lib/api';
 import { fetchAllProcessDefinitions } from '@/lib/org-collection-pages';
 import {
@@ -49,11 +49,7 @@ function ReusableWorkStatus({
   onRetry,
 }: ReusableWorkStatusProps): JSX.Element | null {
   if (failed) {
-    return (
-      <PartialLoadBanner density="compact" title="Reusable work could not load" onRetry={onRetry}>
-        Docket could not read this workspace&apos;s reusable work.
-      </PartialLoadBanner>
-    );
+    return <PartialLoadNotice title="Reusable work could not load" onRetry={onRetry} />;
   }
   if (empty) {
     return (

@@ -43,10 +43,10 @@ import { Button } from '@docket/ui/primitives';
 import Link from 'next/link';
 import { type JSX, useCallback, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { atprotoSignInHref } from '@/lib/atproto-sign-in';
 import { currentReturnTarget, onboardingPath } from '@/lib/auth-navigation';
 import { authClient } from '@/lib/auth-client';
-import { userErrorMessage } from '@/lib/problem';
 import { usePublicConfig } from '@/lib/public-config';
 
 import { AuthError, Spinner } from './auth-feedback';
@@ -184,7 +184,7 @@ export function OAuthSignIn(): JSX.Element | null {
         newUserCallbackURL: onboardingPath(currentReturnTarget()),
       })
       .catch((caught: unknown) => {
-        setError(userErrorMessage(caught, 'We could not start that sign-in. Please try again.'));
+        setError(failureMessage(caught, 'We could not start that sign-in. Please try again.'));
         setPendingProvider(null);
       });
   }, []);

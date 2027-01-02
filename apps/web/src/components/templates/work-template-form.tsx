@@ -19,6 +19,7 @@ import {
   TemplatePublishedHistory,
   TemplatePublicationActions,
 } from './template-publication-management';
+import { FailureNotice } from '@/components/feedback';
 import {
   TemplatePublicationReadiness,
   useTemplatePublicationReadiness,
@@ -176,11 +177,7 @@ function TemplateAuthoringHeader({
         </div>
         <TemplateDefinitionAction form={form} initial={initial} section={section} mode={mode} />
       </div>
-      {form.error ? (
-        <InlineBanner tone="critical" title="Couldn't update the template">
-          {form.error}
-        </InlineBanner>
-      ) : null}
+      {form.error ? <FailureNotice title={form.error} /> : null}
     </>
   );
 }

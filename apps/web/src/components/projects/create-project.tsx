@@ -59,7 +59,7 @@ import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
 import { templatePatch } from '@/components/templates/queries';
 import { useSession } from '@/lib/auth-client';
-import { userErrorMessage } from '@/lib/problem';
+import { creationFailureMessage } from '@/lib/failure-presentation';
 import { seedProjectRecord } from '@/lib/entity-records';
 import { queryKeys } from '@/lib/query';
 import { useFiscalYearStartMonth } from '@/lib/use-fiscal-year-start-month';
@@ -302,6 +302,7 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
       if (trimmed.length === 0 || !canSubmit || !continuation.beginSubmission()) return;
       setCreating(true);
       setError(null);
+      let saved = false;
       try {
         if (!(await blueprintReview.ensureReviewed())) return;
         const res = await api.v1.orgs[':orgId'].projects.$post({
@@ -313,13 +314,12 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
           setError(await blueprintReview.readFailure(res, fallback));
           return;
         }
+        saved = true;
         const created = await res.json();
         await persistence.commit();
         finishCreate(created, continueCreating);
       } catch (caught) {
-        setError(
-          userErrorMessage(caught, `Something went wrong creating the ${projectNounLower}.`),
-        );
+        setError(creationFailureMessage(caught, projectNounLower, saved));
       } finally {
         continuation.finishSubmission();
         setCreating(false);

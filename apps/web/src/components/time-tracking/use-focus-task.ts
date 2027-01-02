@@ -11,8 +11,8 @@
 import type { TaskDetail } from '@docket/work/task-model';
 import type { WorkflowState } from '@docket/work/workflow';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, STALE, useApiQuery } from '@/lib/query';
 import { taskDetailDef } from '@/lib/use-task-detail';
 
@@ -87,9 +87,9 @@ export function useFocusTask(organizationId: string | null, taskId: string | nul
     workflowStates: teamQ.data?.workflowStates ?? [],
     isPending: enabled && (taskQ.isPending || (Boolean(teamId) && teamQ.isPending)),
     error: taskQ.isError
-      ? userErrorMessage(taskQ.error, 'Could not load task details.')
+      ? failureMessage(taskQ.error, 'Could not load task details.')
       : teamQ.isError
-        ? userErrorMessage(teamQ.error, 'Could not load the workflow.')
+        ? failureMessage(teamQ.error, 'Could not load the workflow.')
         : null,
   };
 }

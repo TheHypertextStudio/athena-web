@@ -2,12 +2,13 @@
 import { useState, type JSX } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
 import { WorkTemplateCopyReceipt } from '@docket/work/template-gallery-contract';
 import type { WorkTemplateSourceCopyPreviewRequest } from '@docket/work/template-copy';
+import { failureMessage } from '@/lib/failure-presentation';
+import { FailureNotice } from '@/components/feedback';
 import { useActiveOrg } from '@/components/active-org';
 import { useAppRouter } from '@/lib/interactions/navigation';
-import { UserFacingError, userErrorMessage } from '@/lib/problem';
+import { UserFacingError } from '@/lib/problem';
 import { useTemplateCopyAcceptance } from '../gallery/use-gallery-acceptance';
 import { readGalleryOriginal } from '../gallery/gallery-acceptance-attempt';
 import { GalleryReview, galleryReviewRecovery } from '../gallery/gallery-review';
@@ -61,9 +62,7 @@ function SourceCopyWaiting({
     <section className="flex flex-col gap-3 px-3 sm:px-0">
       <h1 className="text-title-large">Check saved copy</h1>
       {acceptance.error ? (
-        <InlineBanner tone="critical" title="Could not check this copy">
-          {acceptance.error}
-        </InlineBanner>
+        <FailureNotice title="This copy could not be checked." detail={acceptance.error} />
       ) : (
         <p role="status">Checking whether your templates were saved…</p>
       )}
@@ -255,7 +254,7 @@ function SourceCopyPreparing({
       <h1 className="text-title-large">Review this copy</h1>
       {error ? (
         <>
-          <InlineBanner tone="critical" title="Could not review this copy" />
+          <FailureNotice title="This copy could not be reviewed." />
           <Button wrapLabel className="self-start" onClick={onRetry}>
             Review again
           </Button>
@@ -290,11 +289,7 @@ function SourceCopyOutcome({
   const bundle = `${base}/gallery/copies/${receipt.bundleId}`;
   return (
     <>
-      {error ? (
-        <InlineBanner tone="critical" title="Could not start another copy">
-          {error}
-        </InlineBanner>
-      ) : null}
+      {error ? <FailureNotice title="Another copy did not start." detail={error} /> : null}
       <GalleryCopyResult
         receipt={receipt}
         workspaceName={workspaceName}
@@ -316,7 +311,7 @@ function SourceCopyOutcome({
             router.push(`${base}/copy/${next.id}`);
           } catch (failure) {
             setError(
-              userErrorMessage(
+              failureMessage(
                 failure,
                 'Could not start another copy. Your saved copy is still here.',
               ),

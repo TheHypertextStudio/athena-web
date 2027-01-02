@@ -32,7 +32,7 @@ import { type JSX, useMemo, useState } from 'react';
 import { useActiveOrg } from '@/components/active-org';
 import { formatDay } from '@/components/date-picker';
 import { EditableTitle } from '@/components/editor/editable-title';
-import { LoadFailure, PartialLoadBanner } from '@/components/feedback';
+import { LoadFailure, PartialLoadNotice } from '@/components/feedback';
 import { ObjectSurface } from '@/components/objects/object-surface';
 import { OrgChip } from '@/components/org-chip';
 import { api } from '@/lib/api';
@@ -139,9 +139,9 @@ export default function AllTasksClient(): JSX.Element {
           rows below are then real but incomplete, and silently presenting a short list as the whole
           list is the same lie in a quieter voice. */}
       {partial ? (
-        <PartialLoadBanner title="Some workspaces did not answer" onRetry={refetchAll}>
-          This list may be incomplete until they do.
-        </PartialLoadBanner>
+        <PartialLoadNotice title="Some workspaces did not answer" onRetry={refetchAll}>
+          This list may be incomplete.
+        </PartialLoadNotice>
       ) : null}
 
       {loading && mine.length === 0 ? (

@@ -9,10 +9,8 @@ import { useApiQuery } from '@/lib/query';
 import { useAppRouter } from '@/lib/interactions/navigation';
 import { WorkTemplateWorkspaceFrame } from '../work-template-workspace-frame';
 import { workTemplateHref } from '../work-template-navigation';
-import { QueryLoadFailure } from '@/components/feedback';
+import { QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import type { QueryFailureSource } from '@/components/feedback/query-load-failure';
-import { Button } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
 import { templateGalleryForkDef } from '../work-template-gallery-queries';
 import { useGalleryCatalog } from './use-gallery-catalog';
 import { TemplateTailoringPanel } from './template-tailoring-panel';
@@ -110,18 +108,11 @@ function forkMembership(
 }
 function GalleryForkFailure({ query }: { readonly query: QueryFailureSource }): JSX.Element {
   return (
-    <InlineBanner tone="critical" title="Starting points could not load">
-      <p>Your selection is still here. Reload these starting points to try again.</p>
-      <Button
-        variant="secondary"
-        disabled={query.isFetching}
-        onClick={() => {
-          void query.refetch();
-        }}
-      >
-        Reload starting points
-      </Button>
-    </InlineBanner>
+    <FailureNotice
+      title="Starting points did not load."
+      detail="Your selection is still here."
+      action={{ label: 'Try again', onSelect: () => void query.refetch() }}
+    />
   );
 }
 

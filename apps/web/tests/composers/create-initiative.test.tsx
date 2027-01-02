@@ -76,6 +76,7 @@ vi.mock('../../src/lib/work-target-invalidation', () => ({ invalidateWorkTargetQ
 import { GlobalInitiativeComposer } from '../../src/components/initiatives/create-initiative';
 import { firstJson, jsonResponse, statusMessages } from '../support/http';
 import { seededQueryClient } from '../support/seeded-query-client';
+import '../support/toaster';
 
 const ORG_ID = '0RG00000000000000000000001';
 const OWNER_ID = 'ADA00000000000000000000002';

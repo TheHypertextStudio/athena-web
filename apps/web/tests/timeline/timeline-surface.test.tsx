@@ -21,6 +21,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { catalog, DEFAULT_WINDOW, Fixture, fixedViewport, row, type Row } from './harness';
 import { DEFAULT_VIEW_DISPLAY, type ViewScale } from '@/components/views/field-catalog';
+import '../support/toaster';
 
 afterEach(cleanup);
 

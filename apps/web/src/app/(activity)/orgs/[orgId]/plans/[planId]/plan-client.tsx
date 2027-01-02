@@ -27,13 +27,13 @@ import {
 import type { PlanDraftOut } from '@docket/work/plan-draft-contract';
 import { type JSX, type ReactNode, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import Link from '@/components/docket-link';
 import PlanCanvasPanel from '@/components/plan-canvas/plan-canvas-panel';
 import { usePlanAthena } from '@/components/plan-canvas/plan-conversation';
 import { useAppLocation, useTypedRoute } from '@/lib/app-location';
 import { useAppRouter } from '@/lib/interactions/navigation';
 import { useArchivePlan } from '@/lib/plan-draft/defs';
-import { userErrorMessage } from '@/lib/problem';
 
 import { usePlanRouteData } from './plan-route';
 import { PlanActivityProvider, PlanAthenaAction } from '@/components/plan-canvas/plan-activity';
@@ -119,7 +119,7 @@ function PlanArchiveConfirm({
       description="This removes the draft plan from your active planning list. Items already confirmed in your workspace remain untouched."
       confirmLabel="Archive plan"
       pending={archive.isPending}
-      error={archive.error ? userErrorMessage(archive.error, 'Could not archive this plan.') : null}
+      error={archive.error ? failureMessage(archive.error, 'Could not archive this plan.') : null}
       onConfirm={() => {
         archive.mutate(null, {
           onSuccess: () => {
@@ -173,7 +173,7 @@ function PlanWorkspace({ orgId, planId }: { orgId: string; planId: string }): JS
           <EmptyState
             icon={Workflow}
             title="Couldn’t open this plan"
-            body={userErrorMessage(data.error, 'Could not load this plan.')}
+            body={failureMessage(data.error, 'Could not load this plan.')}
           />
         </div>
       </PlanRouteState>

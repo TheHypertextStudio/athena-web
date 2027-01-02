@@ -19,7 +19,8 @@ describe('LoadFailure', () => {
     );
 
     const recovery = screen.getByRole('alert');
-    expect(recovery).not.toHaveTextContent(/could not load projects/i);
+    expect(recovery).toHaveTextContent('Could not load projects.');
+    expect(recovery).toHaveTextContent("Can't reach Docket.");
     fireEvent.click(screen.getByRole('button'));
     expect(retry).toHaveBeenCalledOnce();
   });
@@ -41,10 +42,10 @@ describe('LoadFailure', () => {
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(/permission/i);
-    expect(screen.getByRole('link')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('names the connection rather than the operation when nothing was reached', () => {
+  it('says the device is offline when nothing was sent', () => {
     render(<LoadFailure title="Projects" error={new OfflineError()} onRetry={vi.fn()} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent(/offline/i);

@@ -34,6 +34,7 @@ import {
   useProgramMutations,
 } from '../../src/lib/use-program-mutations';
 import { makeQueryWrapper, okResponse, problemResponse } from '../support/query';
+import '../support/toaster';
 
 const ORGANIZATION_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const PROGRAM_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAW';
@@ -79,7 +80,7 @@ beforeEach(() => {
 describe('Program mutation invalidation', () => {
   it('explains how to retain recurring work when deletion is blocked and keeps the page open', async () => {
     deleteProgram.mockResolvedValueOnce(
-      problemResponse('Private database diagnostic', 409, 'conflict'),
+      problemResponse('Private database diagnostic', 409, 'program_has_history'),
     );
     const onDeleted = vi.fn();
     const { wrapper } = makeQueryWrapper();

@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, InlineBanner, useOwnPageScroll, useShellRail } from '@docket/ui/components';
+import { EmptyState, useOwnPageScroll, useShellRail } from '@docket/ui/components';
 import {
   ChevronDown,
   ChevronLeft,
@@ -19,6 +19,8 @@ import {
   IconButton,
   Skeleton,
 } from '@docket/ui/primitives';
+import { failureMessage } from '@/lib/failure-presentation';
+import { FailureNotice } from '@/components/feedback';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
@@ -41,7 +43,6 @@ import { useViewState } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
 import type { HubPortfolioSwimlane } from '@/lib/contracts/hub';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 
 /**
  * The Hub "Portfolio" surface — one cross-org roadmap timeline.
@@ -179,7 +180,7 @@ export default function PortfolioClient(): JSX.Element {
   }, [activeInitiativeId, focusedOrgId, orgFilterOptions, visibleInitiatives]);
 
   const error = portfolioQ.isError
-    ? userErrorMessage(portfolioQ.error, 'Could not load the portfolio.')
+    ? failureMessage(portfolioQ.error, 'Could not load the portfolio.')
     : null;
   const showControls = !portfolioQ.isPending && swimlanes.length > 0 && orgFilterOptions.length > 0;
 
@@ -221,18 +222,11 @@ export default function PortfolioClient(): JSX.Element {
       </div>
       {error ? (
         <div className="px-3 pt-3 @2xl:px-6">
-          <InlineBanner
-            tone="critical"
-            title="Portfolio did not answer"
-            action={{
-              label: 'Try again',
-              onSelect: () => {
-                void portfolioQ.refetch();
-              },
-            }}
-          >
-            {error}
-          </InlineBanner>
+          <FailureNotice
+            title="Portfolio did not load."
+            detail={error}
+            action={{ label: 'Try again', onSelect: () => void portfolioQ.refetch() }}
+          />
         </div>
       ) : null}
       <PortfolioContent

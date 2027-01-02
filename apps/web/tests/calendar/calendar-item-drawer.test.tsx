@@ -586,11 +586,11 @@ describe('CalendarItemDrawer', () => {
         title: 'Queued follow-up',
       } as TaskOut),
     ).resolves.toBeUndefined();
-    expect(
-      await screen.findByText(
-        "Saved on this device. Docket will sync it as soon as you're back online.",
-      ),
-    ).toBeVisible();
+    // The unsent changes bar lists it, so the drawer says nothing of its own.
+    await waitFor(() => {
+      expect(screen.queryByText('Attaching task…')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says a conflicted event kept your version, and offers to send it again', async () => {

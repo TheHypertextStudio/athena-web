@@ -62,6 +62,7 @@ import {
   DeliverableList,
   DeliverablePicker,
 } from '../../src/components/entity-detail/deliverables';
+import '../support/toaster';
 
 const uploaded: DeliverableOut = {
   id: AttachmentId.parse('01ARZ3NDEKTSV4RRFFQ69G5FAV'),
@@ -170,7 +171,7 @@ describe('deliverable picker', () => {
       new File(['image'], 'Finished report.png', { type: 'image/png' }),
     );
     await user.click(await screen.findByRole('button', { name: `Remove ${uploaded.title}` }));
-    expect(await screen.findByText('Could not remove that file. Try again.')).toBeVisible();
+    expect(await screen.findByText('Could not remove that file.')).toBeVisible();
     expect(screen.getByText(uploaded.title)).toBeVisible();
   });
 

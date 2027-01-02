@@ -3,7 +3,7 @@
 /** One filterable, chronological task Activity surface. */
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import type { TaskActivityCategory, TaskActivityOut } from '@docket/connections/activity-contract';
-import { ActorAvatar, InlineBanner } from '@docket/ui/components';
+import { ActorAvatar } from '@docket/ui/components';
 import { ChevronDown, MessageSquare } from '@docket/ui/icons';
 import {
   Button,
@@ -23,7 +23,7 @@ import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
-import { QueryLoadFailure } from '@/components/feedback';
+import { FailureNotice, QueryLoadFailure } from '@/components/feedback';
 import { COMPOSER_LINE_FIELD, ComposerSubmit } from '@/components/entity-detail/composer-line';
 import { MediaOriginProvider } from '@/components/media/media-origin';
 import { DeliverableList, DeliverablePicker } from '@/components/entity-detail/deliverables';
@@ -247,13 +247,7 @@ export function TaskActivityFeed({
             </Button>
             {query.isFetchNextPageError ? (
               <div className="mt-2">
-                <InlineBanner
-                  tone="critical"
-                  density="compact"
-                  title="Newer activity could not load"
-                >
-                  The activity above is still current.
-                </InlineBanner>
+                <FailureNotice title="Newer activity did not load." />
               </div>
             ) : null}
           </div>

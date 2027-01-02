@@ -27,12 +27,13 @@
 import type { IntegrationOut } from '@docket/connections/integration-contract';
 import { MessageSquare } from '@docket/ui/icons';
 import { Badge, Button, DecorativeIcon } from '@docket/ui/primitives';
+import { FailureNotice } from '@/components/feedback';
+import { failureSentence } from '@/lib/failure-presentation';
 import { useAppSearchParams } from '@/lib/app-location';
 import type { JSX } from 'react';
 
 import { api } from '@/lib/api';
 import { fetchAllIntegrations } from '@/lib/org-collection-pages';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from '@/lib/query';
 
 import { CardNote } from './card-note';
@@ -81,15 +82,13 @@ function LinearAgentFooter({
         </CardNote>
       ) : null}
       {isErrored || installReturn === 'error' ? (
-        <CardNote tone="error">
-          Athena could not be installed as a Linear agent. Try again, or check that the Linear Agent
-          app is configured for this workspace.
-        </CardNote>
+        <FailureNotice
+          title="Athena was not installed in Linear."
+          detail="Try again, or check that the Linear Agent app is set up for this workspace."
+        />
       ) : null}
       {queryError ? (
-        <CardNote tone="error">
-          {userErrorMessage(queryError, 'Could not load the Linear Agent install status.')}
-        </CardNote>
+        <FailureNotice title={failureSentence(queryError, 'Linear Agent status did not load.')} />
       ) : null}
     </>
   );

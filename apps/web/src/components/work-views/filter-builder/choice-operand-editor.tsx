@@ -7,7 +7,7 @@ import { Button, Checkbox, Input, Stack, Text } from '@docket/ui/primitives';
 import type { ViewTarget } from '@docket/work/view-contract';
 import { useId, type ReactElement } from 'react';
 
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 
 import type { WorkViewFacetResponseForTarget, WorkViewFilterFieldMetadata } from '../view-state';
 import { filterChoiceLabel } from '../work-template-label';
@@ -70,9 +70,9 @@ function FacetLoadingNotice({ loading }: FacetLoadingNoticeProps): ReactElement 
 function FacetLoadFailure({ error, onRetry }: FacetLoadFailureProps): ReactElement | null {
   if (!error || !onRetry) return null;
   return (
-    <PartialLoadBanner title="Could not load filter options" onRetry={onRetry} density="compact">
+    <PartialLoadNotice title="Could not load filter options" onRetry={onRetry}>
       The options listed may be incomplete.
-    </PartialLoadBanner>
+    </PartialLoadNotice>
   );
 }
 

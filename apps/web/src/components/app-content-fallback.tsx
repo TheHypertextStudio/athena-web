@@ -22,13 +22,12 @@ export interface AppContentFallbackProps {
 const FALLBACK_COPY: Readonly<
   Record<
     AppContentFallbackKind,
-    { readonly eyebrow: string; readonly title: string; readonly body: string }
+    { readonly eyebrow: string; readonly title: string; readonly body?: string }
   >
 > = {
   error: {
     eyebrow: 'Page unavailable',
     title: 'Couldn’t load this page',
-    body: 'Try again, or return to your work and continue from there.',
   },
   'not-found': {
     eyebrow: '404',
@@ -67,7 +66,9 @@ export function AppContentFallback({
         <h1 id="app-content-fallback-title" className="text-on-surface text-title-large">
           {copy.title}
         </h1>
-        <p className="text-on-surface-variant text-body-medium max-w-xs">{copy.body}</p>
+        {copy.body ? (
+          <p className="text-on-surface-variant text-body-medium max-w-xs">{copy.body}</p>
+        ) : null}
         <div className="mt-1 flex flex-wrap justify-center gap-2">
           {onRetry ? (
             <Button type="button" size="sm" onClick={onRetry}>

@@ -49,6 +49,7 @@ vi.mock('next/navigation', () => ({
 
 import AllTasksClient from '../../../src/app/(app)/tasks/all-tasks-client';
 import { ApiRequestError } from '../../../src/lib/query-core';
+import '../../support/toaster';
 
 const ORG_A = '01HZZZ00000000000000000RGA';
 const ORG_B = '01HZZZ00000000000000000RGB';
@@ -135,7 +136,11 @@ describe('the cross-workspace task read', () => {
   });
 
   it('reports a failure instead of claiming the person has no tasks', () => {
-    const failure = new ApiRequestError({ message: 'fetch failed', status: 0 });
+    const failure = new ApiRequestError({
+      message: 'Could not load your tasks.',
+      status: 0,
+      cause: new TypeError('fetch failed'),
+    });
     renderTasks(
       [result({ error: failure }), result({ error: failure })],
       [result({ error: failure }), result({ error: failure })],
@@ -168,7 +173,7 @@ describe('the cross-workspace task read', () => {
     for (const refetch of refetches) expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the rows it has, and says so, when only some workspaces answered', () => {
+  it('shows the rows it has, and says so, when only some workspaces answered', async () => {
     renderTasks(
       [
         result({ items: [MY_TASK] }),
@@ -183,7 +188,7 @@ describe('the cross-workspace task read', () => {
     // The real row is not hidden behind the failure — partial data is still data.
     expect(screen.getByText('Ship the launch checklist')).toBeInTheDocument();
     // But a short list must not read as a complete one.
-    const banner = screen.getByRole('alert');
-    expect(within(banner).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    const notice = await screen.findByRole('alert');
+    expect(within(notice).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

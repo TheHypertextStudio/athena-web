@@ -37,7 +37,7 @@ import { enumOptions } from '@/components/pickers/options';
 import { TeamPicker } from '@/components/teams/team-picker';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { formatCalendarDate } from '@/lib/format-date';
-import { userErrorMessage, readProblemError } from '@/lib/problem';
+import { creationFailureMessage, rejectedMessage } from '@/lib/failure-presentation';
 import { todayISODate } from '@/lib/today';
 
 /** Default cycle length, in days, used to pre-fill the end date from the start. */
@@ -172,6 +172,7 @@ export const CreateCycleDialog = withComposerReset(function CreateCycleComposer(
       if (!continuation.beginSubmission()) return;
       setCreating(true);
       setError(null);
+      let saved = false;
       try {
         const trimmed = name.trim();
         const number = Math.max(
@@ -191,14 +192,10 @@ export const CreateCycleDialog = withComposerReset(function CreateCycleComposer(
           },
         });
         if (!res.ok) {
-          setError(
-            userErrorMessage(
-              await readProblemError(res, `Could not create the ${cycleNounLower}.`),
-              `Could not create the ${cycleNounLower}.`,
-            ),
-          );
+          setError(await rejectedMessage(res, `Could not create the ${cycleNounLower}.`));
           return;
         }
+        saved = true;
         const created = await res.json();
         sequenceFloor.current.set(teamId, number + 1);
         runConfirmedCreateCallback(() => {
@@ -215,7 +212,7 @@ export const CreateCycleDialog = withComposerReset(function CreateCycleComposer(
         }
         onOpenChange(false);
       } catch (caught) {
-        setError(userErrorMessage(caught, `Something went wrong creating the ${cycleNounLower}.`));
+        setError(creationFailureMessage(caught, cycleNounLower, saved));
       } finally {
         continuation.finishSubmission();
         setCreating(false);

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { WorkTemplateCreate, WorkTemplateOut } from '@docket/work/work-template-contract';
 import { expect, it, vi } from 'vitest';
 import { WorkTemplateForm } from '@/components/templates/work-template-authoring';
+import '../support/toaster';
 
 it('shows every creation step and validates purpose before advancing', async () => {
   render(<WorkTemplateForm orgId="org" initial={null} onCreated={vi.fn()} />);

@@ -13,8 +13,8 @@ import {
 } from '@docket/ui/primitives';
 import { useState, useRef, useEffect, type JSX } from 'react';
 import { ActorId } from '@docket/identity-access/ids';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useApiQuery, useApiListQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
 import { peopleQuery } from './people-queries';
 import { sourcePersonCandidatesQuery, useResolveSourcePerson } from './source-person-queries';
@@ -146,7 +146,7 @@ function useSourceResolution({ orgId, source, onDone }: ResolutionProps) {
       });
       if (alive.current) onDone();
     } catch (caught) {
-      if (alive.current) setError(userErrorMessage(caught, 'Could not link this identity.'));
+      if (alive.current) setError(failureMessage(caught, 'Could not link this identity.'));
     }
   };
   return {

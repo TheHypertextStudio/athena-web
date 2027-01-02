@@ -2,12 +2,12 @@
 import type { JSX } from 'react';
 import { LabelTemplateSuggestionSources } from '@docket/work/template-gallery-contract';
 import { Button } from '@docket/ui/primitives';
-import { ImmersiveShell, InlineBanner } from '@docket/ui/components';
+import { ImmersiveShell } from '@docket/ui/components';
 import { ChevronLeft } from '@docket/ui/icons';
 import Link from '@/components/docket-link';
 import { useSession } from '@/lib/auth-client';
 import { useOptionalActiveOrg } from '@/components/active-org';
-import { QueryLoadFailure } from '@/components/feedback';
+import { QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { workTemplateHref } from '../work-template-navigation';
 import { TemplateSuggestionProgress } from '../template-suggestion-progress';
 import { useLabelSuggestion } from './use-suggestion';
@@ -67,9 +67,7 @@ function SuggestionWorkspace(props: Props): JSX.Element {
         </header>
         {state.failure ? (
           <div role="region" aria-label="Review needed" tabIndex={-1} ref={focusFailure}>
-            <InlineBanner tone="critical" title="Review needed">
-              {state.failure}
-            </InlineBanner>
+            <FailureNotice title="The request did not go through." detail={state.failure} />
           </div>
         ) : null}
         {state.id ? (

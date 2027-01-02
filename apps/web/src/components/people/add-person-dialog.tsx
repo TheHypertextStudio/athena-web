@@ -16,6 +16,7 @@
  *
  * A focused modal dialog rather than an inline form, matching every other create flow.
  */
+import { failureMessage } from '@/lib/failure-presentation';
 import {
   Button,
   Dialog,
@@ -31,8 +32,6 @@ import {
   Text,
 } from '@docket/ui/primitives';
 import { type JSX, useCallback, useEffect, useState } from 'react';
-
-import { userErrorMessage } from '@/lib/problem';
 
 import { type AddPersonInput, useAddPerson } from './people-queries';
 
@@ -148,7 +147,7 @@ function useAddPersonForm(orgId: string, open: boolean, onOpenChange: (open: boo
       });
       onOpenChange(false);
     } catch (caught) {
-      setError(userErrorMessage(caught, 'Could not add this person.'));
+      setError(failureMessage(caught, 'Could not add this person.'));
     }
   }, [addPerson, name, details, requestId, onOpenChange, canSubmit]);
 

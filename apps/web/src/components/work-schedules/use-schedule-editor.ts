@@ -3,7 +3,6 @@ import { useId, useRef, useState } from 'react';
 import { tabIds } from '@docket/ui/primitives';
 import type { WorkScheduleCreate, WorkScheduleOut } from '@docket/work/work-schedule-management';
 import { useApiQuery, useApiListQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
 import { useDiscardPrompt } from '@/components/composer/use-discard-prompt';
 import { workTemplatesDef } from '@/components/templates/work-template-queries';
@@ -39,7 +38,6 @@ export function useScheduleEditor(props: ScheduleEditorProps) {
   const baseline = useRef(JSON.stringify(draft));
   const [section, setSection] = useState('schedule-work');
   const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
   const input =
     draft.effectiveFrom < minimumDate ? null : scheduleCreateInput(draft, props.programId);
   const options = useComposerOptions(props.orgId, ['actors', 'teams'], props.open);
@@ -70,14 +68,11 @@ export function useScheduleEditor(props: ScheduleEditorProps) {
   const submit = async (): Promise<void> => {
     if (!input || !ready || saving) return;
     setSaving(true);
-    setFailure(null);
     try {
       await props.onSubmit(input);
       props.onOpenChange(false);
-    } catch (error) {
-      setFailure(
-        userErrorMessage(error, 'Could not save this schedule. Your choices are kept. Try again.'),
-      );
+    } catch {
+      // The write reports its own failure. The editor stays open with every choice kept.
     } finally {
       setSaving(false);
     }
@@ -90,7 +85,6 @@ export function useScheduleEditor(props: ScheduleEditorProps) {
     setDraft,
     section,
     saving,
-    failure,
     input,
     options,
     preview,

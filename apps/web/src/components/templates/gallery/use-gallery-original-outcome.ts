@@ -1,7 +1,7 @@
 'use client';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useEffect, useRef, useState } from 'react';
 import { WorkTemplateCopyReceipt } from '@docket/work/template-gallery-contract';
-import { userErrorMessage } from '@/lib/problem';
 import {
   clearGalleryOriginal,
   readGalleryOriginal,
@@ -67,7 +67,7 @@ export function useGalleryOriginalOutcome(
           ready: false,
           checking: false,
           receipt: null,
-          error: userErrorMessage(
+          error: failureMessage(
             failure,
             'Could not check the original copy request. Check again before creating another copy.',
           ),

@@ -15,13 +15,12 @@
  */
 import type { AgentSessionDetailOut } from '@docket/athena/agent-contract';
 import { ChevronDown } from '@docket/ui/icons';
-import { InlineBanner } from '@docket/ui/components';
 import { Button, Skeleton } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 
-import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
+import { PartialLoadNotice, QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { ChatProposals } from '@/components/athena/conversation-proposals';
 import type { ChapterActions } from '@/components/athena/conversation-chapter-menu';
 import { ConversationSuggestions } from '@/components/athena/conversation-suggestions';
@@ -34,7 +33,6 @@ import {
 import { ThreadEntries } from '@/components/athena/thread-entries';
 import { UserMessage } from '@/components/athena/thread-entries';
 import type { PendingTurn } from '@/components/athena/athena-conversation';
-import Link from '@/components/docket-link';
 import type { HeadsUp } from '@/lib/athena/heads-ups';
 import type { ThreadEntry } from '@/lib/athena/job-presentation';
 import type { PersonalAthenaContext } from '@/lib/athena/presentation';
@@ -212,7 +210,7 @@ function ThreadBody(props: ThreadBodyProps): JSX.Element {
   return (
     <>
       {query.isError ? (
-        <PartialLoadBanner
+        <PartialLoadNotice
           title="Could not refresh the conversation"
           onRetry={() => void query.refetch()}
         />
@@ -381,12 +379,11 @@ function UnansweredFailure({
   readonly onRetry: () => void;
 }): JSX.Element {
   return (
-    <InlineBanner tone="critical" title="Athena couldn't answer.">
-      {detail ? <p>{detail}</p> : null}
-      <Button type="button" variant="ghost" controlSize="sm" onClick={onRetry}>
-        Retry message
-      </Button>
-    </InlineBanner>
+    <FailureNotice
+      title="Athena couldn't answer."
+      detail={detail}
+      action={{ label: 'Retry message', onSelect: onRetry }}
+    />
   );
 }
 
@@ -429,14 +426,11 @@ function AthenaWorking(): JSX.Element {
 function SendFailure({ failure }: { readonly failure: FailurePresentation }): JSX.Element {
   const destination = failureAction(failure);
   return (
-    <InlineBanner tone="critical" title={failure.title}>
-      <p>{failure.detail}</p>
-      {destination ? (
-        <Link href={destination.href} className="mt-2 inline-block underline">
-          {destination.label}
-        </Link>
-      ) : null}
-    </InlineBanner>
+    <FailureNotice
+      title={failure.title}
+      detail={failure.detail}
+      action={destination && 'href' in destination ? destination : undefined}
+    />
   );
 }
 

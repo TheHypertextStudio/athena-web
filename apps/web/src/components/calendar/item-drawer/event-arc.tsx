@@ -14,7 +14,7 @@ import type { CalendarItemOut } from '@docket/planning/calendar-contract';
 import { Skeleton, Surface } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { PlanWorkForEventForm } from '@/components/recurrence/plan-work-for-event-form';
 import { useApiListQuery } from '@/lib/query';
 
@@ -55,15 +55,12 @@ export function EventArc({ item, onOpenTask, onOpenItem }: EventArcProps): JSX.E
       ) : null}
       {/* Linked tasks arrive on the item itself, so they stay usable while the relations do not. */}
       {relationsQuery.isError ? (
-        <PartialLoadBanner
-          density="compact"
+        <PartialLoadNotice
           title="Related events did not load"
           onRetry={() => {
             void relationsQuery.refetch();
           }}
-        >
-          The tasks around this event are shown; its related events are not.
-        </PartialLoadBanner>
+        />
       ) : null}
 
       {arc.bands.map((band) => (

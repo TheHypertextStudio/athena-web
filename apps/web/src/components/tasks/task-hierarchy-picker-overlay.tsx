@@ -2,7 +2,8 @@
 
 /** Searchable parent-task picker shared by task menus, bulk actions, and touch interaction. */
 import { PickerList, type PickerOption } from '@docket/ui/components';
-import { OverlayErrorBanner } from '@/components/pickers/overlay-error-banner';
+import { failureMessage } from '@/lib/failure-presentation';
+import { OverlayFailureNotice } from '@/components/pickers/overlay-failure-notice';
 import { ListChecks } from '@docket/ui/icons';
 import {
   Popover,
@@ -21,7 +22,6 @@ import { createTaskHierarchy } from '@/components/tasks/task-hierarchy-model';
 import { useTaskHierarchyMutation } from '@/components/tasks/use-task-hierarchy-mutation';
 import { api } from '@/lib/api';
 import { fetchAllProjects, fetchAllTasks, fetchAllTeams } from '@/lib/org-collection-pages';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, STALE, useApiListQuery } from '@/lib/query';
 
 /** Props for {@link TaskHierarchyPickerOverlay}. */
@@ -118,7 +118,7 @@ export function TaskHierarchyPickerOverlay({
         }}
       >
         {readError ? (
-          <OverlayErrorBanner title={userErrorMessage(readError, 'Could not load tasks.')} />
+          <OverlayFailureNotice title={failureMessage(readError, 'Could not load tasks.')} />
         ) : isPending ? (
           <div className="flex flex-col gap-1.5 p-1.5" aria-hidden="true">
             <Skeleton className="h-10 w-full rounded-md" />

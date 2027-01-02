@@ -12,6 +12,7 @@ import type {
   BlueprintCreationPreview,
 } from '@docket/work/work-template-blueprint';
 import { useBlueprintCreationReview } from '@/components/composer/use-blueprint-creation-review';
+import '../support/toaster';
 
 const mocks = vi.hoisted(() => ({ preview: vi.fn() }));
 vi.mock('@/components/composer/blueprint-preview-queries', () => ({
@@ -289,7 +290,7 @@ describe('reviewing included work in a composer', () => {
     const created = vi.fn();
     render(<Composer created={created} />);
     fireEvent.click(screen.getByRole('button', { name: 'Review included work' }));
-    await screen.findByText('Could not review included work');
+    await screen.findByText('Included work could not be reviewed.');
     expect(screen.queryByText('Private upstream diagnostics')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep these choices' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Back to draft' }));

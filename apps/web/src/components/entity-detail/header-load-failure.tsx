@@ -4,10 +4,9 @@
  * `components/entity-detail/header-load-failure` — the banner for a read that feeds the detail
  * header's pickers (members, labels, planning calendar, display settings) when that read failed.
  */
-import { InlineBanner } from '@docket/ui/components';
 import type { JSX } from 'react';
 
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice, FailureNotice } from '@/components/feedback';
 
 /** One read behind the header, and whether it failed. */
 export interface HeaderLoadFailure {
@@ -39,14 +38,10 @@ export function HeaderLoadFailureBanner({
   const body = 'The rest of this page still works.';
   if (failure.onRetry) {
     return (
-      <PartialLoadBanner title={failure.title} onRetry={failure.onRetry}>
+      <PartialLoadNotice title={failure.title} onRetry={failure.onRetry}>
         {body}
-      </PartialLoadBanner>
+      </PartialLoadNotice>
     );
   }
-  return (
-    <InlineBanner tone="critical" title={failure.title}>
-      {body}
-    </InlineBanner>
-  );
+  return <FailureNotice title={failure.title} detail={body} />;
 }

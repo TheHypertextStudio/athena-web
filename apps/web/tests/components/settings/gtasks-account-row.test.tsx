@@ -5,6 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GtasksAccountRow } from '../../../src/components/settings/gtasks-account-row';
+import '../../support/toaster';
 
 afterEach(cleanup);
 
@@ -66,10 +67,10 @@ describe('GtasksAccountRow', () => {
     expect(screen.queryByText('Two-way · all lists')).not.toBeInTheDocument();
   });
 
-  it('keeps the account and purpose visible when an action fails', () => {
+  it('keeps the account and purpose visible when an action fails', async () => {
     renderAccount('error', 'Could not reconnect this account.');
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not reconnect this account.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reconnect this account.');
     expect(screen.getByText('hello@example.com')).toBeInTheDocument();
     expect(screen.getByText('Sync tasks and lists with Google Tasks.')).toBeInTheDocument();
   });

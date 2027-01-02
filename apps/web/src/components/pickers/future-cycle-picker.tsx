@@ -1,10 +1,11 @@
 'use client';
 
 import type { EntityDisplayOut } from '@docket/work/entity-display-contract';
-import { DatePicker, EntityPicker, InlineBanner, type PickerOption } from '@docket/ui/components';
+import { DatePicker, EntityPicker, type PickerOption } from '@docket/ui/components';
 import { RefreshCw } from '@docket/ui/icons';
 import { type JSX, useMemo, useState } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
 import { formatWindow } from '@/components/cycles/format-window';
 import { cycleOptions } from '@/components/pickers/options';
 import { endOfNextQuarter } from '@/lib/future-cycle-roster';
@@ -140,9 +141,7 @@ export function FutureCyclePicker({
         {...(triggerClassName === undefined ? {} : { triggerClassName })}
         footer={<CycleDateFooter roster={roster} teamId={teamId} onResolve={setQuery} />}
       />
-      {roster.error ? (
-        <InlineBanner tone="critical" density="compact" title={roster.error} />
-      ) : null}
+      {roster.error ? <FailureNotice title={roster.error} /> : null}
     </div>
   );
 }

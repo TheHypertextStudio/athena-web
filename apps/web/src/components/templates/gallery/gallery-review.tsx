@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type JSX, type ReactNode, type RefObject }
 import type { WorkTemplateGalleryItem } from '@docket/work/template-gallery-contract';
 import { useFocusOnMount } from '@docket/ui/hooks';
 import { Button, Field, Select, Surface } from '@docket/ui/primitives';
-import { InlineBanner, type InlineBannerAction } from '@docket/ui/components';
+import { type InlineBannerAction } from '@docket/ui/components';
 import type { GalleryAcceptance } from './use-gallery-acceptance';
 import { GalleryCopyChoices, type GalleryCopyChoicesProps } from './gallery-copy-choices';
 import { GalleryWorkOutline } from './gallery-work-outline';
@@ -12,6 +12,7 @@ import { galleryPreviewSources } from './gallery-structure';
 import { GalleryReviewOmissions as Omissions } from './gallery-review-omissions';
 import type { GalleryReviewOutcome } from './gallery-review-groups';
 import { gallerySourceKey } from './gallery-metadata';
+import { FailureNotice } from '@/components/feedback';
 import {
   GalleryReviewOrganization,
   GalleryRequiredCopies,
@@ -82,16 +83,14 @@ function GalleryReviewError({
       tabIndex={-1}
       className="flex flex-col gap-3 outline-none"
     >
-      <InlineBanner
-        tone="critical"
+      <FailureNotice
         title={
           props.preview.mode === 'published'
-            ? 'Could not add these templates'
-            : 'Could not keep these drafts'
+            ? 'The templates were not added.'
+            : 'The drafts were not kept.'
         }
-      >
-        {props.state.error}
-      </InlineBanner>
+        detail={props.state.error}
+      />
       {action ? (
         <div className="px-3 sm:px-0">
           <Button

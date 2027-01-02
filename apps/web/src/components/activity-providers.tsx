@@ -3,6 +3,7 @@
 import { ContextProvider, PageScrollProvider, useContextState } from '@docket/ui/components';
 import { VocabularyProvider } from '@docket/ui/hooks';
 import { type JSX, type ReactNode, type ComponentProps, useEffect } from 'react';
+import { failureMessage } from '@/lib/failure-presentation';
 import { ActiveOrgContext, useActiveOrg } from '@/components/active-org';
 import { useAppLocation } from '@/lib/app-location';
 import { parseAuthenticatedRoute } from '@/lib/authenticated-route';
@@ -20,7 +21,6 @@ import { useAuthenticatedIdentity } from '@/components/use-authenticated-identit
 import { api } from '@/lib/api';
 import { fetchAllOrganizations } from '@/lib/org-collection-pages';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 import type { ServerSessionUser } from '@/lib/server-session';
 import { usePersistedDensity } from '@/hooks/use-persisted-density';
 
@@ -63,7 +63,7 @@ export function ActivityProviders({
           orgs={orgs}
           orgsLoading={orgsQ.isPending}
           orgsError={
-            orgsQ.error ? userErrorMessage(orgsQ.error, 'Could not load your workspaces.') : null
+            orgsQ.error ? failureMessage(orgsQ.error, 'Could not load your workspaces.') : null
           }
         >
           <OfflineSyncRuntime userId={identity.userId} />

@@ -52,6 +52,7 @@ vi.mock('../../src/lib/api', async () => ({
 import { withComposerReset } from '../../src/components/composer/reset-on-open';
 import { CreateProjectDialog } from '../../src/components/projects/create-project';
 import { jsonResponse } from '../support/http';
+import '../support/toaster';
 
 // Valid ULID-shaped ids (no I/L/O/U) so the composer's `*.parse(...)` guards accept them.
 const ORG_ID = '0RG00000000000000000000001';
@@ -239,7 +240,7 @@ describe('Create composer draft lifetime', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
 
     // The failed create keeps the dialog open with the error, so the draft is not lost mid-flight.
-    await screen.findByRole('alert');
+    await screen.findByText('Could not create the project.');
     expect(titleField().value).toBe('Dup');
 
     // Dismissing a dirty draft asks first; discarding closes.
@@ -252,7 +253,9 @@ describe('Create composer draft lifetime', () => {
     openComposer();
     expect(titleField().value).toBe('');
     // The stale server error must not greet the next draft either.
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByText('Could not create the project.')).toBeNull();
+    });
   });
 
   it('reopens with pristine property pickers after a create', async () => {

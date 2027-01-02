@@ -8,6 +8,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { IntegrationProviderCard } from '../../../src/components/settings/integration-provider-card';
+import '../../support/toaster';
 
 afterEach(cleanup);
 
@@ -122,7 +123,7 @@ describe('IntegrationProviderCard', () => {
     expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
   });
 
-  it('shows an interrupted setup as repairable instead of pretending no connection exists', () => {
+  it('shows an interrupted setup as repairable instead of pretending no connection exists', async () => {
     render(
       <IntegrationProviderCard
         provider={NOTION}
@@ -148,7 +149,7 @@ describe('IntegrationProviderCard', () => {
 
     expect(screen.getByText('Keep it in sync')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Finish setup' })).toBeInTheDocument();
-    expect(screen.getByText('Could not validate this connection.')).toBeInTheDocument();
+    expect(await screen.findByText('Could not validate this connection.')).toBeInTheDocument();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
 'use client';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { useState } from 'react';
 import { transferFile } from './resumable-upload';
 import { uploadControl } from './upload-control';
@@ -12,7 +13,6 @@ import type {
 } from '@docket/work/attachment-contract';
 import { api } from './api';
 import { fetchAllCursorPages } from './fetch-all-cursor-pages';
-import { userErrorMessage } from './problem';
 import { apiQueryOptions, unwrap, useApiMutation, useApiQuery } from './query';
 
 /** A link someone is adding, with what it is for in this work. */
@@ -164,7 +164,7 @@ export function useWorkResources(
     pending: add.isPending || upload.isPending || update.isPending || remove.isPending,
     uploading: upload.isPending,
     uploadProgress,
-    error: error ? userErrorMessage(error, 'Could not load resources.') : null,
+    error: error ? failureMessage(error, 'Could not load resources.') : null,
     loadFailure: list.error,
     add: (input) => add.mutateAsync({ ...input, requestId: crypto.randomUUID() }),
     upload: (file) => upload.mutateAsync({ file, requestId: crypto.randomUUID() }),

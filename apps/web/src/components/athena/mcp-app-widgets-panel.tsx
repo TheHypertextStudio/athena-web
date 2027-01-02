@@ -4,10 +4,11 @@
  * Interactive MCP App widget launcher and inline viewer for the personal Athena workspace.
  */
 import type { McpAppResource } from '@docket/integrations/mcp-apps';
-import { InlineBanner } from '@docket/ui/components';
 import { Button, Stack, Surface, Text } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
+import { FailureNotice } from '@/components/feedback';
 import {
   callMcpAppViewTool,
   type McpAppRender,
@@ -15,7 +16,6 @@ import {
   mcpAppWidgetsDef,
   renderMcpAppWidget,
 } from '@/lib/athena/mcp-app-defs';
-import { userErrorMessage } from '@/lib/problem';
 import { useApiQuery } from '@/lib/query';
 
 import { McpAppView } from './mcp-app-view';
@@ -115,7 +115,7 @@ export function McpAppWidgetsPanel(): JSX.Element | null {
       setSelected(widget);
       setRendered(next);
     } catch (cause) {
-      setError(userErrorMessage(cause, 'Could not open that app widget.'));
+      setError(failureMessage(cause, 'Could not open that app widget.'));
     } finally {
       setLoadingKey(null);
     }
@@ -141,11 +141,7 @@ export function McpAppWidgetsPanel(): JSX.Element | null {
           </Button>
         ) : null}
       </div>
-      {error ? (
-        <InlineBanner tone="critical" title="Widget error">
-          {error}
-        </InlineBanner>
-      ) : null}
+      {error ? <FailureNotice title="This view did not load." detail={error} /> : null}
       <div className="flex flex-col gap-2">
         {widgets.map((widget) => {
           const key = `${widget.connectionId}:${widget.tool}`;

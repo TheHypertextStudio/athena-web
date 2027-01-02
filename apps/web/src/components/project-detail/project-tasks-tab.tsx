@@ -20,7 +20,7 @@ import { type JSX, useCallback, useState } from 'react';
 
 import { useOptionalActiveOrg } from '@/components/active-org';
 import TaskGraphPanel from '@/components/canvas/task-graph-panel';
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { RESOLVING_LABEL } from '@/components/views/field-catalog';
 import { fetchAllAgents } from '@/lib/org-collection-pages';
 import { api } from '@/lib/api';
@@ -208,7 +208,7 @@ export function ProjectTasksTab({
   return (
     <section className="flex flex-col gap-3">
       {workFailure ? (
-        <PartialLoadBanner title={workFailure.title} onRetry={workFailure.onRetry} />
+        <PartialLoadNotice title={workFailure.title} onRetry={workFailure.onRetry} />
       ) : null}
       <ExclusiveChoice
         label="Task layout"

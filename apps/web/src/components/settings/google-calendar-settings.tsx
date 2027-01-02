@@ -38,7 +38,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { calendarSettingsDef } from '@/components/calendar/calendar-data';
 import { CALENDAR_ITEMS_PREFIX } from '@/components/calendar/calendar-mutation-cache';
-import { presentFailure, QueryLoadFailure } from '@/components/feedback';
+import { presentFailure, QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from '@/lib/query';
@@ -560,9 +560,7 @@ export default function GoogleCalendarSettings(): JSX.Element {
       </div>
 
       {authorizationIncomplete ? (
-        <InlineBanner tone="critical" title="Google authorization did not complete.">
-          It was canceled or could not be finished. Connect the account again to retry.
-        </InlineBanner>
+        <FailureNotice title="Google sign-in did not finish." detail="Connect the account again." />
       ) : null}
 
       {(data?.connections ?? []).length === 0 ? (

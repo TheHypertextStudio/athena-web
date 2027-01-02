@@ -6,9 +6,10 @@ import {
 } from '@docket/work/work-template-contract';
 import type { z } from 'zod';
 import { Button, Skeleton } from '@docket/ui/primitives';
-import { ImmersiveShell, InlineBanner } from '@docket/ui/components';
+import { ImmersiveShell } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { ChevronLeft } from '@docket/ui/icons';
+import { FailureNotice } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import { useOptionalActiveOrg } from '@/components/active-org';
 import { useApiQuery } from '@/lib/query';
@@ -124,17 +125,11 @@ function ReviewContent({
   const review = state.review;
   if (state.query.isError || !review)
     return (
-      <InlineBanner tone="critical" title="This review is unavailable">
-        You may no longer have access to this proposal.{' '}
-        <Button
-          variant="ghost"
-          onClick={() => {
-            void state.query.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </InlineBanner>
+      <FailureNotice
+        title="This review did not load."
+        detail="You may no longer have access to it."
+        action={{ label: 'Try again', onSelect: () => void state.query.refetch() }}
+      />
     );
   return (
     <>
@@ -146,9 +141,7 @@ function ReviewContent({
         decide={state.decide}
       />
       {state.failure ? (
-        <InlineBanner tone="critical" title="Review needed">
-          {state.failure}
-        </InlineBanner>
+        <FailureNotice title="This decision was not applied." detail={state.failure} />
       ) : null}
       <WorkTemplateDefinitionReview
         orgId={orgId}

@@ -37,9 +37,10 @@ import {
 import { cn } from '@docket/ui/lib/utils';
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
 import { fetchAllOrganizations } from '@/lib/org-collection-pages';
-import { userErrorMessage } from '@/lib/problem';
+import { FailureNotice } from '@/components/feedback';
 import { apiQueryOptions, STALE, unwrap } from '@/lib/query-core';
 import { queryKeys, useApiMutation, useApiQuery } from '@/lib/query';
 import { useRemoteSearch } from '@/lib/use-remote-search';
@@ -168,6 +169,8 @@ export function MailAttachDialog({
   const candidates = useMemo(() => toCandidates(searchQ.data), [searchQ.data]);
 
   const attachM = useApiMutation({
+    // The dialog says what failed.
+    failure: 'silent',
     mutationFn: (candidate: AttachCandidate) =>
       unwrap(
         () =>
@@ -188,7 +191,7 @@ export function MailAttachDialog({
   });
 
   const attachError = attachM.error
-    ? userErrorMessage(attachM.error, 'Could not attach this message.')
+    ? failureMessage(attachM.error, 'Could not attach this message.')
     : null;
   const searchError = searchQ.error;
 
@@ -288,11 +291,7 @@ export function MailAttachDialog({
             )}
           </div>
 
-          {attachError ? (
-            <Text as="p" token="body-medium" tone="error" role="alert">
-              {attachError}
-            </Text>
-          ) : null}
+          {attachError ? <FailureNotice title={attachError} /> : null}
         </DialogBody>
 
         <DialogFooter>

@@ -7,9 +7,9 @@ import {
   type PickerOption,
 } from '@docket/ui/components';
 import { useRef, useState, type JSX } from 'react';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useOptionalActiveOrg } from '@/components/active-org';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
-import { userErrorMessage } from '@/lib/problem';
 import { useAddPerson } from './people-queries';
 import { PersonCreateConfirmation } from './person-create-confirmation';
 
@@ -198,7 +198,7 @@ async function createAndSelect({
     onChange(person.actorId);
     close();
   } catch (caught) {
-    if (mounted.current) setError(userErrorMessage(caught, 'Could not add this person.'));
+    if (mounted.current) setError(failureMessage(caught, 'Could not add this person.'));
   } finally {
     submitting.current = false;
   }

@@ -34,7 +34,6 @@ import {
   DialogTitle,
   type DialogPresentation,
 } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
 import {
   type JSX,
   type ReactNode,
@@ -50,6 +49,7 @@ import { handleContinueChord } from './continue-chord';
 import type { ComposerDraftControls } from './use-composer-draft-persistence';
 import { useDiscardPrompt } from './use-discard-prompt';
 
+import { FailureNotice } from '@/components/feedback';
 import { KindPicker } from '@/components/create-object/kind-picker';
 import { useDocumentContents } from '@/components/editor/document-contents';
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
@@ -203,11 +203,6 @@ export interface ComposerShellProps {
   onSubmit: () => void;
   /** The Create button label (e.g. "Create project"). */
   submitLabel: string;
-}
-
-/** The banner heading for a composer error: the create itself, or the work that follows it. */
-function errorTitle(draftCommitted: boolean): string {
-  return draftCommitted ? 'A step after creating did not finish' : 'Could not create this';
 }
 
 /** Whether the draft holds typed text or supplemental input; default property picks do not count. */
@@ -475,11 +470,7 @@ export function ComposerShell({
               {!confirmingDiscard && propertyLayout === 'compact' ? (
                 <PropertyStrip ariaLabel={propertyAriaLabel}>{children}</PropertyStrip>
               ) : null}
-              {!confirmingDiscard && error ? (
-                <InlineBanner tone="critical" density="compact" title={errorTitle(draftCommitted)}>
-                  {error}
-                </InlineBanner>
-              ) : null}
+              {!confirmingDiscard && error ? <FailureNotice title={error} /> : null}
               <ComposerActionRow
                 confirmingDiscard={confirmingDiscard}
                 onKeepEditing={prompt.keepEditing}

@@ -13,10 +13,10 @@ import {
   Text,
   Toolbar,
 } from '@docket/ui/primitives';
+import { failureMessage } from '@/lib/failure-presentation';
 import Link from '@/components/docket-link';
 import { type JSX, useState } from 'react';
 
-import { userErrorMessage } from '@/lib/problem';
 import { unwrap } from '@/lib/query-core';
 import { useApiListQuery, useApiMutation, useApiQuery } from '@/lib/query';
 
@@ -166,7 +166,7 @@ export function MailInbox(): JSX.Element {
   const [attaching, setAttaching] = useState<MailRow | null>(null);
 
   const error = listQ.error
-    ? userErrorMessage(listQ.error, 'Could not load the messages Athena received.')
+    ? failureMessage(listQ.error, 'Could not load the messages Athena received.')
     : null;
   const messages = listQ.data?.items ?? [];
 

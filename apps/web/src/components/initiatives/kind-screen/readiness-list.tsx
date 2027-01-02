@@ -13,7 +13,7 @@ import type { JSX } from 'react';
 import Link from '@/components/docket-link';
 import { EntityIconGlyph } from '@/components/entity-display/entity-icon-glyph';
 import { HealthLabel } from '@/components/entity-display/health';
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { formatPlanningDate } from '@/components/initiatives/format-date';
 import {
   type ConnectedWorkDisplayLookup,
@@ -153,7 +153,7 @@ export function ReadinessList({
         ) : null}
       </div>
       {readiness.isError ? (
-        <PartialLoadBanner
+        <PartialLoadNotice
           title={`${projectPlural} could not load`}
           onRetry={() => void readiness.refetch()}
         />

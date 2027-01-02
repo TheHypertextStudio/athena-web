@@ -42,7 +42,7 @@ import { useCreationContext } from '@/components/create-object/creation-context'
 import { useResumeDraft } from '@/components/create-object/use-resume-draft';
 import { WorkspacePicker } from '@/components/create-object/workspace-picker';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
-import { userErrorMessage, readProblemError } from '@/lib/problem';
+import { creationFailureMessage, rejectedMessage } from '@/lib/failure-presentation';
 import { queryKeys } from '@/lib/query';
 
 import { TeamComposerFields } from './team-composer-fields';
@@ -171,6 +171,7 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
       if (!canSubmit || !continuation.beginSubmission()) return;
       setCreating(true);
       setError(null);
+      let saved = false;
       try {
         const trimmedDescription = draft.description.trim();
         const trimmedGuidance = draft.agentGuidance.trim();
@@ -186,14 +187,10 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
           },
         });
         if (!res.ok) {
-          setError(
-            userErrorMessage(
-              await readProblemError(res, `Could not create the ${teamNounLower}.`),
-              `Could not create the ${teamNounLower}.`,
-            ),
-          );
+          setError(await rejectedMessage(res, `Could not create the ${teamNounLower}.`));
           return;
         }
+        saved = true;
         const created = await res.json();
         await persistence.commit();
         if (globalCreation !== undefined) {
@@ -211,7 +208,7 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
         }
         onOpenChange(false);
       } catch (caught) {
-        setError(userErrorMessage(caught, `Something went wrong creating the ${teamNounLower}.`));
+        setError(creationFailureMessage(caught, teamNounLower, saved));
       } finally {
         continuation.finishSubmission();
         setCreating(false);

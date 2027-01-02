@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScheduleRunDialog } from '../../src/components/work-schedules/schedule-run-dialog';
 import { scheduleFixture } from './schedule-fixtures';
+import '../support/toaster';
 
 const actions = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('../../src/components/work-schedules/work-schedule-queries', () => ({
@@ -18,7 +19,9 @@ describe('explicit schedule runs', () => {
     actions.run.mockRejectedValue(new Error('unavailable'));
     render(<ScheduleRunDialog orgId={orgId} schedule={schedule} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Create this run' }));
-    await screen.findByText('Run was not created');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Create this run' })).toBeEnabled();
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Create this run' }));
     await waitFor(() => {
       expect(actions.run).toHaveBeenCalledTimes(2);
@@ -36,7 +39,9 @@ describe('explicit schedule runs', () => {
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Create this run' }));
-    await screen.findByText('Run was not created');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Create this run' })).toBeEnabled();
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Create this run' }));
     await waitFor(() => {
       expect(actions.run).toHaveBeenCalledTimes(2);

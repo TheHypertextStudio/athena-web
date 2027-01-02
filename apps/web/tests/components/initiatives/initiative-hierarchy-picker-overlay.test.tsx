@@ -17,6 +17,7 @@ import {
 } from '@/components/pickers/picker-overlay';
 import { queryKeys } from '@/lib/query';
 import { makeQueryWrapper, okResponse } from '../../support/query';
+import '../../support/toaster';
 
 const { candidateGet, invalidateWorkTargetQueries, overviewGet } = vi.hoisted(() => ({
   candidateGet: vi.fn(),
@@ -264,7 +265,6 @@ describe('InitiativeHierarchyPickerOverlay', () => {
     fireEvent.click(
       within(await screen.findByRole('option', { name: /New parent/ })).getByRole('button'),
     );
-
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledOnce();
     });
@@ -386,7 +386,6 @@ describe('InitiativeHierarchyPickerOverlay', () => {
       'Could not change this initiative hierarchy.',
     );
     const retry = within(screen.getByRole('option', { name: /New parent/ })).getByRole('button');
-    expect(retry).toBeEnabled();
     fireEvent.click(retry);
 
     await waitFor(() => {

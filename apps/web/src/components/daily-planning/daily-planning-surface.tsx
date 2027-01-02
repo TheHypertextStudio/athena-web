@@ -1,10 +1,11 @@
 'use client';
 
 /** Focused morning planning flow, separate from the default Today page. */
-import { ImmersiveShell, InlineBanner } from '@docket/ui/components';
+import { ImmersiveShell } from '@docket/ui/components';
 import { ChevronLeft } from '@docket/ui/icons';
 import { useEffect, useState, type JSX } from 'react';
 import { Button } from '@docket/ui/primitives';
+import { FailureNotice } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import { useOptionalResolvedAccountId } from '@/components/resolved-account';
 import { dailyPlanningEntryKey, recordDailyPlanningEntry } from './automatic-daily-planning-model';
@@ -81,11 +82,10 @@ export function DailyPlanningSurface(): JSX.Element {
         }
       >
         <div className="p-4 sm:p-6">
-          <InlineBanner
-            tone="critical"
-            title="Could not load your plan."
+          <FailureNotice
+            title="Your plan did not load."
             action={{
-              label: 'Retry',
+              label: 'Try again',
               onSelect: () => {
                 controller.retryPreferences();
                 void controller.dayQ.refetch();

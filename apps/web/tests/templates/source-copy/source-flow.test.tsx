@@ -18,6 +18,7 @@ import { galleryFixture, galleryPreview } from '../gallery/gallery-fixture';
 import { WorkTemplateSourceCopyPreview } from '@docket/work/template-copy';
 import { OrganizationId } from '@docket/identity-access/ids';
 import { deferred } from '../../support/deferred';
+import '../../support/toaster';
 
 const mocks = vi.hoisted(() => ({
   lookup: vi.fn(),
@@ -329,7 +330,7 @@ it('offers review retry without repeating the same failure sentence', async () =
     </ContextProvider>,
   );
   await screen.findByRole('button', { name: 'Review again' });
-  expect(screen.getAllByText(/Could not review this copy\.?/)).toHaveLength(1);
+  expect(await screen.findAllByText('This copy could not be reviewed.')).toHaveLength(1);
   expect(screen.queryByText('Private transport diagnostic')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Back to choices' })).toBeEnabled();
 });

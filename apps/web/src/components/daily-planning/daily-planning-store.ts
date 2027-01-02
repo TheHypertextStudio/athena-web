@@ -13,6 +13,7 @@ import { capacityMinutes } from './daily-planning-model';
 import { useGuardedPersistence } from './daily-planning-persistence';
 import type { DayData, Stage } from './daily-planning-controller';
 import { useDailyPlanningDay, useDailyPlanProposal } from './daily-planning-queries';
+import { failureSentence } from '@/lib/failure-presentation';
 
 type Proposal = Awaited<ReturnType<ReturnType<typeof useDailyPlanProposal>['mutateAsync']>>;
 
@@ -232,9 +233,9 @@ function useInitialProposal(
       if (token !== state.generation.current) return;
       persistence.setError(null);
       applyInitialProposal(state, result, saved, firstLoad ? input.recovery : null);
-    } catch {
+    } catch (error) {
       if (token === state.generation.current)
-        persistence.setError('Could not organize this day. Try again.');
+        persistence.setError(failureSentence(error, 'Could not organize this day.'));
     }
   };
   useEffect(() => {
@@ -294,7 +295,12 @@ function useDraftActions(state: PlanState, persistence: Persistence, propose: Pr
         !persistence.conflict &&
         !(failure instanceof UserFacingError && failure.status === 409)
       )
-        persistence.setError('Could not reorganize this day. Your current plan is still here.');
+        persistence.setError(
+          failureSentence(
+            failure,
+            'Could not reorganize this day. Your current plan is still here.',
+          ),
+        );
     }
   };
   const applyPreview = (): void => {

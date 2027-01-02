@@ -8,11 +8,10 @@
  * optional email-linked archive. Selection, history rendering, and secure download behavior live
  * in focused adjacent components so this module remains the data-orchestration boundary.
  */
-import { InlineBanner } from '@docket/ui/components';
 import { Skeleton } from '@docket/ui/primitives';
 import { type JSX } from 'react';
 
-import { LoadFailure } from '@/components/feedback';
+import { LoadFailure, FailureNotice } from '@/components/feedback';
 import { api } from '@/lib/api';
 import {
   STALE,
@@ -81,7 +80,6 @@ export function ExportDataTab({ focusedExportId }: ExportDataTabProps): JSX.Elem
     invalidateKeys: [queryKeys.account(), queryKeys.accountExports()],
     failureTitle: 'Could not start your data export.',
   });
-
   const focusedPending = Boolean(focusedExportId) && focusedExportQ.isPending;
   if (optionsQ.isPending || exportsQ.isPending || focusedPending) {
     // placeholder: which data categories and workspaces this account can export, plus its export
@@ -118,9 +116,7 @@ export function ExportDataTab({ focusedExportId }: ExportDataTabProps): JSX.Elem
           anything. Docket captures the selected data when it prepares your export.
         </p>
         {focusedExportQ.isError ? (
-          <InlineBanner tone="critical" title="Export unavailable">
-            This export is no longer available. You can create a new export below.
-          </InlineBanner>
+          <FailureNotice title="That export is gone. Create a new one below." />
         ) : null}
       </div>
 

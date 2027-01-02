@@ -32,11 +32,11 @@ import { ActorAvatar } from '@docket/ui/components';
 import { useFocusOnMount } from '@docket/ui/hooks';
 import { FolderKanban, ListChecks, Target } from '@docket/ui/icons';
 import { Badge, Button, Input, Skeleton, Text } from '@docket/ui/primitives';
+import { failureMessage } from '@/lib/failure-presentation';
 import Link from '@/components/docket-link';
 import { type JSX, type ReactNode, useEffect, useState } from 'react';
 
 import { useApiQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 
 import { type PersonProfile, personProfileQuery, useRenamePerson } from './people-queries';
 
@@ -216,7 +216,7 @@ export function PersonProfileView({
           token="body-medium"
           className="bg-surface-container-low rounded-xl p-4"
         >
-          {userErrorMessage(profileQ.error, 'We could not open this person right now.')}
+          {failureMessage(profileQ.error, 'We could not open this person right now.')}
         </Text>
         <Link href={`/orgs/${orgId}/people`} className="text-primary text-body-medium">
           Back to People
@@ -233,7 +233,7 @@ export function PersonProfileView({
       await rename.mutateAsync(next.trim());
       setDraftName(null);
     } catch (caught) {
-      setRenameError(userErrorMessage(caught, 'Could not save this name.'));
+      setRenameError(failureMessage(caught, 'Could not save this name.'));
     }
   }
 

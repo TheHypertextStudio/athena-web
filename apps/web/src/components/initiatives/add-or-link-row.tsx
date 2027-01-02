@@ -14,14 +14,13 @@
  * clears and keeps focus in the same turn as the submit, so entering five Projects is five names
  * and five Enters, exactly as it was when this was only a quick-add.
  */
+import { failureMessage } from '@/lib/failure-presentation';
 import { InlineBanner, MenuListbox, MenuOption } from '@docket/ui/components';
 import type { PickerOption } from '@docket/ui/components';
 import { Plus } from '@docket/ui/icons';
 import { Input, Popover, PopoverAnchor, PopoverContent } from '@docket/ui/primitives';
 import type React from 'react';
 import { type JSX, type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
-
-import { userErrorMessage } from '@/lib/problem';
 
 /** One group of existing things this field can attach. */
 export interface AddOrLinkGroup {
@@ -222,7 +221,7 @@ function useAddOrLink(
 
   const submit = (submitted: string): void => {
     void onCreate(submitted).catch((caught: unknown) => {
-      const reason = userErrorMessage(caught, `Could not add that ${noun}.`);
+      const reason = failureMessage(caught, `Could not add that ${noun}.`);
       setRefused((current) => [...current, { key: nextKey.current++, value: submitted, reason }]);
     });
   };

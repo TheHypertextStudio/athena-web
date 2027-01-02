@@ -5,13 +5,11 @@
  * expired or failed decryption after a key rotation.
  */
 import type { IntegrationOut } from '@docket/connections/integration-contract';
-import { InlineBanner } from '@docket/ui/components';
-import { Cable } from '@docket/ui/icons';
 import { type JSX, useEffect, useState } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
 import { sectionHref } from '@/components/settings/settings-registry';
 import { api } from '@/lib/api';
-import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { fetchAllIntegrations } from '@/lib/org-collection-pages';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 
@@ -28,7 +26,6 @@ export interface IntegrationReauthBannerProps {
 export function IntegrationReauthBanner({
   orgId,
 }: IntegrationReauthBannerProps): JSX.Element | null {
-  const router = useRouter();
   const [dismissedSignature, setDismissedSignature] = useState<string | null>(null);
 
   const integrationsQ = useApiQuery(
@@ -65,22 +62,10 @@ export function IntegrationReauthBanner({
       : 'Reconnect these integrations in Settings to restore syncing and tools.';
 
   return (
-    <InlineBanner
-      tone="critical"
+    <FailureNotice
       title={title}
-      icon={<Cable aria-hidden="true" className="size-4" />}
-      action={{
-        label: 'Review connections',
-        onSelect: () => {
-          router.push(sectionHref(orgId, 'connections'));
-        },
-      }}
-      dismissLabel="Dismiss connection reminder"
-      onDismiss={() => {
-        setDismissedSignature(signature);
-      }}
-    >
-      {message}
-    </InlineBanner>
+      detail={message}
+      action={{ label: 'Review connections', href: sectionHref(orgId, 'connections') }}
+    />
   );
 }

@@ -1,15 +1,16 @@
 'use client';
 
 import { cycleWindowsThrough } from '@docket/work/cycle-schedule';
-import { DatePicker, InlineBanner } from '@docket/ui/components';
+import { DatePicker } from '@docket/ui/components';
 import { Button, Field, Input, Surface } from '@docket/ui/primitives';
 import { type ChangeEventHandler, type JSX, useMemo, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
+import { FailureNotice } from '@/components/feedback';
 import { formatWindow } from '@/components/cycles/format-window';
 import { api } from '@/lib/api';
 import type { TeamDetail } from '@/lib/contracts/team';
 import { queryKeys, unwrap, useApiMutation } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 
 function dateAfter(date: string, days: number): string {
   const value = new Date(`${date}T00:00:00.000Z`);
@@ -75,9 +76,7 @@ function CadenceFeedback({
           {successMessage}
         </p>
       ) : null}
-      {errorMessage ? (
-        <InlineBanner tone="critical" density="compact" title={errorMessage} />
-      ) : null}
+      {errorMessage ? <FailureNotice title={errorMessage} /> : null}
     </>
   );
 }
@@ -175,6 +174,8 @@ export function TeamCycleSettings({ orgId, team }: TeamCycleSettingsProps): JSX.
     [days, effectiveAnchor, validDays],
   );
   const save = useApiMutation({
+    // The settings panel says what failed.
+    failure: 'silent',
     mutationFn: () =>
       unwrap(
         () =>
@@ -194,7 +195,7 @@ export function TeamCycleSettings({ orgId, team }: TeamCycleSettingsProps): JSX.
     ? `Cycle cadence starts ${save.data.cadenceChange?.effectiveAnchor ?? effectiveAnchor}. Removed ${String(save.data.cadenceChange?.removedEmptyCycles ?? 0)} empty future cycles. Existing assignments did not move.`
     : undefined;
   const errorMessage = save.error
-    ? userErrorMessage(save.error, 'Could not save cycle settings.')
+    ? failureMessage(save.error, 'Could not save cycle settings.')
     : undefined;
 
   return (

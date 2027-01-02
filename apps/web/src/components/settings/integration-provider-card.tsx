@@ -5,6 +5,7 @@ import type {
   IntegrationOut,
 } from '@docket/connections/integration-contract';
 import { Button, DecorativeIcon } from '@docket/ui/primitives';
+import { FailureNotice } from '@/components/feedback';
 import type { JSX } from 'react';
 
 import { CardNote } from './card-note';
@@ -148,7 +149,7 @@ export function IntegrationProviderCard({
       </div>
 
       {showSyncFeedback && syncFeedback ? <CardNote tone="muted">{syncFeedback}</CardNote> : null}
-      {actionError ? <CardNote tone="error">{actionError}</CardNote> : null}
+      {actionError ? <FailureNotice title={actionError} /> : null}
 
       {configOpen ? configPanel : null}
     </li>

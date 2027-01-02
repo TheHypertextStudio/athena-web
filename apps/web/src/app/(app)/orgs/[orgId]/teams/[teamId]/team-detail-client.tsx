@@ -24,13 +24,14 @@
  * anyone else, and nothing here treats it as a lesser sort of team.
  */
 import { TeamId } from '@docket/identity-access/ids';
-import { EmptyState, InlineBanner } from '@docket/ui/components';
+import { EmptyState } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { ChevronLeft, Folder } from '@docket/ui/icons';
 import { LazyTabPanels, Button, Skeleton, Tabs } from '@docket/ui/primitives';
 import { MediaOriginProvider } from '@/components/media/media-origin';
+import { failureMessage } from '@/lib/failure-presentation';
 import Link from '@/components/docket-link';
-import { QueryLoadFailure } from '@/components/feedback';
+import { QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { type JSX, useMemo, useState } from 'react';
 
 import { EntityDocument } from '@/components/editor/entity-document';
@@ -56,7 +57,6 @@ import {
   useApiMutation,
   useApiQuery,
 } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 import { useEntityMentions } from '@/lib/use-entity-mentions';
 import { useOrgCapability } from '@/lib/use-org-capability';
 import { useOrgMembership } from '@/lib/use-org-membership';
@@ -107,11 +107,7 @@ interface TeamDisplayErrorProps {
 
 function TeamDisplayError({ error }: TeamDisplayErrorProps): JSX.Element | null {
   return error ? (
-    <InlineBanner
-      tone="critical"
-      density="compact"
-      title={userErrorMessage(error, 'Could not customize this team.')}
-    />
+    <FailureNotice title={failureMessage(error, 'Could not customize this team.')} />
   ) : null;
 }
 

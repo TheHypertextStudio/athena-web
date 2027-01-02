@@ -90,6 +90,7 @@ vi.mock('../../../src/lib/app-location', () => ({
 }));
 
 import { useIntegrationsData } from '../../../src/components/settings/use-integrations-data';
+import '../../support/toaster';
 
 const ORG_ID = '01KY1N724K30F3MCPQMRC7GVD3';
 const NOTION_INTEGRATION_ID = '01M04MDQ20DB0N3QCN0AA9KQKN';
@@ -305,8 +306,8 @@ describe('useIntegrationsData — connect ceremony routing', () => {
       expect(verifyPost).toHaveBeenCalledTimes(1);
     });
     await waitFor(() => {
-      expect(result.current.rowState('notion', pending).actionError).toBe(
-        'Could not validate this connection.',
+      expect(result.current.rowState('notion', pending).actionError).toMatch(
+        /^Could not validate this connection\./,
       );
     });
     expect(result.current.isVisible('notion')).toBe(true);

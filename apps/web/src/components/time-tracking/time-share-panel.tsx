@@ -31,9 +31,10 @@ import type {
 } from '@docket/planning/time-share-contract';
 import { type JSX, type ReactNode, useId, useState } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
 import { STALE, apiQueryOptions, queryKeys, useApiMutation, useApiQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
 
 interface ShareOptionProps {
   readonly checked: boolean;
@@ -80,6 +81,8 @@ export function TimeSharePanel(): JSX.Element {
   const tokens = (tokensQ.data?.items ?? []) as TimeShareTokenOut[];
 
   const create = useApiMutation({
+    // The panel says what failed.
+    failure: 'silent',
     mutationFn: async (input: {
       label: string;
       includeTitle: boolean;
@@ -159,9 +162,7 @@ export function TimeSharePanel(): JSX.Element {
           </Button>
         </ControlGroup>
         {create.error ? (
-          <Text token="body-medium" tone="error" role="alert">
-            {userErrorMessage(create.error, 'Could not create the share.')}
-          </Text>
+          <FailureNotice title={failureMessage(create.error, 'Could not create the share.')} />
         ) : null}
       </Surface>
 

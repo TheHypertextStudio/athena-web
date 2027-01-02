@@ -7,6 +7,7 @@ import {
 } from '@docket/work/work-template-contract';
 import type { TemplateTargetType } from '@docket/work/template-contract';
 import { TeamId } from '@docket/identity-access/ids';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useSession } from '@/lib/auth-client';
 import { useComposerDraft } from '@/components/composer/use-composer-draft';
 import {
@@ -15,7 +16,6 @@ import {
   templateDraftFingerprint,
   type TemplateFormDraft,
 } from './work-template-form-draft';
-import { userErrorMessage } from '@/lib/problem';
 import { useWorkTemplateWrites } from './work-template-queries';
 
 /** Controlled values and revision-aware actions for the template editor. */
@@ -187,7 +187,7 @@ function useTemplateActions(
     } catch (caught) {
       if (!state.isCurrent()) return;
       setError(
-        userErrorMessage(caught, 'Could not save the template draft. Your changes are still here.'),
+        failureMessage(caught, 'Could not save the template draft. Your changes are still here.'),
       );
     } finally {
       writing.current = false;
@@ -209,7 +209,7 @@ function useTemplateActions(
       onPublished?.();
     } catch (caught) {
       if (!state.isCurrent()) return;
-      setError(userErrorMessage(caught, 'Could not publish the template.'));
+      setError(failureMessage(caught, 'Could not publish the template.'));
     } finally {
       writing.current = false;
       if (state.isMounted()) setLocallyPending(false);

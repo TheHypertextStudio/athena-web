@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { okResponse } from '../support/query';
 
 import type * as QueryModule from '../../src/lib/query';
+import '../support/toaster';
 
 const queryState = vi.hoisted<{
   data:
@@ -451,7 +452,7 @@ describe('TaskActivityFeed', () => {
     expect(screen.getByText(/changed Priority from Low to High/)).toBeInTheDocument();
   });
 
-  it('uses newer-direction application copy when loading the next page fails', () => {
+  it('uses newer-direction application copy when loading the next page fails', async () => {
     queryState.data = { pages: [{ items: [entry()] }] };
     queryState.hasNextPage = true;
     queryState.isFetchNextPageError = true;
@@ -459,8 +460,8 @@ describe('TaskActivityFeed', () => {
 
     renderFeed();
 
-    // The loaded entries stay on screen beside the banner.
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    // The loaded entries stay on screen while the notice says what did not load.
+    expect(await screen.findByRole('alert')).toHaveTextContent('Newer activity did not load.');
     expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0);
     expect(screen.queryByText('upstream cursor failure')).not.toBeInTheDocument();
   });

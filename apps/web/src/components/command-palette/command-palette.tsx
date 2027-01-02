@@ -2,7 +2,7 @@
 
 import { Command, Search, Tag, X } from '@docket/ui/icons';
 import { MenuListbox, MenuSectionLabel } from '@docket/ui/components';
-import { OverlayErrorBanner } from '@/components/pickers/overlay-error-banner';
+import { OverlayFailureNotice } from '@/components/pickers/overlay-failure-notice';
 import {
   Dialog,
   DialogBody,
@@ -157,7 +157,6 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<PaletteScope>('hub');
   const [activeId, setActiveId] = useState<string | null>(null);
-
   const { mode, term } = useMemo(() => parsePrefix(query), [query]);
   // Gate each mode's own query on the palette actually being open and in that mode -- mirroring
   // how useHubSearch is gated (`open && mode === null`) just below -- since CommandPalette is
@@ -168,7 +167,6 @@ export function CommandPalette({
     enabled: open && mode === '#',
   });
   const modeResult = mode === '#' ? labelModeResult : null;
-
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   // A dismissal returns to the opener. A selected command owns the next focus destination, so
@@ -391,9 +389,7 @@ export function CommandPalette({
 
         {/* Results list */}
         <DialogBody inset="compact" className="flex flex-col gap-1">
-          {effectiveError ? (
-            <OverlayErrorBanner title="Search did not answer">{effectiveError}</OverlayErrorBanner>
-          ) : null}
+          {effectiveError ? <OverlayFailureNotice title={effectiveError} /> : null}
 
           {showNoOrgForMode ? (
             <div className="flex flex-col items-center justify-center gap-1 px-4 py-10 text-center">

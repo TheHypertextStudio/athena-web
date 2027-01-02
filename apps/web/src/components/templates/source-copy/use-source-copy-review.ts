@@ -1,10 +1,10 @@
 'use client';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useEffect, useState } from 'react';
 import {
   WorkTemplateSourceCopyPreview,
   type WorkTemplateSourceCopyPreviewRequest,
 } from '@docket/work/template-copy';
-import { userErrorMessage } from '@/lib/problem';
 import { useTemplateSourceCopyPreview } from '../work-template-source-copy-queries';
 
 /** Exact current checked choices; private definition bodies remain only in query/component memory. */
@@ -37,7 +37,7 @@ export function useSourceCopyReview(
       .catch((failure: unknown) => {
         if (current)
           setError(
-            userErrorMessage(failure, 'Could not review this copy. Your choices are still here.'),
+            failureMessage(failure, 'Could not review this copy. Your choices are still here.'),
           );
       })
       .finally(() => {

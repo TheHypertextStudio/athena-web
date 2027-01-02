@@ -5,6 +5,8 @@ import { OrganizationId } from '@docket/identity-access/ids';
 import { EntitySelect } from '@docket/ui/components';
 import { Button, Checkbox, Field, Skeleton, Surface, Text } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
+import { FailureNotice } from '@/components/feedback';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useApiMutation, useApiQuery } from '@/lib/query';
 import { unwrap } from '@/lib/query-core';
 import {
@@ -63,6 +65,8 @@ function ChannelForm({
   const [ownerRepliesEnabled, setOwnerRepliesEnabled] = useState(channel.ownerRepliesEnabled);
   const [organizationId, setOrganizationId] = useState(channel.organizationId ?? '');
   const saveM = useApiMutation({
+    // The card says what failed.
+    failure: 'silent',
     mutationFn: () =>
       unwrap(
         () =>
@@ -121,7 +125,7 @@ function ChannelForm({
         }}
       />
       <ChannelSave
-        failed={Boolean(saveM.error)}
+        failure={saveM.error}
         pending={saveM.isPending}
         disabled={controls.saveDisabled}
         saved={saveM.isSuccess}
@@ -131,12 +135,12 @@ function ChannelForm({
 }
 
 function ChannelSave({
-  failed,
+  failure,
   pending,
   disabled,
   saved,
 }: {
-  readonly failed: boolean;
+  readonly failure: unknown;
   readonly pending: boolean;
   readonly disabled: boolean;
   readonly saved: boolean;
@@ -149,10 +153,8 @@ function ChannelSave({
         to act. Turning email off cancels replies that have not started. Started sends may still
         arrive; their delivery status is retained.
       </Text>
-      {failed ? (
-        <Text as="p" token="body-medium" tone="error" role="alert">
-          Could not save email settings. Your changes are still here; try again.
-        </Text>
+      {failure ? (
+        <FailureNotice title={failureMessage(failure, 'Email settings were not saved.')} />
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={disabled}>

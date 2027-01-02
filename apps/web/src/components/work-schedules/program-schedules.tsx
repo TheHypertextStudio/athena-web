@@ -3,10 +3,10 @@ import { useState, type JSX } from 'react';
 import type { WorkTemplateOut } from '@docket/work/work-template-contract';
 import type { WorkScheduleCreate, WorkScheduleOut } from '@docket/work/work-schedule-management';
 import { Button, Surface, TabPanel } from '@docket/ui/primitives';
-import { ConfirmDestructiveDialog, InlineBanner } from '@docket/ui/components';
+import { ConfirmDestructiveDialog } from '@docket/ui/components';
 import { Plus, RefreshCw } from '@docket/ui/icons';
 import { useApiQuery, useInfiniteApiQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
+import { LoadFailure } from '@/components/feedback';
 import { workTemplatesDef } from '@/components/templates/work-template-queries';
 import { ScheduleEditor } from './schedule-editor';
 import { ScheduleHistory } from './schedule-history';
@@ -32,7 +32,7 @@ export function ProgramSchedules({
   const schedules = useInfiniteApiQuery({ ...workSchedulesDef(orgId, programId), enabled });
   const templates = useApiQuery({ ...workTemplatesDef(orgId, { includeArchived: true }), enabled });
   const state = useProgramScheduleState(orgId);
-  const { setEditor, failure } = state;
+  const { setEditor } = state;
   const items = schedules.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <div className="flex min-w-0 flex-col gap-5">
@@ -42,14 +42,10 @@ export function ProgramSchedules({
           setEditor('new');
         }}
       />
-      {failure ? (
-        <InlineBanner tone="critical" title="Schedule was not changed">
-          {failure}
-        </InlineBanner>
-      ) : null}
       <ScheduleLoadingState
         pending={schedules.isPending}
         failed={schedules.isError}
+        error={schedules.error}
         empty={items.length === 0}
         canEdit={canEdit}
         onNew={() => {
@@ -89,7 +85,6 @@ function useProgramScheduleState(orgId: string) {
   const [history, setHistory] = useState<WorkScheduleOut | null>(null);
   const [ending, setEnding] = useState<WorkScheduleOut | null>(null);
   const [running, setRunning] = useState<WorkScheduleOut | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
   const lifecycle = async (
     schedule: WorkScheduleOut,
     action: 'pause' | 'resume' | 'end',
@@ -98,12 +93,8 @@ function useProgramScheduleState(orgId: string) {
       setEnding(schedule);
       return;
     }
-    setFailure(null);
-    try {
-      await writes.lifecycle.mutateAsync({ id: schedule.id, action });
-    } catch (error) {
-      setFailure(userErrorMessage(error, 'Could not change this schedule. Try again.'));
-    }
+    // The write reports its own failure.
+    await writes.lifecycle.mutateAsync({ id: schedule.id, action }).catch(() => undefined);
   };
   const save = async (input: WorkScheduleCreate): Promise<void> => {
     if (editor && editor !== 'new') {
@@ -125,8 +116,6 @@ function useProgramScheduleState(orgId: string) {
     setEnding,
     running,
     setRunning,
-    failure,
-    setFailure,
     lifecycle,
     save,
   };
@@ -185,6 +174,7 @@ function ScheduleDialogs({
 function ScheduleLoadingState({
   pending,
   failed,
+  error,
   empty,
   canEdit,
   onNew,
@@ -192,6 +182,7 @@ function ScheduleLoadingState({
 }: {
   readonly pending: boolean;
   readonly failed: boolean;
+  readonly error: unknown;
   readonly empty: boolean;
   readonly canEdit: boolean;
   readonly onNew: () => void;
@@ -201,11 +192,12 @@ function ScheduleLoadingState({
   return (
     <>
       {failed ? (
-        <InlineBanner tone="critical" title="Could not load all schedules">
-          <Button variant="ghost" onClick={onRetry}>
-            Try again
-          </Button>
-        </InlineBanner>
+        <LoadFailure
+          title="Could not load all schedules."
+          error={error}
+          onRetry={onRetry}
+          size="panel"
+        />
       ) : null}
       {pending ? (
         <Surface tone="card" shape="large" className="p-6">
@@ -273,7 +265,7 @@ function ScheduleEndConfirmation({
 }: {
   readonly state: ReturnType<typeof useProgramScheduleState>;
 }): JSX.Element {
-  const { ending, setEnding, writes, setFailure } = state;
+  const { ending, setEnding, writes } = state;
   return (
     <ConfirmDestructiveDialog
       open={ending !== null}
@@ -286,15 +278,12 @@ function ScheduleEndConfirmation({
       pending={writes.lifecycle.isPending}
       onConfirm={() => {
         if (!ending) return;
-        setFailure(null);
         void writes.lifecycle
           .mutateAsync({ id: ending.id, action: 'end' })
           .then(() => {
             setEnding(null);
           })
-          .catch((error: unknown) => {
-            setFailure(userErrorMessage(error, 'Could not end this schedule. Try again.'));
-          });
+          .catch(() => undefined);
       }}
     />
   );

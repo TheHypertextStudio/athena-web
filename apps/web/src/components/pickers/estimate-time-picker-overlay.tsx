@@ -20,13 +20,13 @@ import type { PopoverVirtualAnchor } from '@docket/ui/primitives';
 import { useQueries } from '@tanstack/react-query';
 import { type JSX, useRef } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { objectKey, type ObjectRef } from '@/lib/actions';
-import { userErrorMessage } from '@/lib/problem';
 import { taskDetailDef } from '@/lib/use-task-detail';
 import { useSetTaskEstimate } from '@/lib/use-set-task-estimate';
 
 import { EstimateTimeList } from './estimate-time-picker';
-import { OverlayErrorBanner } from './overlay-error-banner';
+import { OverlayFailureNotice } from './overlay-failure-notice';
 import { resolveCloseFocusTarget } from './label-picker-overlay';
 import { usePickerAnchor, type EstimateTimePickerRequest } from './picker-overlay';
 
@@ -67,7 +67,7 @@ function useCurrentEstimates(request: EstimateTimePickerRequest): CurrentEstimat
   const failed = details.find((detail) => detail.isError);
   return {
     estimates: objects.map((_object, index) => details[index]?.data?.estimateMinutes),
-    readError: failed ? userErrorMessage(failed.error, READ_ERROR_FALLBACK) : null,
+    readError: failed ? failureMessage(failed.error, READ_ERROR_FALLBACK) : null,
   };
 }
 
@@ -114,7 +114,7 @@ export function EstimateTimePickerOverlay({
           }
         }}
       >
-        {readError ? <OverlayErrorBanner title={readError} /> : null}
+        {readError ? <OverlayFailureNotice title={readError} /> : null}
         <EstimateTimeList
           value={sharedEstimate(estimates)}
           clearable={estimates.some((estimate) => estimate !== null)}

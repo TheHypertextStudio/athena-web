@@ -1,12 +1,13 @@
 'use client';
 import { useEffect, useState, type JSX } from 'react';
 import { Button, Skeleton } from '@docket/ui/primitives';
-import { ImmersiveShell, InlineBanner } from '@docket/ui/components';
+import { ImmersiveShell } from '@docket/ui/components';
 import { ChevronLeft } from '@docket/ui/icons';
+import { failureMessage } from '@/lib/failure-presentation';
+import { FailureNotice } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import { useOptionalActiveOrg } from '@/components/active-org';
 import { useSession } from '@/lib/auth-client';
-import { userErrorMessage } from '@/lib/problem';
 import { workTemplateHref } from '../work-template-navigation';
 import { SourceCopyFlow } from './source-copy-flow';
 import {
@@ -35,7 +36,7 @@ function useSourceCopyMemory(owner: SourceCopyOwner | null, attemptId: string) {
       setError(null);
       return true;
     } catch (failure) {
-      setError(userErrorMessage(failure, 'Could not remember these choices. Try again.'));
+      setError(failureMessage(failure, 'Could not remember these choices.'));
       return false;
     }
   }
@@ -86,9 +87,7 @@ export function SourceCopyWorkspace({
     >
       <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 pb-6 sm:px-6">
         {state.error ? (
-          <InlineBanner tone="critical" title="Could not remember copy choices">
-            {state.error}
-          </InlineBanner>
+          <FailureNotice title="Your copy choices were not remembered." detail={state.error} />
         ) : null}
         {state.pending ? (
           // placeholder: the signed-in session owner and restored copy-attempt state — unknown until session and storage resolve

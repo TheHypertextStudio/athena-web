@@ -24,8 +24,8 @@ import { writeStoredValue } from '@docket/ui/lib/browser-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { useNow } from '@/lib/use-now';
 import { STALE, apiQueryOptions, queryKeys, useApiMutation, useLiveApiQuery } from '@/lib/query';
 
@@ -198,7 +198,7 @@ export function useTimerStatus(): TimerStatus {
   const query = useActiveTimeQuery();
   return {
     ...statusOf(query.data, query.isPending),
-    error: query.isError ? userErrorMessage(query.error, 'Could not load your timer.') : null,
+    error: query.isError ? failureMessage(query.error, 'Could not load your timer.') : null,
   };
 }
 
@@ -245,7 +245,7 @@ export function useTimerState(): TimerState {
   const record = query.data?.record ?? null;
   const status: TimerStatus = {
     ...statusOf(query.data, query.isPending),
-    error: query.isError ? userErrorMessage(query.error, 'Could not load your timer.') : null,
+    error: query.isError ? failureMessage(query.error, 'Could not load your timer.') : null,
   };
   const running = status.phase === 'running';
 

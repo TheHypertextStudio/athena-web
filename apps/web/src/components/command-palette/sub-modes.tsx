@@ -13,13 +13,13 @@
  * `PALETTE_MODES` entry, one new call + switch arm in `CommandPalette` — not a framework.
  */
 import { Tag, type LucideIcon } from '@docket/ui/icons';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { useMemo } from 'react';
 
 import { labelsDef } from '@/components/labels/queries';
 import { labelSwatch } from '@/components/pickers/options';
 import { labelFilterHref } from '@/lib/search-route';
-import { userErrorMessage } from '@/lib/problem';
 import { useApiListQuery } from '@/lib/query';
 
 import { subsequenceMatch } from './filter';
@@ -121,7 +121,7 @@ export function useLabelPaletteMode(
     loading: enabled && labelsQ.isPending,
     error:
       enabled && labelsQ.isError
-        ? userErrorMessage(labelsQ.error, 'Could not load your labels.')
+        ? failureMessage(labelsQ.error, 'Could not load your labels.')
         : null,
   };
 }

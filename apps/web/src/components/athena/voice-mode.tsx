@@ -30,7 +30,6 @@ import type {
   VoiceSessionState,
   VoiceTurnOut,
 } from '@docket/athena/voice';
-import { InlineBanner } from '@docket/ui/components';
 import {
   CheckCircle2,
   CircleDot,
@@ -57,6 +56,7 @@ import {
 } from '@docket/ui/primitives';
 import { type JSX, useCallback, useEffect, useRef, useState } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from '@/lib/query';
 
@@ -109,18 +109,11 @@ interface VoiceStartNoticeProps {
 /** What went wrong opening a session, with the retry beside it. */
 function VoiceStartNotice({ notice, onRetry }: VoiceStartNoticeProps): JSX.Element {
   return (
-    <InlineBanner
-      tone="critical"
-      title="Voice mode could not start"
-      action={{
-        label: 'Try again',
-        onSelect: () => {
-          void onRetry();
-        },
-      }}
-    >
-      {notice}
-    </InlineBanner>
+    <FailureNotice
+      title="Voice mode did not start."
+      detail={notice}
+      action={{ label: 'Try again', onSelect: () => void onRetry() }}
+    />
   );
 }
 

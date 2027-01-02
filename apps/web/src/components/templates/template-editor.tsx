@@ -25,6 +25,7 @@ import { type JSX, type ReactNode, useCallback, useId, useState } from 'react';
 
 import { TemplateWorkflowShell } from './template-workflow-shell';
 import { TemplateBasicsFields } from './template-basics-fields';
+import { failureMessage } from '@/lib/failure-presentation';
 import { withComposerReset } from '@/components/composer/reset-on-open';
 import { useComposerDraft } from '@/components/composer/use-composer-draft';
 import { useDefaultedStatus } from '@/components/entity-display/use-work-status';
@@ -34,7 +35,6 @@ import { ProjectComposerPickers } from '@/components/projects/project-form-picke
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { TaskTemplatePickers } from '@/components/tasks/task-template-pickers';
-import { userErrorMessage } from '@/lib/problem';
 
 import { useCreateTemplate, useUpdateTemplate } from './queries';
 
@@ -175,7 +175,7 @@ export const TemplateEditorDialog = withComposerReset(function TemplateEditor({
         onOpenChange(false);
         onSaved();
       } catch (caught) {
-        setError(userErrorMessage(caught, 'Could not save the template.'));
+        setError(failureMessage(caught, 'Could not save the template.'));
       } finally {
         setSaving(false);
       }

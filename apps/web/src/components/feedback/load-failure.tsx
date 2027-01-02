@@ -22,7 +22,12 @@ import { Button } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import Link from '@/components/docket-link';
-import { failureAction, type FailureIcon, failurePresentation } from '@/lib/failure-presentation';
+import {
+  type FailureAction,
+  failureAction,
+  type FailureIcon,
+  failurePresentation,
+} from '@/lib/failure-presentation';
 
 import { RegionFrame } from './region-frame';
 
@@ -53,8 +58,8 @@ const FAILURE_ICON = {
  * Render a failed read as what actually happened and the action that resolves it.
  *
  * Retrying a permission or billing failure cannot change the answer, and offering it says the
- * surface does not know what went wrong. Those get the destination that can resolve them instead,
- * so the state is never a dead end.
+ * surface does not know what went wrong. Where somewhere else can change the answer, the state links
+ * there.
  */
 export function LoadFailure({
   title,
@@ -83,16 +88,31 @@ export function LoadFailure({
               },
             }
           : {})}
-        {...(destination
-          ? {
-              action: (
-                <Button asChild variant="secondary">
-                  <Link href={destination.href}>{destination.label}</Link>
-                </Button>
-              ),
-            }
-          : {})}
+        {...(destination ? { action: <RecoveryButton action={destination} /> } : {})}
       />
     </RegionFrame>
+  );
+}
+
+/** Props for {@link RecoveryButton}. */
+interface RecoveryButtonProps {
+  readonly action: FailureAction;
+}
+
+/** The button for an action that is not a retry. */
+function RecoveryButton({ action }: RecoveryButtonProps): JSX.Element {
+  return 'href' in action ? (
+    <Button asChild variant="secondary">
+      <Link href={action.href}>{action.label}</Link>
+    </Button>
+  ) : (
+    <Button
+      variant="secondary"
+      onClick={() => {
+        window.location.reload();
+      }}
+    >
+      {action.label}
+    </Button>
   );
 }

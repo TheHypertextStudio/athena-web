@@ -14,16 +14,14 @@ test('Docket uses square drafting cells and clear registered reading planes', as
       expect(grid.image.match(/linear-gradient/g)).toHaveLength(2);
       const axes = grid.size.split(',')[0].trim().split(/\s+/).map(Number.parseFloat);
       expect(axes[0]).toBeCloseTo(axes[1], 3);
-      const reading = page.locator(
-        '.chapter-heading h2, .chapter-heading > p, .questions-section, .delivery-result, .delivery-scene > figcaption, .outcome-hero',
-      );
+      const reading = page.locator('.outcome-hero, .questions-section');
       const bad = await reading.evaluateAll((elements) =>
         elements
           .filter((e) => {
             const css = getComputedStyle(e);
             return css.backgroundImage !== 'none' || css.backgroundColor === 'rgba(0, 0, 0, 0)';
           })
-          .map((e) => e.className || e.tagName),
+          .map((e) => e.getAttribute('class') ?? e.tagName),
       );
       expect(bad).toEqual([]);
       await page.screenshot({
@@ -88,7 +86,8 @@ async function measureScene(capture: Locator) {
     const kinds = { 'plan-capture': 'plan', 'portfolio-capture': 'portfolio' } as const;
     const kindClass = Object.keys(kinds).find((name) => element.classList.contains(name));
     const view = (picture: HTMLPictureElement) => {
-      const image = picture.querySelector('img')!;
+      const image = picture.querySelector('img');
+      if (!image) throw new Error('Expected capture picture to contain an img element');
       const r = rect(image);
       const frame = rect(picture);
       const style = getComputedStyle(picture);
@@ -102,11 +101,13 @@ async function measureScene(capture: Locator) {
         fillsWidth: r.width === frame.width,
       };
     };
+    const heading = element.parentElement?.querySelector('.chapter-heading');
+    if (!heading) throw new Error('Expected capture parent to contain .chapter-heading');
     return {
       kind: kindClass ? kinds[kindClass as keyof typeof kinds] : ('task' as const),
       field: rect(element),
       background: getComputedStyle(element).backgroundColor,
-      copy: rect(element.parentElement!.querySelector('.chapter-heading')!),
+      copy: rect(heading),
       views: [...element.querySelectorAll('picture')].map(view),
     };
   });

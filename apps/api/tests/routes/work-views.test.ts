@@ -2461,7 +2461,7 @@ describe('work-view routes', () => {
         }),
       });
       expect(response.status).toBe(500);
-      expect(await response.json()).toMatchObject({ title: 'Something went wrong on our side.' });
+      expect(await response.json()).toMatchObject({ code: 'internal' });
       const [unchanged] = await schema.db
         .select({ priority: schema.task.priority })
         .from(schema.task)
@@ -3203,7 +3203,7 @@ describe('work-view routes', () => {
       expect(body).toMatchObject({
         status: 500,
         code: 'internal',
-        title: 'Something went wrong on our side.',
+        title: 'Docket could not complete the request.',
       });
       expect(body).not.toHaveProperty('fieldErrors');
       expect(JSON.stringify(body)).not.toContain('definition');

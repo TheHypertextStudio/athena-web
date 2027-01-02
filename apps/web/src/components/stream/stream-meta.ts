@@ -12,6 +12,7 @@ import type {
   CanonicalEntityKind,
   EventDetail,
   EventKind,
+  GitHubPullRequestAction,
   SourceSystemKind,
 } from '@docket/connections/event-contract';
 import type { StreamEventOut, StreamRelevance, StreamRendering } from '../../lib/contracts/stream';
@@ -125,14 +126,13 @@ const KIND_ACTION: Record<EventKind, string> = {
   field_change: 'updated details',
 };
 
-/** Subject-free phrase for a `github.pull_request` event based on its canonical action. */
+/** Subject-free phrase for what happened to a pull request. */
 function pullRequestActionSentence(
   actor: string,
-  detail: Extract<EventDetail, { schema: 'github.pull_request' }>,
+  number: number,
+  action: GitHubPullRequestAction,
 ): string {
-  const ref = `#${String(detail.number)}`;
-  const action =
-    detail.action ?? (detail.merged ? 'merged' : detail.draft ? 'converted_to_draft' : 'updated');
+  const ref = `#${String(number)}`;
   switch (action) {
     case 'opened':
       return `${actor} opened pull request ${ref}`;
@@ -160,8 +160,9 @@ function pullRequestActionSentence(
 /** A compact event sentence that does not repeat the episode subject. */
 export function streamEventSentence(row: StreamEventRow): string {
   const actor = streamActorLabel(row);
-  if (row.detail?.schema === 'github.pull_request') {
-    return pullRequestActionSentence(actor, row.detail);
+  // Events saved before the action was recorded have none, so they keep the wording of their kind.
+  if (row.detail?.schema === 'github.pull_request' && row.detail.action) {
+    return pullRequestActionSentence(actor, row.detail.number, row.detail.action);
   }
   if (row.actorIsViewer && row.kind === 'assignment') return 'You assigned yourself';
   return `${actor} ${KIND_ACTION[row.kind]}`;

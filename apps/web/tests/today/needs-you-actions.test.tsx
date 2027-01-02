@@ -203,12 +203,12 @@ it('defers a row, takes it off the page, and brings it back with Undo', async ()
   });
 });
 
-it('puts the row back when the defer fails', async () => {
+it('puts the row back when snoozing fails', async () => {
   calls.defer.mockImplementation(() => new Response('{}', { status: 500 }));
   open([review], [task]);
   await choose('Until tomorrow morning');
 
-  expect(await screen.findByText('Could not defer that.')).toBeInTheDocument();
+  expect(await screen.findByText('Could not snooze that.')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /Needs attention/ })).toBeInTheDocument();
 });
 

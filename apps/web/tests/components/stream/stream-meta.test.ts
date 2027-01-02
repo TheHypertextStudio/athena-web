@@ -218,6 +218,25 @@ describe('viewer-aware event copy', () => {
     expect(streamEventSentence(merged)).toBe('Maya merged pull request #418');
     expect(streamEventDetailLabel(merged)).toBe('TheHypertextStudio/docket-android#418 · Merged');
   });
+
+  it('does not guess what happened to a pull request saved without an action', () => {
+    const opened = (draft: boolean) =>
+      toRow(
+        event({
+          kind: 'created',
+          detail: {
+            schema: 'github.pull_request',
+            number: 418,
+            merged: false,
+            draft,
+            action: null,
+            repository: null,
+          },
+        }),
+      );
+    expect(streamEventSentence(opened(false))).toBe('Maya created this item');
+    expect(streamEventSentence(opened(true))).toBe(streamEventSentence(opened(false)));
+  });
 });
 
 describe('streamDescription', () => {

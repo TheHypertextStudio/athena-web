@@ -217,7 +217,7 @@ const documentImages = new Hono<AppEnv>()
       if (!row) throw new NotFoundError('Image not found');
       if (await getDocumentImageReferenceReconciler().isImageInUse(orgId, imageId)) {
         throw new ConflictError(
-          'Remove the image from saved content before deleting it',
+          'Remove the image from saved content before deleting the image',
           'image_in_use',
         );
       }

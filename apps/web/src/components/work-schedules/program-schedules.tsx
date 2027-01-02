@@ -221,7 +221,7 @@ function ScheduleLoadingState({
             <h3 className="text-headline-small">Make room for the work that returns</h3>
             <p className="text-body-large text-on-surface-variant max-w-lg">
               A monthly community dinner, a weekly check-in or preparation after the last project
-              finishes. Choose the work once, then give it a rhythm.
+              finishes. Choose the work once, then choose how often the work repeats.
             </p>
             {canEdit ? (
               <Button onClick={onNew}>
@@ -273,7 +273,7 @@ function ScheduleEndConfirmation({
         if (!value && !writes.lifecycle.isPending) setEnding(null);
       }}
       title="End this schedule?"
-      description={`Future runs of ${ending?.name ?? 'this schedule'} will stop permanently. Existing work and run history are kept. Pause it instead if you may want to resume.`}
+      description={`Future runs of ${ending?.name ?? 'this schedule'} will stop permanently. Existing work and run history are kept. Pause the schedule instead if you may want to resume.`}
       confirmLabel="End schedule"
       pending={writes.lifecycle.isPending}
       onConfirm={() => {

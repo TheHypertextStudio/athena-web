@@ -53,7 +53,7 @@ export function TemplateBasicsFields({
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
         <label htmlFor={descriptionFieldId} className="text-on-surface text-label-large">
-          When to use it
+          When to use
         </label>
         <Input
           id={descriptionFieldId}

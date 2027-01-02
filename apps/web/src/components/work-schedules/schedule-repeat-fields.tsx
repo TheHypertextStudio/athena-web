@@ -25,7 +25,7 @@ export function ScheduleRepeatFields({
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h2 tabIndex={-1} className="text-headline-small outline-none">
-          Give it a rhythm
+          Choose how often
         </h2>
         <p className="text-body-large text-on-surface-variant mt-2">
           Choose when new work should arrive.
@@ -50,7 +50,7 @@ export function ScheduleRepeatFields({
           label={editing ? 'Apply to future runs from' : 'Available from'}
           description={
             editing
-              ? `Changes can begin on ${minimumDate} or later. Already-created work keeps its original details.`
+              ? `Changes can begin on ${minimumDate} or later. Already-created work keeps the original details.`
               : undefined
           }
         >
@@ -83,7 +83,7 @@ function ScheduleCadence({
     <Surface tone="well" shape="medium" className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
       {draft.retainedTrigger ? (
         <p className="text-body-large">
-          This schedule runs when its saved event matches. Changing work keeps that event rule.
+          This schedule runs when the saved event matches. Changing work keeps that event rule.
         </p>
       ) : (
         <RepeatTaskControl
@@ -107,7 +107,7 @@ function ScheduleCadence({
       )}
       {draft.repeat.kind === 'none' && !draft.retainedTrigger ? (
         <p className="text-body-medium text-on-surface-variant">
-          Run this routine when you need it. No work will be created automatically.
+          Run this routine whenever you need to. No work will be created automatically.
         </p>
       ) : null}
     </Surface>

@@ -178,8 +178,8 @@ export function useOrgDetail(orgId: string): OrgDetailData {
           toUserFacingError(
             caught,
             grant
-              ? 'Something went wrong granting complimentary Docket Pro.'
-              : 'Something went wrong revoking complimentary Docket Pro.',
+              ? 'Complimentary Docket Pro was not granted. Try again.'
+              : 'Complimentary Docket Pro was not revoked. Try again.',
           ),
         );
       } finally {

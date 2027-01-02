@@ -178,7 +178,7 @@ export default function FocusTaskQueue({
           >
             <Plus aria-hidden="true" className="size-4 shrink-0" />
             <span className="text-body-medium min-w-0 break-words whitespace-normal">
-              Create “{trimmed}” and track it
+              Create “{trimmed}” and start tracking
             </span>
           </button>
           {searchQ.error ? (

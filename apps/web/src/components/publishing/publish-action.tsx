@@ -524,7 +524,7 @@ function IncludedResourcesField({
           Included resources
         </Text>
         <Text as="p" token="body-small" tone="muted">
-          Attached files and links stay private unless you include them.
+          Attached files and links stay private unless you include the files and links.
         </Text>
       </div>
       <Surface

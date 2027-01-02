@@ -452,7 +452,7 @@ export function LatticeSection(): JSX.Element {
         open={confirmDisconnect}
         onOpenChange={setConfirmDisconnect}
         title="Disconnect Lovelace?"
-        description="Athena falls back to Docket's standard models — you'll pick a computer again next time. Lovelace still shows Docket as authorized, so revoke it there too if you want a clean break."
+        description="Athena falls back to Docket's standard models — you'll pick a computer again next time. Lovelace still shows Docket as authorized. To remove that access, revoke Docket in Lovelace."
         confirmLabel="Disconnect"
         pending={disconnect.isPending}
         onConfirm={() => {

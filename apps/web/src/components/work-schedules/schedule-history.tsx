@@ -25,15 +25,15 @@ import { scheduleDateLabel } from './schedule-presentations';
 
 const FAILURE_COPY: Record<WorkScheduleFailureCode, string> = {
   template_unavailable:
-    'The selected template or one of its included templates is unavailable. Review the template selection, then retry.',
+    'The selected template or an included template is unavailable. Review the template selection, then retry.',
   permission_changed:
-    'Access changed for the schedule owner or its work. Restore the required access, then retry.',
+    'Access changed for the schedule owner or the scheduled work. Restore the required access, then retry.',
   destination_unavailable:
     'A destination or responsibility choice is no longer available. Review future work and restore the required destination before retrying.',
   invalid_work:
-    'Some scheduled work no longer passes validation. Review its starting details and included work before retrying.',
+    'Some scheduled work no longer passes validation. Review the starting details and included work before retrying.',
   work_limit:
-    'This run includes more work than the creation limit. Reduce its optional work before trying a new run.',
+    'This run includes more work than the creation limit. Reduce the optional work before trying a new run.',
   creation_failed: 'The work could not be created. Your run is kept; retry when you are ready.',
 };
 const STATUS_COPY: Record<WorkScheduleRunOut['status'], string> = {
@@ -89,7 +89,7 @@ export function ScheduleHistory({
           ) : null}
           {!history.isPending && !history.isError && runs.length === 0 ? (
             <Surface tone="card" shape="large" className="p-6">
-              <h2 className="text-title-large">Its first run is still ahead</h2>
+              <h2 className="text-title-large">The first run has not happened yet</h2>
               <p className="text-body-large text-on-surface-variant mt-2">
                 Created work, completion and any problems will appear here.
               </p>
@@ -135,7 +135,7 @@ function RunContent({
       </div>
       {run.status === 'needs_resolution' ? (
         <p className="text-body-medium text-on-surface-variant">
-          This date was missed. Create the work using its scheduled dates.
+          This date was missed. Create the work using the scheduled dates.
         </p>
       ) : null}
       {run.originalScheduledFor && run.originalScheduledFor !== run.scheduledFor ? (

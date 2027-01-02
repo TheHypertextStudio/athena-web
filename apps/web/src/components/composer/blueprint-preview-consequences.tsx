@@ -11,7 +11,7 @@ const COPY: Record<BlueprintWarningCode, (count: number) => string> = {
   athena_unavailable: (count) => `Athena is unavailable; ${items(count)} will be unassigned.`,
   cycle_unavailable: (count) => `${items(count)} will have no cycle.`,
   missing_anchor: (count) =>
-    `${items(count)} ${count === 1 ? 'needs' : 'need'} a date anchor. Set their parent or milestone dates.`,
+    `${items(count)} ${count === 1 ? 'needs' : 'need'} a date anchor. Set the parent or milestone dates.`,
   waiting_completion: (count) =>
     `${items(count)} will receive dates after prerequisite completion.`,
   label_unavailable: (count) => `${items(count)} will omit unavailable labels.`,
@@ -60,8 +60,8 @@ export function BlueprintPreviewConsequences({
       {unassigned ? (
         <p>
           {assignmentLocation
-            ? 'Set responsibility in Work to assign them.'
-            : 'Choose responsibility before creating the work to assign them.'}
+            ? 'Set responsibility in Work to assign these items.'
+            : 'Choose responsibility before creating the work to assign these items.'}
         </p>
       ) : null}
     </div>

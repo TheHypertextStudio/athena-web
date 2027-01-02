@@ -65,7 +65,7 @@ export function syncNotice(
       tone: 'attention',
     },
     conflict: {
-      text: `This event changed in ${provider} while you were editing it. Your version is still here, and nothing has been overwritten.`,
+      text: `This event changed in ${provider} while you were editing. Your version is still saved, and nothing has been overwritten.`,
       actionLabel: 'Keep my changes',
       tone: 'attention',
     },

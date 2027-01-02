@@ -25,7 +25,7 @@ function readCredential(): Credential | null {
 }
 
 const LINK_ERROR =
-  'We could not sign you in with this link. Please try again or contact the person who supplied it.';
+  'We could not sign you in with this link. Please try again or contact the person who supplied the link.';
 
 /**
  * Automatically exchange a supplied reviewer link, without collecting another credential.

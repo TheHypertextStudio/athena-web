@@ -47,7 +47,7 @@ export function ResourceDetailsFields({
           maxLength={MAX_RESOURCE_NOTE_LENGTH}
           value={value.note}
           disabled={disabled}
-          placeholder="Why it matters here"
+          placeholder="Relevance to this work"
           onChange={(event) => {
             onChange({ ...value, note: event.target.value });
           }}

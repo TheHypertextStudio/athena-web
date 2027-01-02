@@ -41,7 +41,7 @@ export function GtasksIdentityPicker({ picker, orgId }: GtasksIdentityPickerProp
             >
               Connected accounts
             </NextLink>{' '}
-            first, then connect it here.
+            first, then connect the account here.
           </span>
         )}
       </div>

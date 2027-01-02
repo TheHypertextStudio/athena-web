@@ -32,7 +32,7 @@ export const SETUP_TITLE = 'Set up Docket in Notion';
  * Docket addresses its databases by id, so they can be dragged anywhere in Notion afterwards.
  */
 export const SETUP_BODY =
-  'Pick a page in your Notion workspace. Docket builds its databases inside it and keeps them current. You can move them anywhere in Notion afterwards — Docket keeps up. Nothing is created until you press Create.';
+  'Pick a page in your Notion workspace. Docket builds databases inside that page and keeps the databases current. You can move the databases anywhere in Notion afterwards. Nothing is created until you press Create.';
 
 /** The label above the page picker. */
 export const SETUP_PAGE_LABEL = 'Build them under';
@@ -92,7 +92,7 @@ const SYNC_FAILURE_BY_KIND: Record<SyncFailureKind, string> = {
   network: 'Docket could not reach Notion. Try again in a moment.',
   provider:
     'Notion rejected part of the update. This is usually a page Docket can no longer see — check ' +
-    'that the parent page is still shared with Docket, then run it again.',
+    'that the parent page is still shared with Docket, then run the sync again.',
   ambiguous:
     'Docket is waiting for Notion to confirm one page creation. Docket will keep checking and will ' +
     'not create a duplicate. You do not need to do anything.',
@@ -123,13 +123,13 @@ export const MIRROR_FAILED_TITLE = 'The last update to Notion didn’t finish.';
 export const PAGE_CONTENT_PERMISSION_TITLE = 'Notion page content needs permission.';
 /** Why reconnecting is necessary while metadata sync keeps running. */
 export const PAGE_CONTENT_PERMISSION_DETAIL =
-  'Docket is still syncing properties, but it cannot read or replace some page bodies. Reconnect Notion to grant page-content access.';
+  'Docket is still syncing properties, but cannot read or replace some page bodies. Reconnect Notion to grant page-content access.';
 
 /** The safe warning when Notion omitted blocks from its Markdown response. */
 export const PAGE_CONTENT_TRUNCATED_TITLE = 'Some Notion page content was kept as it is.';
 /** The outcome of a truncated Markdown response, or of a page Notion would not let Docket replace. */
 export const PAGE_CONTENT_TRUNCATED_DETAIL =
-  'Those pages hold blocks or sub-pages Docket can’t copy or replace, so their bodies stay as they are. Everything else on them still syncs.';
+  'Those pages hold blocks or sub-pages Docket can’t copy or replace, so those page bodies stay unchanged. Everything else on those pages still syncs.';
 
 /** The follow-up line on the hub's broken-connection alert, beside {@link RECONNECT_ACTION}. */
 export const CONNECTION_ERROR_DETAIL =
@@ -213,7 +213,7 @@ export const PROVISIONED_TITLE = 'Tables Docket builds for you';
 
 /** The subtitle under {@link PROVISIONED_TITLE}. */
 export const PROVISIONED_HINT =
-  'Each of these is a Notion database Docket fills in and keeps current. Configure one to change its name or which columns it has.';
+  'Each of these is a Notion database Docket fills in and keeps current. Configure a database to change the name or columns.';
 
 /** The label on the row naming the page the databases were built under. */
 export const CONTAINER_LABEL = 'Where this lives';

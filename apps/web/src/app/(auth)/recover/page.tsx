@@ -107,7 +107,7 @@ export default function RecoverPage(): JSX.Element {
         setError(
           verifyError.status === 429
             ? RATE_LIMIT_MESSAGE
-            : userErrorMessage(verifyError, 'That code didn’t work. Check it and try again.'),
+            : userErrorMessage(verifyError, 'That code didn’t work. Check the code and try again.'),
         );
         return;
       }

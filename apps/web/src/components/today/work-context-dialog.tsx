@@ -255,7 +255,7 @@ export function WorkContextDialog({
             {shared
               ? `${agentName} and anyone who can see the task can read this.`
               : `Only you and ${agentName} can read this.`}{' '}
-            It’s deleted when the work ends.
+            This context is deleted when the work ends.
           </DialogDescription>
         </DialogHeader>
         <ContextForm state={state} />

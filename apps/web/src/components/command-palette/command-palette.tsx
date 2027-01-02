@@ -421,7 +421,7 @@ export function CommandPalette({
                   ? 'No labels match.'
                   : hasQuery
                     ? 'Nothing matched your search. Try a different term or switch scope.'
-                    : 'Nothing here yet. Create some work, or link a document, and it will show up.'}
+                    : 'Nothing here yet. Create some work or link a document to see results here.'}
               </p>
             </div>
           ) : null}

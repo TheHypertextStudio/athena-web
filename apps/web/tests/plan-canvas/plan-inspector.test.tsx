@@ -222,7 +222,7 @@ describe('PlanInspector', () => {
   it('explains archived plans inside the inspector and keeps edits unavailable', () => {
     renderInspector('p1', { plan: { ...PLAN, status: 'archived' }, canEdit: false });
     expect(screen.getByRole('status')).toHaveTextContent(
-      'This plan is archived. You can view its work here.',
+      'This plan is archived. You can view the plan’s work here.',
     );
     expect(screen.getByLabelText('Title')).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^Confirm/ })).not.toBeInTheDocument();

@@ -37,7 +37,7 @@ const CONFIRM_ERRORS: Readonly<Record<string, string>> = {
     'That’s a different ATProto account. Use the one this account signs in with.',
   atproto_session_changed: 'You signed in as someone else in the meantime. Try again.',
 };
-const CONFIRM_FAILED = 'We couldn’t confirm it’s you. Please try again.';
+const CONFIRM_FAILED = 'We couldn’t verify your identity. Please try again.';
 
 /** How often to check whether the person closed the window. */
 const CLOSED_POLL_MS = 500;

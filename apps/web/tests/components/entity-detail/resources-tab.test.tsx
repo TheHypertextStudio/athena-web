@@ -171,7 +171,10 @@ describe('Resources', () => {
       'https://example.test/style',
     );
     await user.selectOptions(screen.getByRole('combobox'), 'guidance');
-    await user.type(screen.getByPlaceholderText('Why it matters here'), 'Follow the tone section.');
+    await user.type(
+      screen.getByPlaceholderText('Relevance to this work'),
+      'Follow the tone section.',
+    );
     await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(props.onAdd).toHaveBeenCalledWith({
       title: 'Style guide',

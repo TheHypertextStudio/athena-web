@@ -131,10 +131,10 @@ function RepeatProjectComposer({
                 aria-labelledby="project-repeat-heading"
               >
                 <h3 id="project-repeat-heading" className="text-title-medium">
-                  When does it repeat?
+                  How often should this repeat?
                 </h3>
                 <p className="text-body-medium text-on-surface-variant">
-                  Each occurrence has its own {projectNoun.toLowerCase()} and tasks.
+                  Each occurrence has separate {projectNoun.toLowerCase()} and tasks.
                 </p>
                 <RepeatTaskControl
                   presentation="inline"

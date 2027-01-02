@@ -78,8 +78,8 @@ const NO_REASON: ReadonlySet<ProblemCode> = new Set<ProblemCode>([
 /** Reasons that read better to a person in the app than the catalog's public title. */
 const REASONS: Partial<Record<ProblemCode, string>> = {
   lattice_unavailable:
-    'Your Lattice computer is unavailable. Wake it or reconnect Lovelace in Settings.',
-  not_found: 'It may have been deleted.',
+    'Your Lattice computer is unavailable. Wake the computer or reconnect Lovelace in Settings.',
+  not_found: 'The item may have been deleted.',
   rate_limited: 'Too many tries. Try again shortly.',
 };
 

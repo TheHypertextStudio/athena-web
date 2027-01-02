@@ -169,7 +169,7 @@ export function useDocumentFigureUploads(
     if (!src) {
       patchFigure(liveEditor, position, { status: 'failed' });
       setAnnouncement(
-        `Could not upload ${retained.file.name || 'that image'}. Retry or remove it.`,
+        `Could not upload ${retained.file.name || 'that image'}. Retry or remove the image.`,
       );
       return;
     }

@@ -231,7 +231,7 @@ describe('repeat words', () => {
       trigger({ type: 'event', scheduleMinutes: null, nextRunAt: null }),
     ]);
     expect(repeatValue(onChange)).toBe(ON_CHANGE);
-    expect(repeatLabel(onChange)).toBe('When it changes');
+    expect(repeatLabel(onChange)).toBe('On change');
     expect(nextRunLabel(onChange)).toBeNull();
     expect(repeatValue(undefined)).toBe(NO_REPEAT);
   });

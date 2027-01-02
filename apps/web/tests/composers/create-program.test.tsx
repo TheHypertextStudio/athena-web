@@ -388,9 +388,9 @@ describe('CreateProgramDialog — visibility picker', () => {
 
     expect(options).toHaveLength(2);
     expect(options[0]).toHaveTextContent('Public');
-    expect(options[0]).toHaveTextContent('Anyone in this workspace can find it in search.');
+    expect(options[0]).toHaveTextContent('Anyone in this workspace can find this in search.');
     expect(options[1]).toHaveTextContent('Private');
-    expect(options[1]).toHaveTextContent('Kept out of search for anyone without access to it.');
+    expect(options[1]).toHaveTextContent('Hidden from search for anyone without access.');
   });
 
   it('defaults to public and threads a chosen visibility through the create DTO', async () => {

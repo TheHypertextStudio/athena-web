@@ -243,9 +243,9 @@ export function WorkTemplatePurposeFields({
           }}
         />
       </Field>
-      <Field label="When to use it">
+      <Field label="When to use">
         <Textarea
-          aria-label="When to use it"
+          aria-label="When to use"
           rows={2}
           value={form.definition.description ?? ''}
           disabled={disabled}

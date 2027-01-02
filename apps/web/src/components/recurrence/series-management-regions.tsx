@@ -203,7 +203,7 @@ export function SeriesManagementHistory({ state }: RegionProps): JSX.Element {
         <EmptyState
           icon={CheckCircle2}
           title="No occurrence history yet"
-          body="Occurrences move here once their scheduled date has passed."
+          body="Occurrences move here once the scheduled date has passed."
         />
       )}
     </section>

@@ -98,7 +98,10 @@ async function postQuickAddTask(orgId: string, text: string, date: string): Prom
     json: { refOrganizationId: orgId, refTaskId: created.id, date, sort: 0 },
   });
   if (!planRes.ok) {
-    await presentRejectedResponse(planRes, 'Saved your task, but could not place it on today.');
+    await presentRejectedResponse(
+      planRes,
+      'Saved your task, but could not place the task on today.',
+    );
     return false;
   }
   return true;

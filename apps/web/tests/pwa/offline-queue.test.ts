@@ -147,7 +147,7 @@ describe('withOfflineOutbox', () => {
 
     expect(caught).toBeInstanceOf(QueuedOfflineWriteError);
     expect((caught as Error).message).toBe(
-      "Saved on this device. Docket will sync it as soon as you're back online.",
+      "Saved on this device. Docket will sync the change as soon as you're back online.",
     );
     expect(outboxSnapshot()).toHaveLength(1);
     expect(outboxSnapshot()[0]).toMatchObject({

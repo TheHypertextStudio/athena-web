@@ -75,7 +75,7 @@ export const MCP_CLIENTS: McpClient[] = [
       mac: '~/.cursor/mcp.json',
       windows: '%USERPROFILE%\\.cursor\\mcp.json',
     },
-    note: 'Global config. You can also scope it per-project with .cursor/mcp.json in your repo root.',
+    note: 'Global config. You can also scope the config per project with .cursor/mcp.json in your repo root.',
   },
   {
     id: 'claude-desktop',
@@ -118,7 +118,7 @@ export const MCP_CLIENTS: McpClient[] = [
     id: 'other',
     name: 'Other',
     kind: 'url',
-    note: 'Point your MCP-compatible client at this URL. It will handle OAuth automatically.',
+    note: 'Point your MCP-compatible client at this URL. The client handles OAuth automatically.',
   },
 ];
 

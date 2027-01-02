@@ -91,7 +91,7 @@ const STATE_LABEL: Readonly<Record<VoiceSessionState, string>> = {
 /** Application-owned copy for every way starting a session can fail. */
 const REFUSAL_COPY: Readonly<Record<VoiceStartRefusal, string>> = {
   'microphone-denied':
-    'Docket needs your microphone to talk. Allow it in your browser’s site settings, then try again.',
+    'Docket needs your microphone to talk. Allow the microphone in your browser’s site settings, then try again.',
   'microphone-missing':
     'No microphone is available. Plug one in or pick one in your sound settings.',
   'audio-unsupported': 'This browser can’t run voice mode. Try Chrome, Edge, or Safari.',

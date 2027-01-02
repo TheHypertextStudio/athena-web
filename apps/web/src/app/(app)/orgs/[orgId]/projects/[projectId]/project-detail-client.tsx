@@ -443,13 +443,13 @@ export default function ProjectDetailPage(): JSX.Element {
   });
   const restoreFailure =
     restoreController.failure === 'not-applied'
-      ? `This ${projectNoun.toLowerCase()} could not be restored because it changed elsewhere or you no longer have permission.`
+      ? `This ${projectNoun.toLowerCase()} could not be restored. Someone else made a change, or you no longer have permission.`
       : restoreController.failure === 'confirmed-read'
-        ? `This ${projectNoun.toLowerCase()} was restored, but its page could not refresh. Retry refresh or return to Projects.`
+        ? `This ${projectNoun.toLowerCase()} was restored, but the page could not refresh. Retry refresh or return to Projects.`
         : restoreController.failure === 'indeterminate-read'
-          ? `Docket could not confirm whether this ${projectNoun.toLowerCase()} was restored because its page could not refresh. Retry refresh before trying Undo again.`
+          ? `Docket could not confirm whether this ${projectNoun.toLowerCase()} was restored because the page could not refresh. Retry refresh before trying Undo again.`
           : restoreController.failure === 'queued-read'
-            ? `This ${projectNoun.toLowerCase()} restore is saved on this device and will sync when you're back online. Retry refresh after it syncs; Undo cannot be sent again.`
+            ? `This ${projectNoun.toLowerCase()} restore is saved on this device and will sync when you're back online. Retry refresh after the sync; Undo cannot be sent again.`
             : null;
 
   if (trashedReceipt !== null) {
@@ -460,7 +460,7 @@ export default function ProjectDetailPage(): JSX.Element {
             <h1 className="text-on-surface text-headline-small">{projectNoun} moved to trash</h1>
             <p className="text-on-surface-variant text-body-medium">
               {projectTaskCount > 0
-                ? `${String(projectTaskCount)} ${projectTaskCount === 1 ? 'Task remains' : 'Tasks remain'} linked to this ${projectNoun.toLowerCase()}. Restoring it returns the same Tasks and relationships to active views.`
+                ? `${String(projectTaskCount)} ${projectTaskCount === 1 ? 'Task remains' : 'Tasks remain'} linked to this ${projectNoun.toLowerCase()}. Restoring the ${projectNoun.toLowerCase()} returns the same Tasks and relationships to active views.`
                 : `This ${projectNoun.toLowerCase()} is hidden from active views and can be restored.`}
             </p>
           </div>
@@ -749,7 +749,7 @@ export default function ProjectDetailPage(): JSX.Element {
                     mutations.patchProject({ description });
                   }}
                   placeholder={
-                    canEdit ? 'Describe this work and why it matters…' : 'No description yet.'
+                    canEdit ? 'Describe the work and the purpose…' : 'No description yet.'
                   }
                 />
               </MediaOriginProvider>
@@ -862,8 +862,8 @@ export default function ProjectDetailPage(): JSX.Element {
         title={`Move this ${projectNoun.toLowerCase()} to trash?`}
         description={
           projectTaskCount > 0
-            ? `This ${projectNoun.toLowerCase()} contains ${String(projectTaskCount)} ${projectTaskCount === 1 ? 'Task' : 'Tasks'}. Its Tasks and relationships stay linked, so Undo restores the same work.`
-            : `“${project.name}” will leave active views. You can restore it with Undo.`
+            ? `This ${projectNoun.toLowerCase()} contains ${String(projectTaskCount)} ${projectTaskCount === 1 ? 'Task' : 'Tasks'}. The Tasks and relationships stay linked, so Undo restores the same work.`
+            : `“${project.name}” will leave active views. You can use Undo to restore the ${projectNoun.toLowerCase()}.`
         }
         confirmLabel="Move to trash"
         pending={moveProjectToTrash.isPending}

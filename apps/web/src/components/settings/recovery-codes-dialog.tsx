@@ -85,7 +85,7 @@ function IntroCopy({
     return (
       <>
         Store these somewhere safe — a password manager is ideal. Each code works once to get back
-        into your account if you lose your passkey. You won&apos;t be able to see them again.
+        into your account if you lose your passkey. You won&apos;t be able to see these codes again.
       </>
     );
   }
@@ -120,7 +120,7 @@ function RevealedCodes({ codes }: { readonly codes: readonly string[] }): JSX.El
         ))}
       </ol>
       <p className="text-on-surface-variant text-body-medium">
-        Copy or download your codes — you won&apos;t see them again.
+        Copy or download your codes — you won&apos;t see these codes again.
       </p>
     </>
   );

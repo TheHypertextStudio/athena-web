@@ -26,7 +26,7 @@ export function TemplateReview({ props }: { props: TemplateWorkflowProps }): JSX
         <h2 className="text-title-large break-words">{props.templateName.trim()}</h2>
         <dl className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <ReviewValue
-            label="When to use it"
+            label="When to use"
             value={props.templateDescription.trim() || 'No description'}
           />
           <ReviewValue label="Shared with" value={sharing} />

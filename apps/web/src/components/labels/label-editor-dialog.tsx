@@ -198,7 +198,7 @@ export function LabelEditorDialog({
               <DialogTitle>{label ? 'Edit label' : 'New label'}</DialogTitle>
               <DialogDescription>
                 {label
-                  ? 'Renaming changes it everywhere it is used.'
+                  ? 'The new name applies everywhere this label is used.'
                   : 'Labels are available across the whole workspace.'}
               </DialogDescription>
             </DialogHeader>

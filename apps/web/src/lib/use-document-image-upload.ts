@@ -40,7 +40,7 @@ export interface DocumentImageUpload {
 
 /** Application-owned copy for the two states worth announcing. */
 const UPLOADING_MESSAGE = 'Uploading pasted image…';
-const FAILED_MESSAGE = 'Could not upload that image. Try pasting it again.';
+const FAILED_MESSAGE = 'Could not upload that image. Try pasting the image again.';
 
 /**
  * Provide an uploader for images inserted into prose.

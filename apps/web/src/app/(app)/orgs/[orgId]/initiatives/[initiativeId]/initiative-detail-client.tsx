@@ -534,8 +534,8 @@ export default function InitiativeDetailPage(): JSX.Element {
         title={`Delete this ${initiativeNoun.toLowerCase()}?`}
         description={
           <>
-            This permanently deletes &ldquo;{detail.name}&rdquo; and unlinks any connected work from
-            it. The linked projects and programs themselves are kept. This can&rsquo;t be undone.
+            This permanently deletes &ldquo;{detail.name}&rdquo; and unlinks any connected work. The
+            linked projects and programs are kept. This can&rsquo;t be undone.
           </>
         }
         confirmLabel={`Delete ${initiativeNoun.toLowerCase()}`}

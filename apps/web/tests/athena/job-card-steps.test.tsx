@@ -118,7 +118,7 @@ describe('JobSteps', () => {
       },
     ]);
     expect(screen.getByRole('region', { name: 'Comment preview' })).toHaveTextContent(
-      'Comment content is hidden because it contains credential-like text.',
+      'This comment is hidden because the text looks like a credential.',
     );
   });
 

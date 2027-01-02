@@ -207,6 +207,6 @@ export function initialProjectDraft(
  */
 export function projectCreateFailure(draft: ProjectDraft, projectNoun: string): string {
   return draft.milestones.length > 0
-    ? `Could not create the ${projectNoun}. Check its fields and its milestones.`
+    ? `Could not create the ${projectNoun}. Check the fields and milestones.`
     : `Could not create the ${projectNoun}.`;
 }

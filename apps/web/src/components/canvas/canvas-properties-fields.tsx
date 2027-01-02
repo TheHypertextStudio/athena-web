@@ -285,14 +285,14 @@ function associationCopy(
   removeOnly: boolean,
 ): string {
   if (state === 'all') {
-    return `All selected ${plural} have ${optionLabel}. Clear to remove it from all.`;
+    return `All selected ${plural} have ${optionLabel}. Clear to remove from all.`;
   }
   if (state === 'some') {
     return removeOnly
-      ? `Some selected ${plural} have ${optionLabel}. It is not valid for the full selection.`
-      : `Some selected ${plural} have ${optionLabel}. Select to add it to all.`;
+      ? `Some selected ${plural} have ${optionLabel}. That value is not valid for the full selection.`
+      : `Some selected ${plural} have ${optionLabel}. Select to add to all.`;
   }
-  return `No selected ${plural} have ${optionLabel}. Select to add it to all.`;
+  return `No selected ${plural} have ${optionLabel}. Select to add to all.`;
 }
 
 function pickerOptionsForProperty(

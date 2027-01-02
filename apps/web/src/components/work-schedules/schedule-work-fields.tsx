@@ -151,7 +151,7 @@ function ScheduleVersionField({
       </Select>
       <p className="text-body-medium text-on-surface-variant">
         {selection.kind === 'latest'
-          ? 'New runs use the latest publication. Past runs keep the version they used.'
+          ? 'New runs use the latest publication. Past runs keep the version used at the time.'
           : template?.latestVersion?.id === selection.workTypeVersionId
             ? `Version ${template.latestVersion.number} will be used for every run.`
             : 'The saved version will be used for every run.'}
@@ -323,19 +323,20 @@ function ScheduleIdentityDetails({
   if (!draft.document)
     return (
       <p className="text-body-medium text-on-surface-variant">
-        Select a published template to start. Its included work and timing come with it.
+        Select a published template to start. The template’s included work and timing are copied
+        too.
       </p>
     );
   return (
     <>
       <p className="text-body-medium text-on-surface-variant">
         {template?.definition.description ??
-          'Each run creates an independent copy with its included work.'}
+          'Each run creates an independent copy with the included work.'}
       </p>
       {retainedTemplate ? (
         <p className="text-body-medium text-on-surface-variant">
           This archived template continues with the exact saved version. Choose a published template
-          to change its structure.
+          to change the structure.
         </p>
       ) : (
         <TemplateDisclosure title="Template version">

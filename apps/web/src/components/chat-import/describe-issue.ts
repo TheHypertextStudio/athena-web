@@ -27,8 +27,9 @@ const RULE_COPY: Readonly<Record<DocketImportRule, (ref: string) => string>> = {
   'project-parent': () => 'a project cannot have a parent',
   'parent-not-project': (ref) => `its parent "${ref}" is not a project in this import`,
   'unknown-dependency': (ref) => `no item has the id "${ref}" it depends on`,
-  'self-dependency': () => 'an item cannot depend on itself',
-  'dependency-kind': (ref) => `"${ref}" is a different kind of item, so it cannot depend on it`,
+  'self-dependency': () => 'an item cannot list the same item as a dependency',
+  'dependency-kind': (ref) =>
+    `"${ref}" is a different kind of item and cannot be a dependency here`,
   'dependency-cycle': () => 'its dependencies loop back to it',
 };
 

@@ -70,8 +70,8 @@ export function DeleteStatusDialog({
         <DialogHeader>
           <DialogTitle>Delete {status.name}</DialogTitle>
           <DialogDescription>
-            Anything currently in this status moves to the one you pick. Nothing is deleted except
-            the status itself.
+            Anything currently in this status moves to the status you pick. Only the status is
+            deleted.
           </DialogDescription>
         </DialogHeader>
 

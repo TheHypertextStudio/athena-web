@@ -72,7 +72,7 @@ export function resolveEditorAnnouncement(
 ): string {
   if (figureAnnouncement !== '') return figureAnnouncement;
   if (mediaAnnouncement !== '') return mediaAnnouncement;
-  return linkOffer === undefined ? '' : 'Link pasted. Press Tab to turn it into a chip.';
+  return linkOffer === undefined ? '' : 'Link pasted. Press Tab to turn the link into a chip.';
 }
 
 /** Build the accessibility attributes applied to ProseMirror's editable root element. */

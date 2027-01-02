@@ -391,7 +391,7 @@ async function toUserError(response: Response, fallback: string): Promise<Error>
     return new Error('Name this before finishing.');
   }
   if (response.status === 409) {
-    return new Error('That timer has already moved on. Refresh to see where it stands.');
+    return new Error('That timer has already changed. Refresh to see the current timer.');
   }
   return new Error(fallback);
 }

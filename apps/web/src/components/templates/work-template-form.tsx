@@ -92,7 +92,7 @@ function TemplateFormContent({
     <div className="flex min-w-0 flex-col gap-6">
       {!form.canEdit ? (
         <p className="text-body-medium text-on-surface-variant">
-          You can read this template, but you don’t have permission to edit it.
+          You can read this template, but you don’t have permission to edit the template.
         </p>
       ) : null}
       {initial?.isBase ? (

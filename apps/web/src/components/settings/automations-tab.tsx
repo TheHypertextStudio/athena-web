@@ -36,7 +36,7 @@ export type AutomationTemplate =
   'archive_completed_email' | 'dismiss_promotions' | 'assign_new_tasks_to_cycle';
 
 const TEMPLATE_NAMES: Record<AutomationTemplate, string> = {
-  archive_completed_email: 'Archive source email when its task is completed',
+  archive_completed_email: 'Archive source email when the linked task is completed',
   dismiss_promotions: 'Dismiss promotional email suggestions',
   assign_new_tasks_to_cycle: 'Assign new tasks to the current cycle',
 };
@@ -278,7 +278,7 @@ export default function AutomationsTab({
           <div>
             <p className="text-on-surface text-label-large">New automation</p>
             <p className="text-on-surface-variant text-body-medium">
-              Pick a workflow to start from. You can change it later.
+              Pick a workflow to start from. You can change the workflow later.
             </p>
           </div>
           <Field label="Workflow">
@@ -363,7 +363,7 @@ export default function AutomationsTab({
           if (!open) setConfirmDelete(null);
         }}
         title="Delete this rule?"
-        description={`“${confirmDelete?.name ?? ''}” stops running and cannot be recovered. Work it already acted on is unchanged.`}
+        description={`“${confirmDelete?.name ?? ''}” stops running and cannot be recovered. Past work from this automation is unchanged.`}
         confirmLabel="Delete rule"
         onConfirm={() => {
           if (confirmDelete) void remove(confirmDelete.id);

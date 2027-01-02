@@ -45,7 +45,7 @@ function deviceErrorCopy(error: ForegroundLocationError): string {
   }
   if (error === 'timed_out') return 'This browser could not get a fresh position in time.';
   if (error === 'delivery_failed') return 'Docket could not record the matched place.';
-  return 'This browser could not determine its position.';
+  return 'This browser could not determine your location.';
 }
 
 async function recordObservation(observation: WorkLocationObservationCreate): Promise<void> {

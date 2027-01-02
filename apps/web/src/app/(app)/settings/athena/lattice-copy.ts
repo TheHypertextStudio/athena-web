@@ -56,7 +56,7 @@ export const LATTICE_UNAVAILABLE_REASON_MESSAGE: Readonly<
   not_connected: 'Connect Lattice to use local models for Athena.',
   no_device_selected: 'Choose a computer before turning this on.',
   device_offline:
-    'That computer is not reachable. Wake it and make sure Lattice is running, then try again.',
+    'That computer is not reachable. Wake the computer and make sure Lattice is running, then try again.',
   device_unpaired:
     'That computer has not finished pairing. Finish setup on the computer, then try again.',
   device_revoked: 'That computer was disabled in your Lovelace account. Choose a different one.',

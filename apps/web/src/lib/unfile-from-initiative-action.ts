@@ -74,7 +74,7 @@ export function unfileFromInitiativeAction(
             : api.v1.orgs[':orgId'].initiatives[':id'].programs[':programId'].$delete({
                 param: { orgId, id: initiativeId, programId: subject.id },
               }),
-        'Could not remove it from the initiative.',
+        'Could not remove the item from the initiative.',
       );
       await invalidateWorkTargetQueries(queryClient, {
         target: 'initiative',

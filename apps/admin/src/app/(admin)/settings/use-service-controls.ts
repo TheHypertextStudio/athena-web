@@ -82,7 +82,7 @@ export function useServiceControls(): ServiceControlsData {
       api.admin['service-controls'].$patch({
         json: controlPatch(variables.field, variables.enabled),
       }),
-    'Could not change this control. It is unchanged for everyone.',
+    'Could not change this control. The setting is unchanged for everyone.',
     {
       // The PATCH response *is* the stored state, so adopt it directly. Relying on the invalidation
       // alone would leave the old value on screen until the re-read lands, so a switch someone just

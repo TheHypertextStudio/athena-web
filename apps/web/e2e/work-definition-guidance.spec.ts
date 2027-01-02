@@ -182,7 +182,7 @@ test('saving a new definition from Review preserves Review and leaves publishing
     .getByRole('textbox', { name: 'Template name', exact: true })
     .fill(`Volunteer onboarding ${Date.now()}`);
   await page
-    .getByRole('textbox', { name: 'When to use it', exact: true })
+    .getByRole('textbox', { name: 'When to use', exact: true })
     .fill('Welcome a new volunteer and help them get ready for their first event.');
   await selectWorkDefinitionSection(page, 'Review');
   const saved = waitForApiResponse(page, /\/templates\/definitions$/, { method: 'POST' });

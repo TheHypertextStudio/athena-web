@@ -147,7 +147,7 @@ function SavedPlacesGroup(props: {
         <EmptyState
           icon={MapPin}
           title="No saved places"
-          body="Save a place before you use it in your work schedule."
+          body="Save a place before you add the place to your work schedule."
           frame="none"
           cta={{ label: 'Add place', onClick: props.onAdd }}
         />
@@ -224,7 +224,7 @@ function AutomaticLocationGroup(props: {
         <SettingRow
           leading={<DecorativeIcon icon={Target} />}
           label="Automatic location is not set up"
-          description="Choose a saved place, then add its location on the map."
+          description="Choose a saved place, then add the location on the map."
           trailingLayout="stacked-on-narrow"
           trailing={
             <Button variant="secondary" size="sm" onClick={props.onSetUp}>
@@ -394,7 +394,7 @@ function PlacesDialogs(props: {
         open={props.confirmRetire !== null}
         onOpenChange={props.onRetireOpenChange}
         title={`Retire ${props.confirmRetire?.name ?? 'this place'}?`}
-        description="Your schedule must stop using this place before you can retire it. Existing history remains unchanged."
+        description="Remove this place from your schedule before you retire the place. Existing history remains unchanged."
         confirmLabel="Retire place"
         pending={props.retirePending}
         onConfirm={props.onRetire}

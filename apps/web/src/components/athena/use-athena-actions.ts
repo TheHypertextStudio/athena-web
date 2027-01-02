@@ -30,7 +30,7 @@ function isProblem(error: unknown, code: string, status: number): boolean {
 function undoFailureTitle(error: unknown): string | null {
   if (isProblem(error, 'not_found', 404)) return 'This change is no longer here to undo.';
   if (isProblem(error, 'conflict', 409)) {
-    return 'Someone changed this since; undo left it as it is.';
+    return 'Someone changed this item since, so Undo made no change.';
   }
   return null;
 }

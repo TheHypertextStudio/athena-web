@@ -209,8 +209,8 @@ export function MailAttachDialog({
         <DialogHeader>
           <DialogTitle>Attach to work</DialogTitle>
           <DialogDescription>
-            Attach “{messageTitle}” to a task, project, program, or initiative so it shows up where
-            the work happens.
+            Attach “{messageTitle}” to a task, project, program, or initiative so the message shows
+            up where the work happens.
           </DialogDescription>
         </DialogHeader>
 

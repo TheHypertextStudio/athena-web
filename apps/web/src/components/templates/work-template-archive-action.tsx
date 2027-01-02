@@ -100,7 +100,7 @@ export function WorkTemplateArchiveAction({
         open={open}
         onOpenChange={setOpen}
         title="Archive this template?"
-        description="It will no longer be offered for new work. Work already created and repeating work will stay as they are."
+        description="This template will no longer be offered for new work. Work already created and repeating work will stay unchanged."
         confirmLabel="Archive template"
         pending={writes.archive.isPending}
         confirmDisabled={query.isPending || query.isFetching || query.isError}

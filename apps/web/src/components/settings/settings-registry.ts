@@ -192,7 +192,7 @@ const BILLING_SECTION: SettingsSection = {
 const MEMBERS_SECTION: SettingsSection = {
   key: 'members',
   label: 'Members & Access',
-  description: 'Manage who belongs to this workspace and what they can do.',
+  description: 'Manage who belongs to this workspace and what members can do.',
   icon: Users,
   href: 'members',
   sharedOnly: true,

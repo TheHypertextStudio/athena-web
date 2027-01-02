@@ -69,7 +69,7 @@ export function useSaveWeeklyFocus() {
       if (!res.ok) throw new Error('save failed');
       return await res.json();
     },
-    failureTitle: 'Could not save your weekly focus. Reload it and try again.',
+    failureTitle: 'Could not save your weekly focus. Reload the page and try again.',
     invalidateKeys: [PLAN_PREFIX],
   });
 }
@@ -82,7 +82,7 @@ export function useAcceptWeeklyFocus() {
       if (!res.ok) throw new Error('accept failed');
       return await res.json();
     },
-    failureTitle: 'Could not accept your weekly focus. Reload it and try again.',
+    failureTitle: 'Could not accept your weekly focus. Reload the page and try again.',
     invalidateKeys: [PLAN_PREFIX],
   });
 }
@@ -103,7 +103,7 @@ export function useCheckInWeeklyObjective() {
       if (!res.ok) throw new Error('check-in failed');
       return await res.json();
     },
-    failureTitle: 'Could not save your check-in. Reload it and try again.',
+    failureTitle: 'Could not save your check-in. Reload the page and try again.',
     invalidateKeys: [PLAN_PREFIX],
   });
 }

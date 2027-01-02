@@ -56,10 +56,10 @@ export function repeatPaused(assignment: AthenaAssignmentOut): boolean {
   return assignment.triggers.every((trigger) => !trigger.enabled);
 }
 
-/** How work repeats, in words: "Every day", or "When it changes". */
+/** How work repeats, in words: "Every day", or "On change". */
 export function repeatLabel(assignment: AthenaAssignmentOut): string {
   const minutes = repeatTrigger(assignment.triggers)?.scheduleMinutes ?? null;
-  return minutes === null ? 'When it changes' : intervalLabel(minutes);
+  return minutes === null ? 'On change' : intervalLabel(minutes);
 }
 
 /**

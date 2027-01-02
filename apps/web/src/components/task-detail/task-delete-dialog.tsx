@@ -57,7 +57,7 @@ export function TaskDeleteDialog({ orgId, prompt, mutations }: TaskDeleteDialogP
       open={prompt.open}
       onOpenChange={prompt.onOpenChange}
       title="Delete this task?"
-      description="This removes the task from your lists and boards, along with its subtasks and dependency links. You can't undo this."
+      description="This removes the task from your lists and boards, along with the task’s subtasks and dependency links. You can't undo this."
       confirmLabel="Delete task"
       pending={mutations.deletePending}
       error={mutations.deleteError}

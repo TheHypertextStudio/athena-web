@@ -157,7 +157,7 @@ function DailyPlanningAnnouncement({
         <DialogBody>
           <div className="flex h-full flex-col items-center justify-center gap-6 px-4 text-center sm:px-8">
             <DialogTitle className="text-display-small sm:text-display-medium max-w-lg text-balance">
-              It’s time to plan your day.
+              Time to plan your day.
             </DialogTitle>
             <DialogDescription className="text-body-large sm:text-title-large">
               <span className="sr-only">Opening planner in five seconds.</span>

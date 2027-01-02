@@ -296,8 +296,8 @@ function RemovePasskeyDialog({
           <DialogTitle>Remove passkey?</DialogTitle>
           <DialogDescription>
             {isLast
-              ? 'This is your only passkey. Remove it and you can only get back in with a recovery code or a linked sign-in provider — add another passkey first if you can.'
-              : 'This passkey will no longer be able to sign in to your account. You can add it again later.'}
+              ? 'This is your only passkey. Remove this passkey and you can only get back in with a recovery code or a linked sign-in provider — add another passkey first if you can.'
+              : 'This passkey will no longer be able to sign in to your account. You can add the passkey again later.'}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

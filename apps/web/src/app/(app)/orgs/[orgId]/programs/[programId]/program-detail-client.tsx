@@ -480,7 +480,7 @@ export default function ProgramDetailPage(): JSX.Element {
         open={confirmDeleteOpen}
         onOpenChange={setConfirmDeleteOpen}
         title={`Delete this ${programLabel.toLowerCase()}?`}
-        description={`This permanently removes "${program.name}" and unlinks its projects and work. This can't be undone.`}
+        description={`This permanently removes "${program.name}" and unlinks the program’s projects and work. This can't be undone.`}
         confirmLabel={`Delete ${programLabel.toLowerCase()}`}
         pending={deleteProgram.pending}
         onConfirm={() => {

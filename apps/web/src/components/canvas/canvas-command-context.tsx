@@ -126,7 +126,7 @@ export function canvasTrashConfirmation(
       objects,
       title: `Move ${describeCanvasSelectionCounts(objects)} to trash?`,
       description:
-        'Their relationships stay linked, so restoring the items restores the same graph structure.',
+        'Relationships stay linked, so restoring the items restores the same graph structure.',
     };
   }
   const object = objects[0];
@@ -136,7 +136,7 @@ export function canvasTrashConfirmation(
   return {
     objects,
     title: `Move ${object.title} to trash?`,
-    description: `${String(taskCount)} ${taskCount === 1 ? 'Task remains' : 'Tasks remain'} linked to this Project. Restoring the Project restores its place in the graph and keeps those relationships.`,
+    description: `${String(taskCount)} ${taskCount === 1 ? 'Task remains' : 'Tasks remain'} linked to this Project. Restoring the Project restores the Project’s place in the graph and keeps those relationships.`,
   };
 }
 

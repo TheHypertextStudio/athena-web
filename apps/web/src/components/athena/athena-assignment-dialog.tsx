@@ -60,7 +60,7 @@ function useAssignmentPrompt({
         onOpenChange(false);
         notify({
           title: `Athena started work on this ${noun}`,
-          detail: 'You can review its proposal before anything changes.',
+          detail: 'You can review Athena’s proposal before anything changes.',
           tone: 'positive',
           action: { label: 'Open Athena', href: '/athena' },
         });
@@ -97,7 +97,7 @@ export function AthenaAssignmentDialog({
         <DialogHeader>
           <DialogTitle>Ask Athena to work on this {noun}</DialogTitle>
           <DialogDescription>
-            You will review its proposal before Docket changes anything.
+            You will review Athena’s proposal before Docket changes anything.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-4">

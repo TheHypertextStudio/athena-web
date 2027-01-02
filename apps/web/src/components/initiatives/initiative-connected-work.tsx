@@ -276,7 +276,8 @@ export function InitiativeConnectedWorkPanel({
       {connectedWork.length === 0 ? (
         <p className="text-on-surface-variant text-body-medium px-1">
           Nothing advances this {initiativeNoun.toLowerCase()} yet. Name a{' '}
-          {projectNoun.toLowerCase()} below — it will be created, or attached if it already exists.
+          {projectNoun.toLowerCase()} below — a new item will be created, or an existing item
+          attached.
         </p>
       ) : null}
       {groupConnectedWork(connectedWork).map((group) =>

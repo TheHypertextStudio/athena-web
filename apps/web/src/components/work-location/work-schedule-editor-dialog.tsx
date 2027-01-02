@@ -661,8 +661,8 @@ export function WorkScheduleDateDialog({
         <DialogHeader>
           <DialogTitle>Add date change</DialogTitle>
           <DialogDescription>
-            This date replaces the default day. Leave it empty for a day off, or define every work
-            period that should apply.
+            This date replaces the default day. Leave the date empty for a day off, or define every
+            work period that should apply.
           </DialogDescription>
         </DialogHeader>
         <form className="contents" onSubmit={submit}>

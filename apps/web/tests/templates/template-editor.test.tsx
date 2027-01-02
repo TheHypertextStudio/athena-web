@@ -238,7 +238,7 @@ describe('Template editor', () => {
   it('protects metadata changes without changes to work defaults', () => {
     const view = mount(template);
     fireEvent.click(screen.getByRole('tab', { name: 'Basics' }));
-    fireEvent.change(screen.getByLabelText('When to use it'), {
+    fireEvent.change(screen.getByLabelText('When to use'), {
       target: { value: 'For regressions' },
     });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
@@ -283,7 +283,7 @@ describe('Template editor', () => {
         target: { value: '## Decisions\nRecord the approved changes.' },
       });
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-      expect(screen.getByLabelText('When to use it')).toHaveValue('');
+      expect(screen.getByLabelText('When to use')).toHaveValue('');
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
       expect(
         screen.getByRole('textbox', {
@@ -399,7 +399,7 @@ describe('Template editor', () => {
     fireEvent.change(screen.getByLabelText('Template name'), {
       target: { value: 'Client campaign' },
     });
-    fireEvent.change(screen.getByLabelText('When to use it'), {
+    fireEvent.change(screen.getByLabelText('When to use'), {
       target: { value: 'For new client engagements' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));

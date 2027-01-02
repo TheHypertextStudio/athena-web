@@ -34,7 +34,7 @@ async function createDraft(
   await page.getByRole('combobox', { name: 'Kind of work', exact: true }).selectOption(kind);
   await page.getByRole('textbox', { name: 'Template name', exact: true }).fill(name);
   await page
-    .getByRole('textbox', { name: 'When to use it', exact: true })
+    .getByRole('textbox', { name: 'When to use', exact: true })
     .fill('A community event with a clear preparation plan.');
   await page.getByRole('button', { name: 'Continue to starting work', exact: true }).click();
   await page
@@ -121,7 +121,7 @@ test.describe('canonical template editor accessibility and recovery', () => {
     const name = page.getByRole('textbox', { name: 'Template name', exact: true });
     await name.focus();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('textbox', { name: 'When to use it', exact: true })).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'When to use', exact: true })).toBeFocused();
     await name.fill('Retained after a failed save');
     const save = page.getByRole('button', { name: /^Save (draft|changes)$/ });
     await save.scrollIntoViewIfNeeded();

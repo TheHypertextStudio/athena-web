@@ -78,7 +78,7 @@ export default function PlanStartCard({ plan, className }: PlanStartCardProps): 
   const { projects, tasks } = plan.counts;
   const summary =
     projects === 0 && tasks === 0
-      ? 'Shape it with Athena on the canvas.'
+      ? 'Plan the work with Athena on the canvas.'
       : `${String(projects)} ${projects === 1 ? 'project' : 'projects'} · ${String(tasks)} ${tasks === 1 ? 'task' : 'tasks'} so far`;
   return (
     <Surface

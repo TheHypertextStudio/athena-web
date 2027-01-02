@@ -43,7 +43,7 @@ export function TaskHierarchyRails({
         vectorEffect="non-scaling-stroke"
       />
       <title>Subtask hierarchy</title>
-      <desc>Curved rails connect this task to its direct subtasks.</desc>
+      <desc>Curved rails connect this task to each direct subtask.</desc>
     </svg>
   );
 }

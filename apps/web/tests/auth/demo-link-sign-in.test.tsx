@@ -54,7 +54,7 @@ describe('reviewer magic-link sign-in', () => {
     const onSignedIn = vi.fn().mockResolvedValue(undefined);
     render(<DemoLinkSignIn onSignedIn={onSignedIn} />);
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'We could not sign you in with this link. Please try again or contact the person who supplied it.',
+      'We could not sign you in with this link. Please try again or contact the person who supplied the link.',
     );
     expect(onSignedIn).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

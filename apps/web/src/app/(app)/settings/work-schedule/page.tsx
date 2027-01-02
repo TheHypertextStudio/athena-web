@@ -359,7 +359,7 @@ function ScheduleChangeDialog(props: {
         <DialogBody>
           <p className="text-on-surface-variant text-body-medium">
             {legacy
-              ? 'You can keep the entries unchanged, or replace them by defining one default schedule.'
+              ? 'You can keep the entries unchanged, or replace the entries with one default schedule.'
               : 'Keeping Docket sends your current date schedule back to the connected account. Using the connected-account change replaces this date in Docket.'}
           </p>
         </DialogBody>

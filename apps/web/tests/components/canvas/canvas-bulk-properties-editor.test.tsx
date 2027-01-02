@@ -287,10 +287,10 @@ describe('canvas bulk Properties editor', () => {
       expect(screen.getByRole('group', { name: `${label} property` })).toBeInTheDocument();
     }
     expect(
-      screen.getByText('Some selected Projects have Backend. Select to add it to all.'),
+      screen.getByText('Some selected Projects have Backend. Select to add to all.'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Some selected Projects have Launch. Select to add it to all.'),
+      screen.getByText('Some selected Projects have Launch. Select to add to all.'),
     ).toBeInTheDocument();
     expect(screen.getAllByText('Mixed')).toHaveLength(8);
   });

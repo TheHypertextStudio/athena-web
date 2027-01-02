@@ -174,7 +174,7 @@ export function ProgramProjectsPanel({
         </div>
       ) : filed.length === 0 ? (
         <p className="text-on-surface-variant text-body-medium rounded-xl p-8 text-center">
-          File a {projectNounLower} under this program to see it here.
+          File a {projectNounLower} under this program to see the project here.
         </p>
       ) : (
         <ul className="flex flex-col gap-1 overflow-hidden rounded-xl">

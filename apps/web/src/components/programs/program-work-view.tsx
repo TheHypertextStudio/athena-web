@@ -288,7 +288,7 @@ export function ProgramWorkView({
         <EmptyState
           icon={ListChecks}
           title="No work yet"
-          body="Tasks filed under this program, or under one of its projects, will show up here."
+          body="Tasks filed under this program, or under a project in the program, will show up here."
         />
       ) : applied.rows.length === 0 ? (
         <EmptyState

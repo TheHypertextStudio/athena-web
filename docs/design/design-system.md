@@ -1098,6 +1098,24 @@ nothing to scope around once those were settled, and the rule now runs on every 
 Widening a rule to another root is a migration commitment: drive that root to zero in the same
 change, or seed it into the ledger.
 
+### Control geometry is a lint rule
+
+"Do not set a control's height" (§1) is enforced by ESLint, because only a rule that reads JSX can
+tell a `Button` from a `div`. `docket-ui/no-control-geometry-override` refuses a height, square
+size, padding, gap, corner or type class, or the matching inline style, on a shared control: the
+buttons, `Input`, `Select`, `Checkbox`, `Switch`, `Chip`, `Badge`, the tabs, `ExclusiveChoice`,
+`PropertyTrigger`, `EntitySelect` and menu items. Width stays with the caller, since how wide a
+control runs is layout. `Textarea` is not on the list: its height is its content.
+
+The rule runs on `apps/web/src`, `apps/admin/src` and `packages/ui/src/components`. The primitives
+are exempt because they are where the scale is applied.
+
+Overrides that predate the rule are recorded in `tooling/eslint-config/control-geometry-debt.json`
+by identity (`Button:h-7`) per file, so an old override cannot be traded for a different new one.
+ESLint reports an entry whose override is gone. `pnpm control-geometry:check`, part of `pnpm lint`,
+catches an entry for a file that no longer exists. `pnpm control-geometry:ledger` regenerates the
+record after overrides are removed. It may only shrink.
+
 ### The ratchet
 
 At the time this landed there were **1,394 pre-existing violations across 244 files**, 1,344 of them

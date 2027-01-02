@@ -12,6 +12,7 @@ declare module '*/tooling/eslint-config/plugin.js' {
   const plugin: {
     readonly rules: {
       readonly 'no-bespoke-overlay': Rule.RuleModule;
+      readonly 'no-control-geometry-override': Rule.RuleModule;
       readonly 'no-app-owned-columnheader': Rule.RuleModule;
       readonly 'no-inline-param-type': Rule.RuleModule;
       readonly 'no-overlay-style-override': Rule.RuleModule;

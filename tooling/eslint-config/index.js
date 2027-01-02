@@ -23,6 +23,10 @@ const invertedPyramidDebt = JSON.parse(
   readFileSync(new URL('./inverted-pyramid-debt.json', import.meta.url), 'utf8'),
 );
 
+const controlGeometryDebt = JSON.parse(
+  readFileSync(new URL('./control-geometry-debt.json', import.meta.url), 'utf8'),
+);
+
 /** Built-in `no-restricted-syntax` entry banning nested inline object types in interfaces and type aliases. */
 export const NO_NESTED_INLINE_OBJECT_TYPE = Object.freeze({
   selector:
@@ -431,6 +435,30 @@ export const semanticSurfaceConfig = [
     ignores: ['packages/ui/src/primitives/**/*'],
     plugins: { 'docket-ui': uiOwnershipPlugin },
     rules: { 'docket-ui/no-raw-surface-role': 'error' },
+  },
+];
+
+/**
+ * Keep a shared control's size, padding, corner and type inside the control scale.
+ *
+ * A screen that passes `h-7 px-2` to `Button` has made a control no other screen has. The rule
+ * reads every product tree and the shared components above the primitives; the primitives are
+ * exempt because they are where the scale is applied. Overrides that predate the rule are listed
+ * per file, by identity, in `control-geometry-debt.json`, which `pnpm control-geometry:ledger`
+ * regenerates and which may only shrink. See `rules/no-control-geometry-override.js`.
+ */
+export const controlGeometryConfig = [
+  {
+    files: [
+      'packages/ui/src/components/**/*.{ts,tsx}',
+      'apps/web/src/**/*.{ts,tsx}',
+      'apps/admin/src/**/*.{ts,tsx}',
+    ],
+    ignores: ['packages/ui/src/primitives/**/*', '**/*.{test,spec}.{ts,tsx}'],
+    plugins: { 'docket-ui': uiOwnershipPlugin },
+    rules: {
+      'docket-ui/no-control-geometry-override': ['error', { debt: controlGeometryDebt }],
+    },
   },
 ];
 

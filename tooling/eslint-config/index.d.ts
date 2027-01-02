@@ -67,6 +67,9 @@ export declare const rosterOwnershipConfig: ConfigArray;
 /** Semantic surface roles for the default cohort of component trees. */
 export declare const semanticSurfaceConfig: ConfigArray;
 
+/** `docket-ui/no-control-geometry-override` over the product trees, with its recorded debt. */
+export declare const controlGeometryConfig: ConfigArray;
+
 /** Semantic surface roles, applied to one named cohort of component trees. */
 export declare function semanticSurfaceCohortConfig(files: readonly string[]): ConfigArray;
 

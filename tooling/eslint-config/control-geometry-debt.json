@@ -1,0 +1,657 @@
+{
+  "apps/admin/src/components/lifecycle-filter.tsx": [
+    "Button:gap-1.5",
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/app/(activity)/orgs/[orgId]/work-templates/convert-labels/page.tsx": [
+    "Button:px-0"
+  ],
+  "apps/web/src/app/(app)/calendar/calendar-view-settings.tsx": [
+    "Button:[&_svg]:size-4",
+    "Button:[&_svg]:size-4",
+    "Button:size-8",
+    "Button:size-8"
+  ],
+  "apps/web/src/app/(app)/orgs/[orgId]/my-work/my-work-client.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/app/(app)/orgs/[orgId]/teams/teams-client.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/app/(app)/orgs/[orgId]/views/page.tsx": [
+    "Button:@2xl:min-h-8",
+    "Button:gap-1.5",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/app/(app)/portfolio/portfolio-client.tsx": [
+    "Button:@2xl:min-h-8",
+    "Button:@2xl:min-h-8",
+    "Button:gap-1.5",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:px-2",
+    "IconButton:@2xl:min-h-8",
+    "IconButton:@2xl:min-h-8",
+    "IconButton:@2xl:min-h-8",
+    "IconButton:@2xl:min-h-8",
+    "IconButton:min-h-10",
+    "IconButton:min-h-10",
+    "IconButton:min-h-10",
+    "IconButton:min-h-10"
+  ],
+  "apps/web/src/app/(app)/settings/work-schedule/page.tsx": [
+    "Button:h-auto",
+    "Button:px-4",
+    "Button:py-3",
+    "Button:rounded-none"
+  ],
+  "apps/web/src/app/(auth)/sign-in/atproto/atproto-sign-in-step.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/agenda/agenda-display-menu.tsx": [
+    "Button:min-h-10",
+    "Button:px-2"
+  ],
+  "apps/web/src/components/agenda/agenda-entry-actions.tsx": [
+    "Button:size-7"
+  ],
+  "apps/web/src/components/agents/activity-item.tsx": [
+    "Button:h-auto",
+    "Button:p-0",
+    "Button:text-body-medium"
+  ],
+  "apps/web/src/components/agents/approval-status-badge.tsx": [
+    "Badge:gap-1",
+    "Badge:text-label-medium"
+  ],
+  "apps/web/src/components/agents/session-filter.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/athena/athena-repeating-work.tsx": [
+    "Button:gap-1",
+    "Button:h-auto",
+    "Button:min-h-12",
+    "Button:px-3",
+    "Button:py-3"
+  ],
+  "apps/web/src/components/athena/athena-work-ledger.tsx": [
+    "Button:gap-1",
+    "Button:h-auto",
+    "Button:min-h-12",
+    "Button:px-3",
+    "Button:py-3"
+  ],
+  "apps/web/src/components/athena/athena-workspace.tsx": [
+    "Button:min-h-10",
+    "Button:px-4"
+  ],
+  "apps/web/src/components/athena/conversation-chapter-menu.tsx": [
+    "Button:gap-2"
+  ],
+  "apps/web/src/components/athena/conversation-suggestions.tsx": [
+    "Button:text-body-medium"
+  ],
+  "apps/web/src/components/athena/personal-mcp-connections-section.tsx": [
+    "Input:h-8"
+  ],
+  "apps/web/src/components/athena/voice-launch.tsx": [
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/athena/voice-phone-numbers.tsx": [
+    "Button:size-10",
+    "Button:size-10"
+  ],
+  "apps/web/src/components/calendar/calendar-drawer-close.tsx": [
+    "Button:size-10"
+  ],
+  "apps/web/src/components/calendar/calendar-timezone-dialog.tsx": [
+    "Button:h-auto",
+    "Button:h-auto",
+    "Button:px-3",
+    "Button:px-3",
+    "Button:py-2",
+    "Button:py-2",
+    "Input:pl-9"
+  ],
+  "apps/web/src/components/calendar/create-block-fields.tsx": [
+    "Input:h-11",
+    "Input:px-0",
+    "Input:rounded-none",
+    "Input:text-title-large"
+  ],
+  "apps/web/src/components/calendar/create-block-form.tsx": [
+    "Button:h-9"
+  ],
+  "apps/web/src/components/calendar/item-drawer/event-masthead.tsx": [
+    "Badge:gap-1.5"
+  ],
+  "apps/web/src/components/calendar/item-peek/calendar-item-peek.tsx": [
+    "Badge:gap-1.5"
+  ],
+  "apps/web/src/components/canvas/canvas-search-field.tsx": [
+    "Input:pl-8"
+  ],
+  "apps/web/src/components/canvas/canvas-viewport-toolbar.tsx": [
+    "DropdownMenuItem:coarse:min-h-10",
+    "DropdownMenuItem:coarse:min-h-10",
+    "DropdownMenuItem:coarse:min-h-10",
+    "DropdownMenuItem:coarse:min-h-10"
+  ],
+  "apps/web/src/components/canvas/dependency-edge.tsx": [
+    "Button:rounded-full"
+  ],
+  "apps/web/src/components/canvas/graph-view-bar.tsx": [
+    "Input:@2xl:min-h-8",
+    "Input:min-h-10",
+    "Input:pl-8"
+  ],
+  "apps/web/src/components/canvas/node-peek.tsx": [
+    "Button:gap-1"
+  ],
+  "apps/web/src/components/canvas/project-peek.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/composer/template-menu.tsx": [
+    "Button:h-8",
+    "Button:px-3",
+    "Button:rounded-full"
+  ],
+  "apps/web/src/components/cycles/carryover-row.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/cycles/group-by-menu.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/daily-planning/daily-planning-agenda.tsx": [
+    "Button:h-auto",
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:px-0"
+  ],
+  "apps/web/src/components/daily-planning/daily-planning-confirmed.tsx": [
+    "Button:h-auto",
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:px-0"
+  ],
+  "apps/web/src/components/daily-planning/daily-planning-panels.tsx": [
+    "Button:min-h-10",
+    "Button:sm:min-h-8"
+  ],
+  "apps/web/src/components/daily-planning/daily-planning-schedule-controls.tsx": [
+    "Button:gap-2",
+    "Button:px-0",
+    "Button:px-2"
+  ],
+  "apps/web/src/components/daily-planning/daily-planning-unplaced.tsx": [
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "DropdownMenuItem:min-h-10",
+    "DropdownMenuItem:min-h-10"
+  ],
+  "apps/web/src/components/daily-planning/daily-planning-work.tsx": [
+    "Button:min-h-10",
+    "Button:sm:min-h-8",
+    "DropdownMenuItem:coarse:min-h-10",
+    "DropdownMenuItem:coarse:min-h-10",
+    "Input:min-h-10",
+    "Input:px-1",
+    "Input:sm:min-h-8"
+  ],
+  "apps/web/src/components/editor/code-block-frame.tsx": [
+    "Button:min-h-10",
+    "Select:text-label-large"
+  ],
+  "apps/web/src/components/editor/table-controls.tsx": [
+    "Button:max-sm:min-h-10",
+    "Button:max-sm:min-h-10",
+    "Button:max-sm:min-h-10",
+    "Button:max-sm:min-h-10"
+  ],
+  "apps/web/src/components/entity-detail/resource-add-form.tsx": [
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/entity-detail/resource-file-upload.tsx": [
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/entity-detail/resource-row.tsx": [
+    "Button:min-h-10",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/entity-detail/resources-tab.tsx": [
+    "Button:gap-1.5",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/entity-detail/updates-panel.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/in-page-search/in-page-find-button.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/in-page-search/in-page-search-field.tsx": [
+    "Input:px-0"
+  ],
+  "apps/web/src/components/initiatives/initiative-relationship-panels.tsx": [
+    "Button:gap-2",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/initiatives/initiative-work-summary.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/initiatives/kind-screen/readiness-list.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/onboarding/step-schedule.tsx": [
+    "Badge:gap-1.5",
+    "Badge:px-3",
+    "Badge:py-1"
+  ],
+  "apps/web/src/components/onboarding/wizard-shell.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/plan-canvas/plan-project-header.tsx": [
+    "Badge:gap-1"
+  ],
+  "apps/web/src/components/plan-canvas/plan-status.tsx": [
+    "Badge:gap-0.5"
+  ],
+  "apps/web/src/components/plan-canvas/plan-task-node.tsx": [
+    "Button:size-6"
+  ],
+  "apps/web/src/components/portfolio/initiative-filter-chips.tsx": [
+    "Button:@2xl:min-h-8",
+    "Button:gap-1.5",
+    "Button:min-h-10",
+    "IconButton:@2xl:min-h-8",
+    "IconButton:min-h-10"
+  ],
+  "apps/web/src/components/programs/program-inline-repeats.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/programs/program-projects-panel.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/provenance/created-origin.tsx": [
+    "Button:text-body-medium"
+  ],
+  "apps/web/src/components/publishing/address-rows.tsx": [
+    "Badge:gap-1"
+  ],
+  "apps/web/src/components/recurrence/repeat-weekday-selection.tsx": [
+    "Button:px-0"
+  ],
+  "apps/web/src/components/recurrence/series-occurrence-rows.tsx": [
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/scheduling/scheduling-dense-overflow-ui.tsx": [
+    "Button:gap-2",
+    "Button:h-auto",
+    "Button:min-h-11",
+    "Button:min-h-11",
+    "Button:px-2",
+    "Button:px-2",
+    "Button:py-2"
+  ],
+  "apps/web/src/components/search/search-client.tsx": [
+    "Input:px-0"
+  ],
+  "apps/web/src/components/settings/connected-apps-tab.tsx": [
+    "Badge:text-body-medium"
+  ],
+  "apps/web/src/components/settings/export-request-form.tsx": [
+    "Checkbox:rounded",
+    "Checkbox:rounded"
+  ],
+  "apps/web/src/components/settings/identity-account-row.tsx": [
+    "Badge:text-body-medium"
+  ],
+  "apps/web/src/components/settings/integrations-intro.tsx": [
+    "Button:px-0"
+  ],
+  "apps/web/src/components/settings/invite-form.tsx": [
+    "Checkbox:rounded"
+  ],
+  "apps/web/src/components/settings/mcp-connectors-section.tsx": [
+    "Input:h-8"
+  ],
+  "apps/web/src/components/settings/mcp-setup-panels.tsx": [
+    "ActionButton:text-body-medium"
+  ],
+  "apps/web/src/components/settings/member-row.tsx": [
+    "Button:size-8"
+  ],
+  "apps/web/src/components/settings/notion/notion-mirror-panel.tsx": [
+    "Badge:gap-1.5",
+    "Badge:px-2.5",
+    "Badge:py-1"
+  ],
+  "apps/web/src/components/settings/notion/notion-table-designer.tsx": [
+    "Select:h-8",
+    "Select:text-body-medium"
+  ],
+  "apps/web/src/components/settings/role-control.tsx": [
+    "DropdownMenuRadioItem:gap-0.5",
+    "DropdownMenuRadioItem:py-2"
+  ],
+  "apps/web/src/components/stream/provider-badge.tsx": [
+    "Badge:gap-1.5"
+  ],
+  "apps/web/src/components/task-detail/PriorityPicker.tsx": [
+    "Button:gap-2",
+    "DropdownMenuItem:gap-2"
+  ],
+  "apps/web/src/components/task-detail/StatusPicker.tsx": [
+    "DropdownMenuItem:gap-2"
+  ],
+  "apps/web/src/components/task-detail/Subtasks.tsx": [
+    "Input:h-8"
+  ],
+  "apps/web/src/components/task-detail/task-activity-content.tsx": [
+    "Button:coarse:min-h-10",
+    "Button:coarse:min-h-10",
+    "Button:gap-1.5",
+    "Button:gap-2",
+    "Button:h-auto",
+    "Button:h-auto",
+    "Button:min-h-7",
+    "Button:min-h-8",
+    "Button:px-2",
+    "Button:px-2",
+    "Button:text-label-large",
+    "Button:text-label-medium"
+  ],
+  "apps/web/src/components/task-detail/task-activity-feed.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/task-detail/task-activity-session.tsx": [
+    "Button:coarse:min-h-10",
+    "Button:gap-2"
+  ],
+  "apps/web/src/components/teams/team-composer-fields.tsx": [
+    "Input:h-8",
+    "Input:h-8"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-browse.tsx": [
+    "Button:coarse:h-auto",
+    "Button:h-auto",
+    "Button:min-h-12",
+    "Button:px-0",
+    "Button:py-3"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-bundle-undo.tsx": [
+    "Button:px-3",
+    "Button:sm:px-0"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-copy-bundle.tsx": [
+    "Button:px-3",
+    "Button:sm:px-0"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-entry.tsx": [
+    "Button:px-3",
+    "Button:sm:px-0"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-review-organization.tsx": [
+    "Button:gap-1",
+    "Button:gap-2",
+    "Button:h-auto",
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-3",
+    "Button:sm:px-0"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-review.tsx": [
+    "Button:px-3",
+    "Button:sm:px-0"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-work-outline.tsx": [
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-3",
+    "Button:sm:min-h-8",
+    "Button:sm:px-0"
+  ],
+  "apps/web/src/components/templates/gallery/gallery-workspace.tsx": [
+    "Button:px-0"
+  ],
+  "apps/web/src/components/templates/gallery/template-tailoring-panel.tsx": [
+    "Button:h-auto",
+    "Button:py-2"
+  ],
+  "apps/web/src/components/templates/gallery/work-template-library-entry.tsx": [
+    "Button:coarse:h-auto",
+    "Button:coarse:h-auto",
+    "Button:h-auto",
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:py-2",
+    "Button:py-2"
+  ],
+  "apps/web/src/components/templates/label-conversion/frame.tsx": [
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:px-0",
+    "Button:px-0"
+  ],
+  "apps/web/src/components/templates/label-conversion/page.tsx": [
+    "Button:h-auto",
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/templates/label-conversion/work-picker.tsx": [
+    "Button:h-auto",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/templates/label-suggestions/page.tsx": [
+    "Button:h-auto",
+    "Button:px-0",
+    "Button:py-2"
+  ],
+  "apps/web/src/components/templates/program-default-schedule-editor.tsx": [
+    "Button:min-h-10",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:sm:px-3",
+    "Button:sm:px-4",
+    "Button:sm:px-4",
+    "Button:sm:px-4"
+  ],
+  "apps/web/src/components/templates/program-default-schedule-outline.tsx": [
+    "Button:h-auto",
+    "Button:min-h-12",
+    "Button:px-0",
+    "Button:py-2",
+    "Button:sm:px-4"
+  ],
+  "apps/web/src/components/templates/source-copy/source-copy-workspace.tsx": [
+    "Button:px-0"
+  ],
+  "apps/web/src/components/templates/template-definition-navigation.tsx": [
+    "Button:gap-1",
+    "Button:h-auto",
+    "Button:min-h-14",
+    "Button:px-1",
+    "Button:py-2",
+    "Button:sm:gap-2",
+    "Button:sm:min-h-12"
+  ],
+  "apps/web/src/components/templates/template-disclosure.tsx": [
+    "Button:gap-3",
+    "Button:px-0"
+  ],
+  "apps/web/src/components/templates/work-template-authoring.tsx": [
+    "Button:px-0",
+    "Button:sm:px-4"
+  ],
+  "apps/web/src/components/templates/work-template-blueprint-child.tsx": [
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:px-0",
+    "Button:sm:px-3",
+    "Button:sm:px-3",
+    "Button:sm:px-3",
+    "Button:sm:px-3"
+  ],
+  "apps/web/src/components/templates/work-template-blueprint-outline.tsx": [
+    "Button:coarse:h-auto",
+    "Button:h-auto",
+    "Button:min-h-12",
+    "Button:px-0",
+    "Button:py-2",
+    "Button:sm:px-4"
+  ],
+  "apps/web/src/components/templates/work-template-blueprint-reference-fields.tsx": [
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/templates/work-template-blueprint-workspace.tsx": [
+    "Button:h-auto",
+    "Button:px-0",
+    "Button:text-title-medium"
+  ],
+  "apps/web/src/components/templates/work-template-publication-readiness.tsx": [
+    "Button:coarse:h-auto",
+    "Button:h-auto",
+    "Button:min-h-10",
+    "Button:py-2"
+  ],
+  "apps/web/src/components/templates/work-template-review-child-details.tsx": [
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/templates/work-template-sample-fields.tsx": [
+    "Input:h-auto",
+    "Input:py-3",
+    "Input:text-headline-small"
+  ],
+  "apps/web/src/components/templates/work-template-workspace-frame.tsx": [
+    "Button:px-0"
+  ],
+  "apps/web/src/components/time-tracking/focus-day-context.tsx": [
+    "Button:px-0"
+  ],
+  "apps/web/src/components/time-tracking/focus-mode-launcher.tsx": [
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/time-tracking/focus-session.tsx": [
+    "Button:min-h-10",
+    "Button:min-h-10",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/timeline/timeline-bar.tsx": [
+    "Badge:h-5",
+    "Badge:px-1.5",
+    "Badge:py-0"
+  ],
+  "apps/web/src/components/timeline/timeline-canvas.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/today/pull-from-org-dialog.tsx": [
+    "Button:gap-1.5"
+  ],
+  "apps/web/src/components/today/today-empty-state.tsx": [
+    "Button:gap-2",
+    "Button:gap-2",
+    "Button:gap-2"
+  ],
+  "apps/web/src/components/today/today-prompt.tsx": [
+    "Button:rounded-xl"
+  ],
+  "apps/web/src/components/triage/source-tag.tsx": [
+    "Badge:gap-1",
+    "Badge:gap-1"
+  ],
+  "apps/web/src/components/triage/triage-actions.tsx": [
+    "Button:h-7"
+  ],
+  "apps/web/src/components/views/add-filter-menu.tsx": [
+    "Button:@2xl:min-h-8",
+    "Button:@2xl:px-3",
+    "Button:gap-1.5",
+    "Button:min-h-10",
+    "Button:px-2.5",
+    "Input:h-8"
+  ],
+  "apps/web/src/components/views/filter-toolbar.tsx": [
+    "Button:@2xl:min-h-8",
+    "Button:gap-1.5",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/views/save-view-composer.tsx": [
+    "Button:gap-2"
+  ],
+  "apps/web/src/components/views/view-scope-badge.tsx": [
+    "Badge:gap-1"
+  ],
+  "apps/web/src/components/work-graph/work-graph-bar.tsx": [
+    "ExclusiveChoice:gap-1",
+    "ExclusiveChoice:p-0"
+  ],
+  "apps/web/src/components/work-views/work-view-page.tsx": [
+    "Button:gap-1.5",
+    "Button:min-h-10"
+  ],
+  "apps/web/src/components/work-views/work-view-tabs.tsx": [
+    "Button:rounded-full",
+    "Button:rounded-full",
+    "Button:rounded-full"
+  ],
+  "apps/web/src/components/work-views/work-view-toolbar.tsx": [
+    "Button:rounded-full",
+    "Button:rounded-full"
+  ],
+  "apps/web/src/components/workspace-creation/workspace-name-field.tsx": [
+    "Input:h-11",
+    "Input:text-body-large"
+  ],
+  "packages/ui/src/components/diff/DiffLineRow.tsx": [
+    "Button:h-auto",
+    "Button:min-h-6",
+    "Button:px-2",
+    "Button:py-0.5"
+  ],
+  "packages/ui/src/components/feedback/ToastCard.tsx": [
+    "Button:px-0",
+    "Button:px-0"
+  ],
+  "packages/ui/src/components/shell/ExpandedSidebar.tsx": [
+    "Button:px-2"
+  ],
+  "packages/ui/src/components/shell/NavigationRail.tsx": [
+    "Button:h-12",
+    "Button:rounded-xl"
+  ],
+  "packages/ui/src/components/shell/ShellMobileTrigger.tsx": [
+    "Button:[&_svg]:size-5",
+    "Button:rounded-lg"
+  ],
+  "packages/ui/src/components/shell/SidebarNavItem.tsx": [
+    "Badge:px-1.5"
+  ],
+  "packages/ui/src/components/shell/WorkspaceSwitcher.tsx": [
+    "Badge:h-4",
+    "Badge:px-1",
+    "Button:gap-2",
+    "Button:h-auto",
+    "Button:px-0",
+    "Button:px-2",
+    "Button:py-0",
+    "Button:py-1.5",
+    "Button:size-10"
+  ]
+}

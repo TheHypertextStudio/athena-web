@@ -6,8 +6,15 @@
  * to bottom, in dependency order. Lines beside the rows show what blocks what. Everything here is
  * pure: heights are worked out from the text, so the lines need no measuring.
  */
-import { dependencyOrder, type GraphLink, LinkIndex } from '@docket/work/work-graph-arrange';
-import { GraphRelations, type MapTask } from '@docket/work/work-graph-map';
+import {
+  dependencyOrder,
+  type GraphLink,
+  linkKey,
+  LinkIndex,
+} from '@docket/work/work-graph-arrange';
+import type { MapTask } from '@docket/work/work-graph-map';
+import { quieted } from '@docket/work/work-graph-quiet';
+import { GraphRelations } from '@docket/work/work-graph-relations';
 
 import type { ZoomLevel } from './camera';
 import { openBlockers, type WorkGraphModel } from './model';
@@ -22,13 +29,19 @@ export interface ColumnRow {
   readonly depth: number;
 }
 
+/** A dependency between two rows of a section. */
+export interface ColumnLink extends GraphLink {
+  /** True when the two block each other, so the line has an arrow at both ends. */
+  readonly twoWay?: boolean;
+}
+
 /** A run of rows under one heading. */
 export interface ColumnSection {
   /** The box that holds the rows, or null when nothing does. */
   readonly boxId: string | null;
   readonly rows: readonly ColumnRow[];
   /** Dependencies between rows of this section. */
-  readonly links: readonly GraphLink[];
+  readonly links: readonly ColumnLink[];
 }
 
 /** The levels a graph has on a narrow screen. */
@@ -78,6 +91,7 @@ export interface SideLink {
   readonly key: string;
   readonly from: string;
   readonly to: string;
+  readonly twoWay: boolean;
   /** Which track it runs in. Zero is closest to the rows. */
   readonly track: number;
 }
@@ -99,7 +113,15 @@ export interface PlacedSection {
 function boxSection(boxId: string | null, ids: readonly string[], links: LinkIndex): ColumnSection {
   const inside = links.among(ids);
   const rows = dependencyOrder(ids, inside).map((id) => ({ id, depth: 0 }));
-  return { boxId, rows, links: inside };
+  // Boxes show one line for a pair, and none that a longer chain already says.
+  const drawable = inside.map((link) => ({
+    ...link,
+    count: link.count ?? 1,
+    key: linkKey(link.from, link.to),
+    twoWay: false,
+    implied: false,
+  }));
+  return { boxId, rows, links: quieted(drawable).filter((link) => !link.implied) };
 }
 
 /** A container's Tasks, each followed by its subtasks. */
@@ -136,19 +158,19 @@ export function sideLinks(section: ColumnSection): readonly SideLink[] {
   const place = new Map(section.rows.map((row, index) => [row.id, index]));
   const tracks: (readonly [number, number])[][] = [];
   return section.links
-    .map(({ from, to }) => {
+    .map(({ from, to, twoWay = false }) => {
       const ends = [place.get(from) ?? 0, place.get(to) ?? 0] as const;
-      return { from, to, low: Math.min(...ends), high: Math.max(...ends) };
+      return { from, to, twoWay, low: Math.min(...ends), high: Math.max(...ends) };
     })
     .sort((left, right) => left.high - left.low - (right.high - right.low))
-    .flatMap(({ from, to, low, high }) => {
+    .flatMap(({ from, to, twoWay, low, high }) => {
       let track = tracks.findIndex((used) =>
         used.every(([start, end]) => high <= start || low >= end),
       );
       if (track === -1) track = tracks.push([]) - 1;
       if (track >= MOST_TRACKS) return [];
       tracks[track]?.push([low, high]);
-      return [{ key: `${from}>${to}`, from, to, track }];
+      return [{ key: `${from}>${to}`, from, to, twoWay, track }];
     });
 }
 

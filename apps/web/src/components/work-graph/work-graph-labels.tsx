@@ -23,6 +23,7 @@ import {
 } from '@docket/work-graph/labels';
 import type { FactBook } from '@docket/work-graph/facts';
 import type { GraphBoxInfo, WorkGraphModel } from '@docket/work-graph/model';
+import { type Stub, stubsFor } from '@docket/work-graph/stubs';
 import { WorkGraphFacts } from './work-graph-facts';
 
 /** Looks up what the graph refers to by id. */
@@ -38,6 +39,8 @@ export interface WorkGraphLabelsProps extends Omit<LabelView, 'detail'> {
   readonly lookups: GraphLookups;
   /** Called from the keyboard. A pointer selects through the graph itself. */
   readonly onSelect: (id: string) => void;
+  /** Called with a Task named at the edge, to go to it. */
+  readonly onJump: (id: string) => void;
 }
 
 /** Props for {@link WorkTypeIcon}. */
@@ -97,7 +100,8 @@ interface BoxLabelProps extends LabelFrame, BoxWords {
 
 /** Hides the lines that pass behind a box's words. A faded box shows them, as it is see-through. */
 const behindWords = (opacity: number, large: boolean): string | false =>
-  opacity === 1 && (large ? 'bg-surface-container-low' : 'bg-surface-container-high');
+  // A group's name needs none: lines are run around the strip it sits in.
+  opacity === 1 && !large && 'bg-surface-container-high';
 
 const BoxLabel = memo(function BoxLabel({
   box,
@@ -108,7 +112,7 @@ const BoxLabel = memo(function BoxLabel({
   ...frame
 }: BoxLabelProps): JSX.Element {
   const progress = progressText(box);
-  const { rows, bar, names, titleLines } = fitBox({ box, large, whole, inside }, frame);
+  const { bar, names, titleLines, suffix, below } = fitBox({ box, large, whole, inside }, frame);
   const backing = cn('max-w-full self-start shrink-0', behindWords(frame.opacity, large));
   return (
     <button
@@ -133,9 +137,9 @@ const BoxLabel = memo(function BoxLabel({
             : { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: titleLines }
         }
       >
-        {box.title}
+        {suffix === null ? box.title : `${box.title} · ${suffix}`}
       </span>
-      {progress !== null && rows >= titleLines ? (
+      {below ? (
         <span className={cn(backing, 'text-on-surface-variant text-body-medium truncate')}>
           {progress}
         </span>
@@ -175,7 +179,7 @@ const TaskLabel = memo(function TaskLabel({
   ...frame
 }: TaskLabelProps): JSX.Element {
   const showType = type !== undefined && !type.isBase && type.icon !== null && frame.width > 150;
-  const { titleLines, blocker, facts, padding, spoken } = fitTask(
+  const { titleLines, blocker, blockerLines, facts, padding, spoken } = fitTask(
     { model, book, task, selected },
     { width: frame.width - 34 - 10 - (showType ? 24 : 0), height: frame.height },
   );
@@ -215,9 +219,7 @@ const TaskLabel = memo(function TaskLabel({
         >
           {task.title}
         </span>
-        {blocker === null ? null : (
-          <span className="text-on-surface-variant text-body-medium truncate">{blocker}</span>
-        )}
+        <BlockerLine blocker={blocker} lines={blockerLines} />
         {facts.map((row) => (
           <WorkGraphFacts key={row[0]?.key} task={task} facts={row} />
         ))}
@@ -235,7 +237,57 @@ export function WorkGraphLabels(props: WorkGraphLabelsProps): JSX.Element {
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       {boxes.map((item) => boxLabel(scene, item))}
       {tasks.map((item) => taskLabel(scene, item))}
+      {stubsFor(scene, props.selectedId).map((stub) => (
+        <EdgeName key={stub.id} stub={stub} onJump={props.onJump} />
+      ))}
     </div>
+  );
+}
+
+/** Props for {@link EdgeName}. */
+interface EdgeNameProps {
+  readonly stub: Stub;
+  readonly onJump: (id: string) => void;
+}
+
+/** A linked Task that is out of view, named at the edge. Pressing it goes there. */
+function EdgeName({ stub, onJump }: EdgeNameProps): JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-label={stub.spoken}
+      className="bg-surface-container-high text-on-surface text-body-medium pointer-events-auto absolute top-0 left-0 line-clamp-3 cursor-pointer rounded-2xl px-3 py-1.5 shadow-md text-left focus-visible:outline-2"
+      style={{ ...styleOf({ ...stub, opacity: 1 }) }}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+      }}
+      onClick={() => {
+        onJump(stub.id);
+      }}
+    >
+      {stub.text}
+    </button>
+  );
+}
+
+/** Props for {@link BlockerLine}. */
+interface BlockerLineProps {
+  readonly blocker: string | null;
+  readonly lines: number;
+}
+
+/** What blocks a Task, on as many lines as it was given. */
+function BlockerLine({ blocker, lines }: BlockerLineProps): JSX.Element | null {
+  if (blocker === null) return null;
+  return (
+    <span
+      className={cn(
+        'text-on-surface-variant text-body-medium',
+        lines > 1 ? 'line-clamp-2' : 'truncate',
+      )}
+    >
+      {blocker}
+    </span>
   );
 }
 

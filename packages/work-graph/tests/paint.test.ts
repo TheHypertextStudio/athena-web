@@ -46,6 +46,7 @@ function recorder() {
     roundRect: nothing,
     bezierCurveTo: nothing,
     quadraticCurveTo: nothing,
+    arcTo: nothing,
     setLineDash: (dash: number[]) => {
       if (dash.length > 0) dashed.push(dash);
     },
@@ -118,12 +119,12 @@ describe('painting the graph', () => {
     expect(paint({ x: -90000, y: -90000, zoom: 0.25 }).marks).toEqual([]);
   });
 
-  it('brightens the lines of the selected Task and fades the rest', () => {
+  it('draws only the lines of the selected Task', () => {
     const { marks } = paint({ x: 0, y: 0, zoom: 1 }, { selectedId: id('T', 1) });
     const faint = marks.filter((mark) => mark.kind === 'stroke' && mark.color === 'line');
 
     expect(marks.some((mark) => mark.color === 'bright')).toBe(true);
-    expect(faint.some((mark) => mark.alpha < 0.2)).toBe(true);
+    expect(faint.some((mark) => mark.alpha < 0.2)).toBe(false);
   });
 
   it('outlines a selected Project', () => {

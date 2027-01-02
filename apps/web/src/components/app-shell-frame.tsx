@@ -889,17 +889,21 @@ function AthenaShellChrome({
     ...(identityUnknown || !athena.railStatus ? {} : { status: athena.railStatus }),
   };
 
+  // The work graph is a canvas that takes the whole window. Its own bar has the way back.
+  const wholeWindow = /\/orgs\/[^/]+\/graph$/.test(pathname);
+
   return (
     <AppShell
+      className={wholeWindow ? 'shell-chromeless lg:gap-0 lg:p-0' : undefined}
       sidebar={sidebar}
-      tabBar={tabBar}
+      tabBar={wholeWindow ? null : tabBar}
       mobileBrand={mobileBrand}
       mobileActions={mobileActions}
       mobileAsideTrigger={pathname !== '/athena'}
       contentOverlay={<NavigationProgress />}
       banner={shellBanner}
       aside={
-        athenaRailUnavailable(pathname, settingsSurface, calendarSurface)
+        wholeWindow || athenaRailUnavailable(pathname, settingsSurface, calendarSurface)
           ? undefined
           : railAsideFor(identityUnknown, timerStatus, athenaRail, pathname)
       }

@@ -65,9 +65,15 @@ describe('what labels say', () => {
 describe('where labels go', () => {
   it('lists what a closed box holds in the lines it has room for', () => {
     const inside = ['One', 'Two', 'Three'];
-    const words = { box: boxOf({ total: 3 }), large: true, whole: true, inside };
+    const words = {
+      box: boxOf({ total: 3, title: 'Publish the app everywhere' }),
+      large: true,
+      whole: true,
+      inside,
+    };
 
-    expect(fitBox(words, { width: 200, height: 24 + 12 + 80 }).names).toEqual(['One', 'Two']);
+    expect(fitBox(words, { width: 300, height: 24 + 12 + 80 }).names).toEqual(['One', 'Two']);
+    expect(fitBox({ ...words, inside: [] }, { width: 40, height: 200 }).titleLines).toBe(4);
   });
 
   it('gives a name the lines it needs, and then a bar when there is room under the count', () => {

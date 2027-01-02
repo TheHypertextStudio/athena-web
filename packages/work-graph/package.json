@@ -22,6 +22,7 @@
     "./model": "./src/model.ts",
     "./motion": "./src/motion.ts",
     "./paint": "./src/paint.ts",
+    "./stubs": "./src/stubs.ts",
     "./text": "./src/text.ts",
     "./testing": "./tests/fixture.ts"
   },

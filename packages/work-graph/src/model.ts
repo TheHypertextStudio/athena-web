@@ -441,11 +441,15 @@ function placeTasks(
 function orderedContainers(builder: BoxBuilder, field: WorkGraphField | null) {
   const containers = [...builder.containers.values()];
   if (field?.divides === 'task') {
-    return inFieldOrder(containers, field).map(({ id }) => ({ id, groupId: null }));
+    return inFieldOrder(containers, field).map(({ id, title }) => ({
+      id,
+      groupId: null,
+      name: title,
+    }));
   }
   const groupOrder = inFieldOrder([...builder.groups.values()], field).map((group) => group.id);
   return containers
-    .map(({ id, group }) => ({ id, groupId: group?.id ?? null }))
+    .map(({ id, title, group }) => ({ id, groupId: group?.id ?? null, name: title }))
     .sort(
       (left, right) =>
         groupOrder.indexOf(left.groupId ?? '') - groupOrder.indexOf(right.groupId ?? ''),

@@ -8,6 +8,7 @@
  * assistant can open exactly the graph they mean and share it.
  */
 import { EmptyState, useOwnPageScroll } from '@docket/ui/components';
+import { cn } from '@docket/ui/lib/utils';
 import { Workflow } from '@docket/ui/icons';
 import { Skeleton, Surface } from '@docket/ui/primitives';
 import { layoutWorkGraph, type WorkGraphMap } from '@docket/work/work-graph-map';
@@ -26,6 +27,7 @@ import {
   cameraForLevel,
   cameraInto,
   cameraPicking,
+  cameraShowing,
   detailAt,
   homeCamera,
   wholeCamera,
@@ -63,9 +65,15 @@ function useSize(): [Viewport | null, (node: HTMLElement | null) => void] {
 
 /** Lay the graph out again when its work changes, and not on every pixel of a window resize. */
 function useLayout(model: WorkGraphModel, view: Viewport): WorkGraphMap {
-  const step = 200;
-  const width = Math.max(step, Math.round(view.width / step) * step);
-  const height = Math.max(step, Math.round(view.height / step) * step);
+  const step = 100;
+  const { insets } = view;
+  // Shaped for the part of the canvas that the camera fits the graph into.
+  const free = {
+    width: view.width - insets.left - insets.right,
+    height: view.height - insets.top - insets.bottom,
+  };
+  const width = Math.max(step, Math.round(free.width / step) * step);
+  const height = Math.max(step, Math.round(free.height / step) * step);
   return useMemo(
     () => layoutWorkGraph({ ...model.map, view: { width, height } }),
     [height, model.map, width],
@@ -172,13 +180,15 @@ interface PickInput {
 interface Pick {
   readonly id: string | null;
   readonly again: boolean;
+  /** Move to it at the zoom in use, for one named at the edge. */
+  readonly jump?: boolean;
 }
 
 /** Select an item and bring it close enough to read. Picking a Task again goes all the way in. */
 function usePick(
   setSelectedId: (id: string | null) => void,
   input: PickInput,
-): (id: string | null) => void {
+): (id: string | null, jump?: boolean) => void {
   const [pick, setPick] = useState<Pick | null>(null);
   const latest = useRef(input);
   useEffect(() => {
@@ -190,12 +200,13 @@ function usePick(
     const { map, free, camera } = latest.current;
     const item = pick === null ? undefined : map.items.get(pick.id ?? '');
     if (pick === null || item === undefined) return;
-    const closer = pick.again && item.level === 'task';
-    camera.glide(closer ? cameraInto(item, free) : cameraPicking(map, item, camera.camera, free));
+    if (pick.jump) camera.glide(cameraShowing(item, camera.camera, free));
+    else if (pick.again && item.level === 'task') camera.glide(cameraInto(item, free));
+    else camera.glide(cameraPicking(map, item, camera.camera, free));
   }, [pick]);
   return useCallback(
-    (id) => {
-      setPick({ id, again: id === latest.current.selectedId });
+    (id, jump = false) => {
+      setPick({ id, again: id === latest.current.selectedId, jump });
       setSelectedId(id);
     },
     [setSelectedId],
@@ -288,6 +299,9 @@ function GraphStage({ orgId, state, model, view }: GraphStageProps): JSX.Element
         selectedId={selected}
         lookups={state.lookups}
         onSelect={select}
+        onJump={(id) => {
+          select(id, true);
+        }}
       />
       <div className="pointer-events-none absolute bottom-2 left-2 z-(--z-canvas-chrome)">
         <WorkGraphZoom
@@ -342,7 +356,7 @@ function GraphColumn({ orgId, state, model, view }: GraphStageProps): JSX.Elemen
         }}
         onSelect={setSelectedId}
       />
-      <div className="pointer-events-none absolute bottom-2 left-2 z-(--z-canvas-chrome)">
+      <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center z-(--z-canvas-chrome)">
         <WorkGraphZoom
           levels={levels}
           level={now.level}
@@ -385,7 +399,8 @@ export default function WorkGraphPage({ orgId }: WorkGraphPageProps): JSX.Elemen
   const state = useWorkGraphView(orgId);
   const [view, measure] = useSize();
   const { query, model } = state;
-  const Stage = view !== null && view.width < COLUMN_BELOW ? GraphColumn : GraphStage;
+  const narrow = view !== null && view.width < COLUMN_BELOW;
+  const Stage = narrow ? GraphColumn : GraphStage;
   return (
     <Surface tone="page" shape="none" className="relative h-full min-h-0 w-full overflow-hidden">
       <div ref={measure} className="absolute inset-0">
@@ -404,8 +419,13 @@ export default function WorkGraphPage({ orgId }: WorkGraphPageProps): JSX.Elemen
           </div>
         ) : null}
       </div>
-      <div className="pointer-events-none absolute inset-x-2 top-2 z-(--z-canvas-chrome)">
-        <WorkGraphBar orgId={orgId} state={state} />
+      <div
+        className={cn(
+          'absolute z-(--z-canvas-chrome)',
+          narrow ? 'inset-x-0 top-0' : 'pointer-events-none inset-x-2 top-2',
+        )}
+      >
+        <WorkGraphBar orgId={orgId} state={state} narrow={narrow} />
       </div>
     </Surface>
   );

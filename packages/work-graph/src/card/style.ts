@@ -63,7 +63,7 @@ export const WORK_GRAPH_CARD_CSS = `
 .wg-options button > span { overflow: hidden; text-overflow: ellipsis; }
 .wg-options button[aria-pressed='true'] { background: var(--color-text-primary); color: var(--color-background-primary); }
 
-.wg-map { position: relative; overflow: hidden; border-radius: var(--border-radius-lg); background: color-mix(in srgb, var(--color-background-secondary) 60%, transparent); cursor: grab; touch-action: pan-y; user-select: none; }
+.wg-map { position: relative; overflow: hidden; border-radius: var(--border-radius-lg); background: var(--color-background-primary); cursor: grab; touch-action: pan-y; user-select: none; }
 .wg-map:active { cursor: grabbing; }
 body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -76,7 +76,7 @@ body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-solid > .wg-title,
 .wg-solid > .wg-line { background: var(--color-background-tertiary); }
 .wg-solid.wg-large > .wg-title,
-.wg-solid.wg-large > .wg-line { background: var(--wg-group); }
+.wg-solid.wg-large > .wg-line { background: var(--color-background-primary); }
 .wg-large > .wg-title { font-size: 16px; line-height: 24px; }
 .wg-task { padding: 0 10px; border-radius: var(--border-radius-md); background: var(--color-background-primary); }
 .wg-task:hover { background: var(--color-background-primary); }
@@ -85,11 +85,13 @@ body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-outside:hover { background: none; }
 .wg-label.wg-selected { outline: 2px solid var(--color-ring-primary); outline-offset: -2px; }
 .wg-label:focus-visible { outline: 2px solid var(--color-ring-primary); outline-offset: -2px; }
+.wg-label.wg-stub { display: block; align-content: center; padding: 6px 12px; border-radius: 16px; background: var(--color-background-primary); box-shadow: 0 2px 8px rgb(0 0 0 / 0.24); pointer-events: auto; cursor: pointer; }
 .wg-words { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
 .wg-title { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 .wg-quiet .wg-title { color: var(--color-text-secondary); }
 .wg-line { overflow: hidden; color: var(--color-text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .wg-fact-line { display: flex; align-items: center; column-gap: 12px; overflow: hidden; }
+.wg-line.wg-wrap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 .wg-fact { display: flex; min-width: 0; flex: 0 0 auto; max-width: 100%; align-items: center; gap: 6px; color: var(--color-text-secondary); white-space: nowrap; }
 .wg-fact > :last-child { overflow: hidden; text-overflow: ellipsis; }
 .wg-late { color: var(--color-text-danger); }
@@ -115,6 +117,15 @@ body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-row { display: flex; width: 100%; min-height: 0; align-items: flex-start; gap: 8px; padding: 10px 8px 0; border-radius: 0; color: var(--color-text-primary); font-size: 14px; line-height: 20px; text-align: left; white-space: normal; }
 .wg-row .glyph { width: 20px; margin-top: 2px; }
 
+/* Full screen, the map is the whole screen. The heading, tools and details float over it. */
+.wg.wg-full { position: fixed; inset: 0; display: block; background: var(--color-background-primary); }
+.wg-full .wg-body, .wg-full .wg-stage, .wg-full .wg-map { position: absolute; inset: 0; border-radius: 0; }
+.wg-full .wg-body { display: block; }
+.wg-chrome { position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; pointer-events: none; }
+.wg-chrome > * { pointer-events: auto; padding: 6px 12px; border-radius: 24px; background: var(--color-background-secondary); box-shadow: 0 1px 4px rgb(0 0 0 / 18%); }
+.wg-chrome > .head { display: flex; align-items: center; gap: 12px; margin: 0; }
+.wg-full .wg-details { position: absolute; z-index: 1; top: var(--wg-under-chrome); right: 12px; bottom: 12px; width: 320px; box-sizing: border-box; overflow: auto; padding: 16px; border-radius: 24px; background: var(--color-background-secondary); box-shadow: 0 1px 4px rgb(0 0 0 / 18%); }
+
 .wg-details { display: flex; flex-direction: column; gap: 16px; }
 .wg-details-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: -8px; }
 .wg-details-title { flex: 1 1 0; min-width: 0; margin: 0; padding: 2px 0; font-size: var(--font-heading-sm-size); line-height: 24px; font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; outline: none; }
@@ -135,9 +146,6 @@ body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-details .row-title { font-weight: var(--font-weight-normal); white-space: normal; }
 .wg-back-row { display: flex; align-items: center; gap: 4px; }
 
-@container (min-width: 900px) {
-  body[data-display-mode='fullscreen'] .wg-body.wg-docked { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .wg-details, .wg-column, .wg-panel { animation: wg-in 180ms cubic-bezier(0.2, 0, 0, 1); }
 }

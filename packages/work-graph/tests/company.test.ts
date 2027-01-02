@@ -152,7 +152,7 @@ describe('the camera', () => {
     expect(home.zoom).toBeLessThan(map.legibleZoom);
     expect(home.zoom * map.width).toBeLessThanOrEqual(width);
     expect(home.y).toBe(VIEW.insets.top);
-    const narrow = homeCamera(map, { ...VIEW, width: width / 2, height: 260 });
+    const narrow = homeCamera(map, { ...VIEW, width: width / 4, height: 260 });
     expect(narrow.zoom).toBe(map.legibleZoom);
   });
 

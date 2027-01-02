@@ -80,7 +80,7 @@ const NOTHING: Arranged = {
 };
 
 /** How much wider than tall a block of unconnected boxes should be. */
-const LOOSE_ASPECT = 1.7;
+const LOOSE_ASPECT = 3;
 
 /** Where dagre put boxes and bent lines, in the order they were given. */
 interface RankedShape {

@@ -70,8 +70,8 @@ export function titleLinesNeeded(title: string, width: number): number {
  * @param title - The title.
  * @param box - The width for text, and the whole height of the card.
  */
-export function fitTitle(title: string, box: TextBox): TextFit {
+export function fitTitle(title: string, box: TextBox, most = 3): TextFit {
   const rows = Math.max(1, Math.floor((box.height - EDGE * 2 + 1) / LINE.body));
-  const titleLines = Math.max(1, Math.min(titleLinesNeeded(title, box.width), rows, 3));
+  const titleLines = Math.max(1, Math.min(titleLinesNeeded(title, box.width), rows, most));
   return { titleLines, spareLines: rows - titleLines };
 }

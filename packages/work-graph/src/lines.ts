@@ -42,6 +42,22 @@ export function lineCurve(input: LineInput): LineCurve {
   const sameColumn = Math.abs(from.x - to.x) < from.width * 0.35;
   return gap >= NEAR[level] && sameColumn ? aroundRight(input, gap) : upOrDown(input, below);
 }
+/**
+ * Pin the ends of a line that runs in straight runs to the sides of its boxes it leaves and enters.
+ * The run at each end stays straight when the box on screen is not quite where the layout put it.
+ */
+export function squareLine(
+  points: readonly GraphPoint[],
+  from: ScreenRect,
+  to: ScreenRect,
+): readonly GraphPoint[] {
+  const path = points.map((point) => ({ ...point }));
+  pin(path, from);
+  path.reverse();
+  pin(path, to);
+  return path.reverse();
+}
+
 /** Pin a routed line's two ends to its boxes, which keep their exact sides at any zoom. */
 export function routedLine(
   route: readonly GraphPoint[],
@@ -66,6 +82,23 @@ export function onScreen(
     Math.max(...rects.map(right)) > -margin &&
     Math.max(...rects.map(bottom)) > -margin
   );
+}
+
+/** A point whose place is still being settled. */
+interface MovablePoint {
+  x: number;
+  y: number;
+}
+
+/** Move the first point of a path onto a side of a box, keeping the first run straight. */
+function pin(path: MovablePoint[], box: ScreenRect): void {
+  const [first, next] = path;
+  if (first === undefined || next === undefined) return;
+  if (Math.abs(next.y - first.y) < Math.abs(next.x - first.x)) {
+    first.x = next.x > first.x ? right(box) : box.x;
+  } else {
+    first.y = next.y > first.y ? bottom(box) : box.y;
+  }
 }
 
 const right = (rect: ScreenRect) => rect.x + rect.width;

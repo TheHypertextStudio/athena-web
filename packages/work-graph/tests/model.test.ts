@@ -78,11 +78,11 @@ describe('building a view of the work', () => {
 });
 
 describe('what stays bright', () => {
-  it('is everything before and after the chosen Task, with the boxes that hold it', () => {
+  it('is what the chosen Task directly waits on and holds back, with the boxes that hold it', () => {
     const model = modelOf();
     const bright = highlightFor(model, mapOf(model), id('T', 1));
 
-    expect(bright?.items).toContain(id('T', 4));
+    expect(bright?.items).not.toContain(id('T', 4));
     expect(bright?.items).toContain(app);
     expect(bright?.items).not.toContain(id('T', 5));
     expect(highlightFor(model, mapOf(model), null)).toBeNull();

@@ -85,9 +85,14 @@ export function sidePath(line: SideLine, width: number): string {
   ].join(' ');
 }
 
-/** The arrowhead at the end of a side line. */
+/** The arrowhead at the end of a side line, and at its start when the two block each other. */
 export const sideTip = (line: SideLine, width: number): string =>
-  `M ${String(width + 4)} ${String(line.endY)} l -6 -3.5 v 7 z`;
+  line.twoWay
+    ? `${arrowhead(line.endY, width)} ${arrowhead(line.startY, width)}`
+    : arrowhead(line.endY, width);
+
+const arrowhead = (y: number, width: number): string =>
+  `M ${String(width + 4)} ${String(y)} l -6 -3.5 v 7 z`;
 
 /** Write one row's words and measure them. */
 function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): RowText {
@@ -104,7 +109,12 @@ function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): Ro
   const all = task ? taskFacts(task, book, model.outside.has(row.id)) : [];
   const facts = factRows(task ? factsUnder(model, task, all) : [], room, FACT_LINES);
   const bar = box !== undefined && box.total > 0 ? BAR_HEIGHT : 0;
-  const height = (titleLines + facts.length + lines.length) * LINE.body + ROW_PADDING + bar;
+  // A line that names other work wraps once, so that the names can be read.
+  const under = lines.reduce(
+    (sum, line) => sum + fitTitle(line, { width: room, height: 2 * LINE.body + 8 }).titleLines,
+    0,
+  );
+  const height = (titleLines + facts.length + under) * LINE.body + ROW_PADDING + bar;
   const spoken = [title, ...all.map((fact) => fact.spoken), ...lines].join('. ');
   return { title, facts, lines, spoken, titleLines, height };
 }

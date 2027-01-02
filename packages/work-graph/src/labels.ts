@@ -6,16 +6,18 @@
  * shown whole or left out, so nothing is ever cut through the middle.
  */
 import type { WorkGraphTask } from '@docket/work/work-graph-contract';
+import { headerPixels } from '@docket/work/work-graph-header';
 import type { MapItem, WorkGraphMap } from '@docket/work/work-graph-map';
 
-import type { Camera, Detail, ZoomLevel } from './camera';
+import { GROUP_HEADER, GROUP_KEPT, hugged } from './hug';
+import type { Camera, Detail, Insets, ZoomLevel } from './camera';
 import type { WorkGraphField } from './catalog';
 import { type FactBook, factRows, type TaskFact, taskFacts } from './facts';
 import { indexOf } from './graph-index';
 import type { Highlight } from './highlight';
 import { onScreen, type ScreenRect } from './lines';
 import { type GraphBoxInfo, openBlockers, type WorkGraphModel } from './model';
-import { fitTitle, LINE, type TextBox, titleLinesNeeded, topPadding } from './text';
+import { fitTitle, LINE, type TextBox, titleWidth, topPadding } from './text';
 
 /** One label's place and strength. */
 export interface LabelFrame extends ScreenRect {
@@ -30,6 +32,8 @@ export interface LabelView {
   readonly detail: Detail;
   readonly width: number;
   readonly height: number;
+  /** What toolbars and panels cover at each edge. */
+  readonly insets?: Insets | undefined;
   readonly highlight: Highlight | null;
   /** Where an item is on the graph, which differs from its place on the map while it slides. */
   readonly place: (item: MapItem) => ScreenRect;
@@ -85,6 +89,8 @@ export interface TaskWords {
 export interface TaskFit {
   readonly titleLines: number;
   readonly blocker: string | null;
+  /** How many lines the blocker line may take. */
+  readonly blockerLines: number;
   readonly facts: readonly (readonly TaskFact[])[];
   /** The space above the words. */
   readonly padding: number;
@@ -102,17 +108,19 @@ export function fitTask({ model, book, task, selected }: TaskWords, box: TextBox
   const { titleLines, spareLines } = fitTitle(task.title, box);
   const blockers = blockerText(model, task.id);
   const blockedBy = blockers === null ? null : `Blocked by ${blockers}`;
-  const blocker = selected || spareLines === 0 ? null : blockedBy;
+  const said =
+    selected || spareLines === 0 || blockedBy === null
+      ? null
+      : fitBlocker(blockedBy, openBlockers(model, task.id).length, box.width, spareLines);
+  const blocker = said?.text ?? null;
+  const blockerLines = said?.lines ?? 0;
   const all = taskFacts(task, book);
-  const facts = factRows(
-    factsUnder(model, task, all),
-    box.width,
-    spareLines - (blocker === null ? 0 : 1),
-  );
-  const lines = titleLines + (blocker === null ? 0 : 1) + facts.length;
+  const facts = factRows(factsUnder(model, task, all), box.width, spareLines - blockerLines);
+  const lines = titleLines + blockerLines + facts.length;
   return {
     titleLines,
     blocker,
+    blockerLines,
     facts,
     padding: Math.round(topPadding(box.height, lines)),
     spoken: [task.title, blockedBy, ...all.map((fact) => fact.spoken)]
@@ -133,33 +141,58 @@ export interface BoxWords {
 
 /** How a box's height is divided. */
 export interface BoxFit {
-  /** How many lines fit under the first line of the name. */
-  readonly rows: number;
   /** Whether the bar under the count fits. */
   readonly bar: boolean;
   readonly names: readonly string[];
   readonly titleLines: number;
+  /** The progress to run on after the name, when the header is one line and both fit on it. */
+  readonly suffix: string | null;
+  /** Whether the progress has a line of its own under the name. */
+  readonly below: boolean;
 }
 
 /** What the progress bar takes, with the space around it. */
 export const BAR_HEIGHT = 12;
 
-/** The space beside and above a box's words. */
-const BOX_EDGE = { large: { side: 16, top: 12 }, small: { side: 12, top: 8 } } as const;
+/** Whether a box that holds work has room for the bar under its words. */
+const barFits = (box: GraphBoxInfo, words: number, height: number) =>
+  box.total > 0 && words + BAR_HEIGHT <= height;
 
-/** Divide a box's height between its name, its progress and the names of what it holds. */
-export function fitBox({ box, large, whole, inside }: BoxWords, room: TextBox): BoxFit {
-  const line = large ? LINE.heading : LINE.body;
-  const edge = large ? BOX_EDGE.large : BOX_EDGE.small;
-  const rows = Math.floor((room.height - 12 - line) / LINE.body);
+/** A group's name is set in larger type than the one the width is measured in. */
+const nameWidth = (width: number, large: boolean) => (large ? (width - 32) / 1.15 : width - 24);
+
+/** The space above a box's words. */
+const BOX_TOP = { large: 12, small: 8 } as const;
+
+/**
+ * Divide a box's height between its name, its progress and the names of what it holds.
+ *
+ * @remarks
+ * The count has a line of its own under the name, with the bar under it where that fits, and the
+ * name wraps into as many of the other lines as it needs, up to four. Only a box one line tall puts
+ * the count on the name's line, and only if both fit whole.
+ */
+export function fitBox({ box, large, whole, inside }: BoxWords, frame: TextBox): BoxFit {
+  const titleLine = large ? LINE.heading : LINE.body;
+  const total = 1 + Math.max(0, Math.floor((frame.height - 6 - titleLine) / LINE.body));
+  const width = nameWidth(frame.width, large);
+  const space = { width, height: total * LINE.body + 8 };
+  const progress = progressText(box);
+  const below = progress !== null && total > 1;
+  const titleLines = Math.min(fitTitle(box.title, space, 4).titleLines, total - (below ? 1 : 0));
+  const joined =
+    progress !== null && total === 1 && titleWidth(`${box.title} · ${progress}`) <= width;
   const used = box.total === 0 ? 0 : 1 + BAR_HEIGHT / LINE.body;
-  const names = inside.slice(0, Math.max(0, Math.floor(rows - used)));
-  const even = titleLinesNeeded(box.title, room.width - edge.side * 2);
-  // Long words leave short lines in a box this narrow, so a name that wraps may take one more.
-  const needed = even === 1 ? 1 : even + 1;
-  const titleLines = whole && names.length === 0 ? Math.max(1, Math.min(3, needed, rows)) : 1;
-  const under = edge.top + titleLines * line + LINE.body + BAR_HEIGHT;
-  return { rows, bar: box.total > 0 && under <= room.height, names, titleLines };
+  const room = whole ? Math.max(0, Math.floor(total - titleLines - used)) : 0;
+  const top = large ? BOX_TOP.large : BOX_TOP.small;
+  const words = titleLines * titleLine + (below ? LINE.body : 0);
+  return {
+    bar: barFits(box, top + words, frame.height),
+    names: inside.slice(0, room),
+    titleLines,
+    suffix: joined ? progress : null,
+    below,
+  };
 }
 
 /** Where an item is on screen, or null when it cannot be seen. */
@@ -167,12 +200,17 @@ export function frameOf(view: LabelView, item: MapItem, opacity: number): LabelF
   const { camera, highlight } = view;
   if (opacity < VISIBLE) return null;
   const rect = view.place(item);
-  const frame = {
-    x: rect.x * camera.zoom + camera.x,
-    y: rect.y * camera.zoom + camera.y,
-    width: rect.width * camera.zoom,
-    height: rect.height * camera.zoom,
-  };
+  const frame = hugged(
+    {
+      x: rect.x * camera.zoom + camera.x,
+      y: rect.y * camera.zoom + camera.y,
+      width: rect.width * camera.zoom,
+      height: rect.height * camera.zoom,
+    },
+    view.map,
+    item,
+    camera.zoom,
+  );
   if (!onScreen([frame], view)) return null;
   const strength = highlight === null || highlight.items.has(item.id) ? 1 : FADED;
   return { ...frame, opacity: opacity * strength };
@@ -235,15 +273,38 @@ export function levelLabels(groupBy: WorkGraphField | null): Readonly<Record<Zoo
 
 /** The part of a box above its contents, kept in view while the box runs off the left edge. */
 function headerFrame(view: LabelView, item: MapItem, frame: LabelFrame): LabelFrame {
-  const { compact } = view.map;
-  const heights = compact ? { group: 100, other: 92 } : { group: 400, other: 130 };
-  const world = item.level === 'group' ? heights.group : heights.other;
+  const level = item.level === 'group' ? 'group' : 'container';
+  const group = view.map.compact ? GROUP_HEADER.compact : GROUP_HEADER.roomy;
+  const units = level === 'group' ? group : view.map.containerHeader;
   const x = Math.min(Math.max(frame.x, 0), frame.x + Math.max(0, frame.width - 240));
   return {
     ...frame,
     x,
-    width: Math.min(frame.x + frame.width, view.width) - x,
-    height: Math.min(frame.height, Math.max(32, world * view.camera.zoom)),
+    // A box running off the right keeps its words whole and lets the screen's edge cover them.
+    width: Math.max(
+      Math.min(frame.x + frame.width, view.width) - x,
+      Math.min(frame.x + frame.width - x, 240),
+    ),
+    height: Math.min(
+      frame.height,
+      level === 'group' ? GROUP_KEPT : headerPixels(view.map, view.camera.zoom),
+      Math.max(32, units * view.camera.zoom),
+    ),
+  };
+}
+
+/**
+ * Say what blocks a Task without cutting a name short: on one line, wrapped onto a second where
+ * there is one to spare, and otherwise as a count, which the details name in full.
+ */
+function fitBlocker(blockedBy: string, count: number, width: number, spareLines: number) {
+  const share = titleWidth(blockedBy) / Math.max(1, width);
+  if (share <= 1) return { text: blockedBy, lines: 1 };
+  // Words do not fill a line exactly, so a second line holds a little less than the first.
+  if (spareLines >= 2 && share <= 1.85) return { text: blockedBy, lines: 2 };
+  return {
+    text: count === 1 ? 'Blocked by 1 task' : `Blocked by ${String(count)} tasks`,
+    lines: 1,
   };
 }
 

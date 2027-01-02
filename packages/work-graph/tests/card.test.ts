@@ -64,8 +64,6 @@ describe('a graph in a wide card', () => {
 
   it('shows what blocks a Task, follows it, and tells the assistant', () => {
     const { press, label, texts, canvas, updateContext } = open();
-    press('Details');
-    vi.advanceTimersByTime(600);
     label(id('T', 2)).click();
     expect(texts('.wg-details-title')).toEqual(['Publish the app']);
     expect(canvas.querySelector('[aria-label="Blocked by"]')?.textContent).toContain(
@@ -84,8 +82,6 @@ describe('a graph in a wide card', () => {
 
   it('says when a Task also blocks work that is not here', () => {
     const { press, label, texts } = open({}, { waiting: { [id('T', 1)]: 3, [id('T', 2)]: 1 } });
-    press('Details');
-    vi.advanceTimersByTime(600);
     label(id('T', 1)).click();
     expect(texts('.wg-elsewhere')).toEqual(['Blocks 2 more outside this view']);
     press('Publish the app');
@@ -173,8 +169,8 @@ describe('a graph in a wide card', () => {
     };
     const before = place();
     pointer('pointerdown', 0);
-    pointer('pointermove', 60);
-    pointer('pointercancel', 60);
+    pointer('pointermove', 600);
+    pointer('pointercancel', 600);
     expect(place()).not.toBe(before);
   });
 

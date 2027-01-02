@@ -7,112 +7,43 @@ import type {
   TaskExpansionResult,
 } from './contracts';
 
-/** Keep a Markdown segment once without treating whitespace as a meaningful difference. */
-function appendMissing(description: string, segment: string | null | undefined): string {
-  const normalized = segment?.trim();
-  if (!normalized || description.includes(normalized)) return description;
-  return description.trim() ? `${description.trim()}\n\n${normalized}` : normalized;
+interface DependencyValidationContext {
+  readonly taskId: string;
+  readonly description: string | null;
+  readonly known: ReadonlySet<string>;
+  readonly titles: ReadonlyMap<string, string>;
 }
 
-/** Parse one absolute web URL to the canonical form the resource store exposes. */
-function canonicalWebUrl(value: string): string | null {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Read absolute web URLs from already-authored text so preserving it never destroys a source. */
-function urlsInDescription(value: string | null | undefined): Set<string> {
-  const urls = new Set<string>();
-  for (const match of value?.matchAll(/https?:\/\/[^\s)<>{}\]]+/g) ?? []) {
-    const url = canonicalWebUrl(match[0]);
-    if (url) urls.add(url);
-  }
-  return urls;
-}
-
-/** Preserve only resolved task-resource URLs, never a provider-supplied source. */
-function safeResourceUrls(
+/**
+ * Apply task-expansion safety rules at the model boundary.
+ *
+ * @param input - The authored task, explicit selections, and available context.
+ * @param candidate - The untrusted expansion proposal produced by the model.
+ * @returns The constrained expansion with unsupported URLs, subtasks, and edges removed.
+ */
+export function constrainTaskExpansion(
   input: TaskExpansionInput,
-  urls: readonly string[] | undefined,
-): string[] {
-  const allowed = new Set<string>([
-    ...urlsInDescription(input.description),
-    ...(input.resources ?? []).flatMap((resource) => {
-      const url = resource.url === null ? null : canonicalWebUrl(resource.url);
-      return url ? [url] : [];
-    }),
-  ]);
-  const seen = new Set<string>();
-  for (const url of urls ?? []) {
-    const canonical = canonicalWebUrl(url);
-    if (canonical && allowed.has(canonical)) seen.add(canonical);
-  }
-  return [...seen];
-}
+  candidate: TaskExpansionCandidate,
+): TaskExpansionResult {
+  const allowedUrls = allowedResourceUrls(input);
+  const resourceUrls = safeResourceUrls(allowedUrls, candidate.resourceUrls);
+  let description = removeUnresolvedUrls(candidate.description.trim(), allowedUrls);
+  description = appendMissing(description, input.description?.trim());
+  description = appendMissing(description, input.templateDescription?.trim());
+  description = addResourceUrls(description, resourceUrls);
 
-/** Remove new provider URLs before they can enter a description or become a task resource. */
-function removeUnresolvedUrls(description: string, input: TaskExpansionInput): string {
-  const allowed = new Set<string>([
-    ...urlsInDescription(input.description),
-    ...(input.resources ?? []).flatMap((resource) => {
-      const url = resource.url === null ? null : canonicalWebUrl(resource.url);
-      return url ? [url] : [];
-    }),
-  ]);
-  return description.replace(/https?:\/\/[^\s)<>{}\]]+/g, (raw) => {
-    const url = canonicalWebUrl(raw);
-    return url && allowed.has(url) ? raw : '';
-  });
-}
-
-/** Add a resource link to Markdown only when the candidate did not already place it there. */
-function addResourceUrls(description: string, urls: readonly string[]): string {
-  return urls.reduce(
-    (current, url) =>
-      current.includes(url) ? current : appendMissing(current, `[Resource](${url})`),
-    description,
+  const known = new Set(input.availableTasks.map((task) => task.id));
+  const relatedTaskIds = [...new Set(candidate.relatedTaskIds ?? [])].filter(
+    (taskId) => taskId !== input.taskId && known.has(taskId),
   );
-}
 
-/** Omit inferences for values a person already chose. */
-function missingOnly(
-  input: TaskExpansionInput,
-  patch: ExpansionPropertyPatch | undefined,
-): ExpansionPropertyPatch {
-  const defaults = input.templateDefaults;
   return {
-    ...(input.explicit.priority === undefined
-      ? { priority: patch?.priority ?? defaults?.priority }
-      : {}),
-    ...(input.explicit.assigneeId === undefined || input.explicit.assigneeId === null
-      ? { assigneeId: patch?.assigneeId }
-      : {}),
-    ...(input.explicit.projectId === undefined || input.explicit.projectId === null
-      ? { projectId: patch?.projectId }
-      : {}),
-    ...(input.explicit.dueDate === undefined || input.explicit.dueDate === null
-      ? { dueDate: patch?.dueDate }
-      : {}),
-    ...(input.explicit.startDate === undefined || input.explicit.startDate === null
-      ? { startDate: patch?.startDate }
-      : {}),
-    ...(input.explicit.estimateMinutes === undefined || input.explicit.estimateMinutes === null
-      ? { estimateMinutes: patch?.estimateMinutes }
-      : {}),
-    ...(input.explicit.labelIds === undefined
-      ? {
-          labelIds:
-            defaults?.labelIds === undefined
-              ? patch?.labelIds === undefined
-                ? undefined
-                : [...patch.labelIds]
-              : [...defaults.labelIds],
-        }
-      : {}),
+    description,
+    patch: missingOnly(input, candidate.patch),
+    subtasks: validSubtasks(input, candidate.subtasks),
+    dependencies: validDependencies(input, candidate.dependencies),
+    relatedTaskIds,
+    resourceUrls,
   };
 }
 
@@ -133,7 +64,103 @@ const NON_MEANINGFUL_TITLE_WORDS = new Set([
   'with',
 ]);
 
-/** Normalize authored wording before comparing evidence with a proposed outcome. */
+function appendMissing(description: string, segment: string | null | undefined): string {
+  const normalized = segment?.trim();
+  if (!normalized || description.includes(normalized)) return description;
+  return description.trim() ? `${description.trim()}\n\n${normalized}` : normalized;
+}
+
+function canonicalWebUrl(value: string): string | null {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function urlsInDescription(value: string | null | undefined): Set<string> {
+  const urls = new Set<string>();
+  for (const match of value?.matchAll(/https?:\/\/[^\s)<>{}\]]+/g) ?? []) {
+    const url = canonicalWebUrl(match[0]);
+    if (url) urls.add(url);
+  }
+  return urls;
+}
+
+function allowedResourceUrls(input: TaskExpansionInput): Set<string> {
+  const allowed = urlsInDescription(input.description);
+  for (const resource of input.resources ?? []) {
+    const url = resource.url === null ? null : canonicalWebUrl(resource.url);
+    if (url) allowed.add(url);
+  }
+  return allowed;
+}
+
+function safeResourceUrls(
+  allowed: ReadonlySet<string>,
+  urls: readonly string[] | undefined,
+): string[] {
+  const seen = new Set<string>();
+  for (const url of urls ?? []) {
+    const canonical = canonicalWebUrl(url);
+    if (canonical && allowed.has(canonical)) seen.add(canonical);
+  }
+  return [...seen];
+}
+
+function removeUnresolvedUrls(description: string, allowed: ReadonlySet<string>): string {
+  return description.replace(/https?:\/\/[^\s)<>{}\]]+/g, (raw) => {
+    const url = canonicalWebUrl(raw);
+    return url && allowed.has(url) ? raw : '';
+  });
+}
+
+function addResourceUrls(description: string, urls: readonly string[]): string {
+  return urls.reduce(
+    (current, url) =>
+      current.includes(url) ? current : appendMissing(current, `[Resource](${url})`),
+    description,
+  );
+}
+
+function isUnset(value: unknown): boolean {
+  return value === undefined || value === null;
+}
+
+function resolveLabelIds(
+  input: TaskExpansionInput,
+  patch: ExpansionPropertyPatch | undefined,
+): string[] | undefined {
+  const labelIds = input.templateDefaults?.labelIds ?? patch?.labelIds;
+  return labelIds === undefined ? undefined : [...labelIds];
+}
+
+function optionalField<K extends keyof ExpansionPropertyPatch>(
+  key: K,
+  explicitValue: unknown,
+  value: ExpansionPropertyPatch[K],
+): Partial<ExpansionPropertyPatch> {
+  return isUnset(explicitValue) ? { [key]: value } : {};
+}
+
+/** Omit inferences for values a person already chose. */
+function missingOnly(
+  input: TaskExpansionInput,
+  patch: ExpansionPropertyPatch | undefined,
+): ExpansionPropertyPatch {
+  const { explicit, templateDefaults: defaults } = input;
+  return {
+    ...(explicit.priority === undefined ? { priority: patch?.priority ?? defaults?.priority } : {}),
+    ...optionalField('assigneeId', explicit.assigneeId, patch?.assigneeId),
+    ...optionalField('projectId', explicit.projectId, patch?.projectId),
+    ...optionalField('dueDate', explicit.dueDate, patch?.dueDate),
+    ...optionalField('startDate', explicit.startDate, patch?.startDate),
+    ...optionalField('estimateMinutes', explicit.estimateMinutes, patch?.estimateMinutes),
+    ...(explicit.labelIds === undefined ? { labelIds: resolveLabelIds(input, patch) } : {}),
+  };
+}
+
 function meaningfulWords(value: string): string[] {
   return (
     value
@@ -143,24 +170,19 @@ function meaningfulWords(value: string): string[] {
   );
 }
 
-/** Match a quote against the precise text the person saved, rather than model-supplied Markdown. */
+/** Match a quote against the exact text the person saved rather than model-supplied Markdown. */
 function authoredExcerpt(description: string | null, evidence: unknown): string | null {
   if (typeof evidence !== 'string') return null;
   const excerpt = evidence.trim();
   return excerpt && description?.includes(excerpt) ? excerpt : null;
 }
 
-/** A generated outcome must be recognizably named in its own authored quote. */
 function evidenceNamesOutcome(evidence: string, title: string): boolean {
   const evidenceWords = new Set(meaningfulWords(evidence));
-  const namesOutcome = (value: string): boolean => {
-    const words = meaningfulWords(value);
-    return words.length > 0 && words.every((word) => evidenceWords.has(word));
-  };
-  return namesOutcome(title);
+  const words = meaningfulWords(title);
+  return words.length > 0 && words.every((word) => evidenceWords.has(word));
 }
 
-/** Keep only concise, non-empty children that the original description itself supports. */
 function validSubtasks(
   input: TaskExpansionInput,
   subtasks: readonly ExpansionSubtask[] | undefined,
@@ -178,7 +200,6 @@ function validSubtasks(
   return valid;
 }
 
-/** Find the only name evidence may use for a dependency endpoint. */
 function taskTitleById(input: TaskExpansionInput): Map<string, string> {
   return new Map<string, string>([
     [input.taskId, input.title],
@@ -186,7 +207,6 @@ function taskTitleById(input: TaskExpansionInput): Map<string, string> {
   ]);
 }
 
-/** Dependency evidence must state a real wait or block rather than a loose association. */
 function evidenceStatesBlocking(evidence: string): boolean {
   return (
     /\b(?:block(?:ed|ing|s)?|wait(?:ing|s)?|depend(?:s|ed|ency|ent)?|until)\b/i.test(evidence) ||
@@ -194,7 +214,6 @@ function evidenceStatesBlocking(evidence: string): boolean {
   );
 }
 
-/** Dependency evidence names both endpoint tasks using their supplied titles. */
 function evidenceNamesDependencyEndpoints(
   evidence: string,
   blockingTitle: string | undefined,
@@ -207,63 +226,41 @@ function evidenceNamesDependencyEndpoints(
   );
 }
 
-/** Keep only directed edges that use task ids the route supplied as context. */
+function isValidDependency(
+  dependency: ExpansionDependency,
+  evidence: string | null,
+  context: DependencyValidationContext,
+): evidence is string {
+  const { blockingTaskId, blockedTaskId } = dependency;
+  if (blockingTaskId === blockedTaskId) return false;
+  if (!context.known.has(blockingTaskId) || !context.known.has(blockedTaskId)) return false;
+  if (blockingTaskId !== context.taskId && blockedTaskId !== context.taskId) return false;
+  if (!evidence || !evidenceStatesBlocking(evidence)) return false;
+  return evidenceNamesDependencyEndpoints(
+    evidence,
+    context.titles.get(blockingTaskId),
+    context.titles.get(blockedTaskId),
+  );
+}
+
 function validDependencies(
   input: TaskExpansionInput,
   dependencies: readonly ExpansionDependency[] | undefined,
 ): ExpansionDependency[] {
-  const known = new Set([input.taskId, ...input.availableTasks.map((task) => task.id)]);
-  const titles = taskTitleById(input);
+  const context: DependencyValidationContext = {
+    taskId: input.taskId,
+    description: input.description,
+    known: new Set([input.taskId, ...input.availableTasks.map((task) => task.id)]),
+    titles: taskTitleById(input),
+  };
   const seen = new Set<string>();
   const valid: ExpansionDependency[] = [];
   for (const dependency of dependencies ?? []) {
     const key = `${dependency.blockingTaskId}:${dependency.blockedTaskId}`;
-    const evidence = authoredExcerpt(input.description, dependency.evidence);
-    if (
-      dependency.blockingTaskId === dependency.blockedTaskId ||
-      !known.has(dependency.blockingTaskId) ||
-      !known.has(dependency.blockedTaskId) ||
-      (dependency.blockingTaskId !== input.taskId && dependency.blockedTaskId !== input.taskId) ||
-      !evidence ||
-      !evidenceStatesBlocking(evidence) ||
-      !evidenceNamesDependencyEndpoints(
-        evidence,
-        titles.get(dependency.blockingTaskId),
-        titles.get(dependency.blockedTaskId),
-      ) ||
-      seen.has(key)
-    )
-      continue;
+    const evidence = authoredExcerpt(context.description, dependency.evidence);
+    if (seen.has(key) || !isValidDependency(dependency, evidence, context)) continue;
     seen.add(key);
     valid.push({ ...dependency, evidence });
   }
   return valid;
-}
-
-/** Apply the task-expansion safety rules at the model boundary. */
-export function constrainTaskExpansion(
-  input: TaskExpansionInput,
-  candidate: TaskExpansionCandidate,
-): TaskExpansionResult {
-  const resourceUrls = safeResourceUrls(input, candidate.resourceUrls);
-  const authoredDescription = input.description?.trim();
-  const templateDescription = input.templateDescription?.trim();
-  let description = removeUnresolvedUrls(candidate.description.trim(), input);
-  description = appendMissing(description, authoredDescription);
-  description = appendMissing(description, templateDescription);
-  description = addResourceUrls(description, resourceUrls);
-
-  const known = new Set(input.availableTasks.map((task) => task.id));
-  const relatedTaskIds = [...new Set(candidate.relatedTaskIds ?? [])].filter(
-    (taskId) => taskId !== input.taskId && known.has(taskId),
-  );
-
-  return {
-    description,
-    patch: missingOnly(input, candidate.patch),
-    subtasks: validSubtasks(input, candidate.subtasks),
-    dependencies: validDependencies(input, candidate.dependencies),
-    relatedTaskIds,
-    resourceUrls,
-  };
 }

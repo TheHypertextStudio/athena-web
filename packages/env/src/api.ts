@@ -212,6 +212,143 @@ function assertAsyncRunnerConfig(e: typeof env): void {
   }
 }
 
+function hasConfiguredDocketProPrice(e: typeof env): boolean {
+  const candidates = [
+    e.STRIPE_PRICE_DOCKET_PRO,
+    e.DOCKET_PRICE_LOOKUP_DOCKET_PRO,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- required one-release compatibility read
+    e.STRIPE_PRICE_TEAM,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- required one-release compatibility read
+    e.DOCKET_PRICE_LOOKUP_TEAM,
+  ];
+  return candidates.some(Boolean);
+}
+
+function assertStripeKeyModes(e: typeof env, secretKey: string, publishableKey: string): void {
+  const secretMode = /^(?:sk|rk)_(live|test)_/u.exec(secretKey)?.[1];
+  const publishableMode = /^pk_(live|test)_/u.exec(publishableKey)?.[1];
+  if (e.APP_MODE === 'production' && (secretMode !== 'live' || publishableMode !== 'live')) {
+    failCrossField('production billing requires live-mode Stripe keys.');
+  }
+  if (e.APP_MODE !== 'production' && (secretMode !== 'test' || publishableMode !== 'test')) {
+    failCrossField('non-production billing requires test-mode Stripe keys.');
+  }
+}
+
+function assertActiveBillingConfig(e: typeof env, billingRolloutSetting: string): void {
+  const secretKey =
+    e.STRIPE_SECRET_KEY ?? failCrossField(`${billingRolloutSetting} requires STRIPE_SECRET_KEY.`);
+  if (!e.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID) {
+    failCrossField(`${billingRolloutSetting} requires STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID.`);
+  }
+  const publishableKey =
+    e.STRIPE_PUBLISHABLE_KEY ??
+    failCrossField(`${billingRolloutSetting} requires STRIPE_PUBLISHABLE_KEY.`);
+  if (!e.STRIPE_WEBHOOK_SECRET) {
+    failCrossField(`${billingRolloutSetting} requires STRIPE_WEBHOOK_SECRET.`);
+  }
+  if (e.APP_MODE === 'production' && !e.STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT) {
+    failCrossField(
+      `${billingRolloutSetting} requires STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT.`,
+    );
+  }
+  if (!hasConfiguredDocketProPrice(e)) {
+    failCrossField(
+      `${billingRolloutSetting} requires STRIPE_PRICE_DOCKET_PRO or DOCKET_PRICE_LOOKUP_DOCKET_PRO.`,
+    );
+  }
+  assertStripeKeyModes(e, secretKey, publishableKey);
+  if (e.BILLING_RECONCILIATION_MODE !== 'active') {
+    failCrossField(`${billingRolloutSetting} requires BILLING_RECONCILIATION_MODE=active.`);
+  }
+}
+
+function assertReconciliationOnlyBillingConfig(e: typeof env): void {
+  if (!e.STRIPE_SECRET_KEY) {
+    failCrossField(
+      `BILLING_RECONCILIATION_MODE=${e.BILLING_RECONCILIATION_MODE} requires STRIPE_SECRET_KEY.`,
+    );
+  }
+  if (!e.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID) {
+    failCrossField(
+      `BILLING_RECONCILIATION_MODE=${e.BILLING_RECONCILIATION_MODE} requires STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID.`,
+    );
+  }
+}
+
+function assertBillingConfig(e: typeof env): void {
+  const billingCanaryEnabled =
+    e.BILLING_CANARY_EMAILS?.split(',').some((email) => email.trim().length > 0) ?? false;
+  if (e.BILLING_ENABLED || billingCanaryEnabled) {
+    const rolloutSetting = e.BILLING_ENABLED ? 'BILLING_ENABLED=true' : 'BILLING_CANARY_EMAILS';
+    assertActiveBillingConfig(e, rolloutSetting);
+    return;
+  }
+  if (e.BILLING_RECONCILIATION_MODE !== 'off') {
+    assertReconciliationOnlyBillingConfig(e);
+  }
+}
+
+function assertOAuthProxyConfig(e: typeof env): void {
+  // oAuthProxy needs BOTH the shared secret and the production URL to route preview OAuth through
+  // prod; half-configured would silently disable the proxy or fail the OAuth flow at runtime.
+  if (Boolean(e.OAUTH_PROXY_SECRET) !== Boolean(e.OAUTH_PROXY_PRODUCTION_URL)) {
+    failCrossField('OAUTH_PROXY_SECRET and OAUTH_PROXY_PRODUCTION_URL must be set together.');
+  }
+}
+
+function assertLinearAgentConfig(e: typeof env): void {
+  if (
+    e.LINEAR_AGENT_ENABLED &&
+    (!e.LINEAR_AGENT_CLIENT_ID || !e.LINEAR_AGENT_CLIENT_SECRET || !e.LINEAR_AGENT_WEBHOOK_SECRET)
+  ) {
+    failCrossField(
+      'LINEAR_AGENT_ENABLED=true requires LINEAR_AGENT_CLIENT_ID, LINEAR_AGENT_CLIENT_SECRET, and LINEAR_AGENT_WEBHOOK_SECRET.',
+    );
+  }
+}
+
+function assertProductionLinearConfig(e: typeof env): void {
+  const linearNames = [
+    'LINEAR_CLIENT_ID',
+    'LINEAR_CLIENT_SECRET',
+    'LINEAR_WEBHOOK_SECRET',
+  ] as const;
+  if (!linearNames.some((name) => Boolean(e[name]))) return;
+  for (const name of linearNames) {
+    const value = e[name];
+    if (typeof value !== 'string' || !isRealValue(value)) {
+      failCrossField(`${name} is required for the production Linear integration.`);
+    }
+  }
+}
+
+function assertProductionPublishingHosts(e: typeof env): void {
+  // Both roles are documented as "derived when unset" (docs/engineering/domain-cutover.md's
+  // host-contract table), but no such derivation exists in code — an unset value means Publishing
+  // has no destination to route a workspace's default address or a verified custom domain to.
+  // Refusing to boot turns that silent gap into a deploy failure instead.
+  for (const name of ['PUBLIC_BRIEF_HOST', 'CUSTOM_DOMAIN_CNAME_TARGET'] as const) {
+    const value = e[name];
+    if (typeof value !== 'string' || !isRealValue(value)) {
+      failCrossField(`${name} is required for the production Publishing feature.`);
+    }
+  }
+}
+
+function assertProductionConfig(e: typeof env): void {
+  if (e.APP_MODE !== 'production') return;
+  // A domain cutover moves several variables, and refusing placeholder or empty values turns a
+  // half-applied deploy into a boot failure instead of silently leaving a host unconfigured.
+  for (const [name, value] of Object.entries(e)) {
+    if (typeof value === 'string' && !isRealValue(value)) {
+      failCrossField(`${name} must not contain an empty or placeholder value.`);
+    }
+  }
+  assertProductionLinearConfig(e);
+  assertProductionPublishingHosts(e);
+}
+
 /**
  * Cross-field invariants that a per-var schema cannot express. Runs at module load
  * so a misconfigured contract fails fast, the same as a missing required var.
@@ -219,120 +356,12 @@ function assertAsyncRunnerConfig(e: typeof env): void {
  * @throws {Error} when a paired/conditional var group is half-configured.
  */
 function assertCrossFieldRules(e: typeof env): void {
-  const fail = failCrossField;
   assertProviderConfig(e);
-  const billingCanaryEnabled =
-    e.BILLING_CANARY_EMAILS?.split(',').some((email) => email.trim().length > 0) ?? false;
-  const billingCustomerOperationsEnabled = e.BILLING_ENABLED || billingCanaryEnabled;
-  const billingRolloutSetting = e.BILLING_ENABLED
-    ? 'BILLING_ENABLED=true'
-    : 'BILLING_CANARY_EMAILS';
-
-  if (billingCustomerOperationsEnabled) {
-    const secretKey =
-      e.STRIPE_SECRET_KEY ?? fail(`${billingRolloutSetting} requires STRIPE_SECRET_KEY.`);
-    if (!e.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID) {
-      fail(`${billingRolloutSetting} requires STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID.`);
-    }
-    const publishableKey =
-      e.STRIPE_PUBLISHABLE_KEY ?? fail(`${billingRolloutSetting} requires STRIPE_PUBLISHABLE_KEY.`);
-    if (!e.STRIPE_WEBHOOK_SECRET) {
-      fail(`${billingRolloutSetting} requires STRIPE_WEBHOOK_SECRET.`);
-    }
-    if (e.APP_MODE === 'production' && !e.STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT) {
-      fail(`${billingRolloutSetting} requires STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT.`);
-    }
-    if (
-      !e.STRIPE_PRICE_DOCKET_PRO &&
-      !e.DOCKET_PRICE_LOOKUP_DOCKET_PRO &&
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- required one-release compatibility read
-      !e.STRIPE_PRICE_TEAM &&
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- required one-release compatibility read
-      !e.DOCKET_PRICE_LOOKUP_TEAM
-    ) {
-      fail(
-        `${billingRolloutSetting} requires STRIPE_PRICE_DOCKET_PRO or DOCKET_PRICE_LOOKUP_DOCKET_PRO.`,
-      );
-    }
-    const secretMode = /^(?:sk|rk)_(live|test)_/u.exec(secretKey)?.[1];
-    const publishableMode = /^pk_(live|test)_/u.exec(publishableKey)?.[1];
-    if (e.APP_MODE === 'production' && (secretMode !== 'live' || publishableMode !== 'live')) {
-      fail('production billing requires live-mode Stripe keys.');
-    }
-    if (e.APP_MODE !== 'production' && (secretMode !== 'test' || publishableMode !== 'test')) {
-      fail('non-production billing requires test-mode Stripe keys.');
-    }
-    if (e.BILLING_RECONCILIATION_MODE !== 'active') {
-      fail(`${billingRolloutSetting} requires BILLING_RECONCILIATION_MODE=active.`);
-    }
-  } else if (e.BILLING_RECONCILIATION_MODE !== 'off') {
-    if (!e.STRIPE_SECRET_KEY) {
-      fail(
-        `BILLING_RECONCILIATION_MODE=${e.BILLING_RECONCILIATION_MODE} requires STRIPE_SECRET_KEY.`,
-      );
-    }
-    if (!e.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID) {
-      fail(
-        `BILLING_RECONCILIATION_MODE=${e.BILLING_RECONCILIATION_MODE} requires STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID.`,
-      );
-    }
-  }
-
-  // oAuthProxy needs BOTH the shared secret and the production URL to route preview OAuth through
-  // prod; half-configured would silently disable the proxy or fail the OAuth flow at runtime.
-  if (Boolean(e.OAUTH_PROXY_SECRET) !== Boolean(e.OAUTH_PROXY_PRODUCTION_URL)) {
-    fail('OAUTH_PROXY_SECRET and OAUTH_PROXY_PRODUCTION_URL must be set together.');
-  }
-
-  if (
-    e.LINEAR_AGENT_ENABLED &&
-    (!e.LINEAR_AGENT_CLIENT_ID || !e.LINEAR_AGENT_CLIENT_SECRET || !e.LINEAR_AGENT_WEBHOOK_SECRET)
-  ) {
-    fail(
-      'LINEAR_AGENT_ENABLED=true requires LINEAR_AGENT_CLIENT_ID, LINEAR_AGENT_CLIENT_SECRET, and LINEAR_AGENT_WEBHOOK_SECRET.',
-    );
-  }
-
+  assertBillingConfig(e);
+  assertOAuthProxyConfig(e);
+  assertLinearAgentConfig(e);
   assertAsyncRunnerConfig(e);
-
-  if (e.APP_MODE === 'production') {
-    // A domain cutover moves several variables, and the dangerous state is the half-applied one:
-    // `WEB_URL` on the new apex while `ADMIN_URL` or `API_URL` still answer on the old. That
-    // deploy looks healthy and quietly keeps a user-facing host on the legacy apex production is
-    // required to leave entirely (see packages/env/tests/hosts/legacy-host-policy.test.ts).
-    // Refusing to boot turns it into a deploy failure instead.
-
-    for (const [name, value] of Object.entries(e)) {
-      if (typeof value === 'string' && !isRealValue(value)) {
-        fail(`${name} must not contain an empty or placeholder value.`);
-      }
-    }
-    const linearNames = [
-      'LINEAR_CLIENT_ID',
-      'LINEAR_CLIENT_SECRET',
-      'LINEAR_WEBHOOK_SECRET',
-    ] as const;
-    const anyLinearConfigured = linearNames.some((name) => Boolean(e[name]));
-    if (anyLinearConfigured) {
-      for (const name of linearNames) {
-        const value = e[name];
-        if (typeof value !== 'string' || !isRealValue(value)) {
-          fail(`${name} is required for the production Linear integration.`);
-        }
-      }
-    }
-
-    // Both roles are documented as "derived when unset" (docs/engineering/domain-cutover.md's
-    // host-contract table), but no such derivation exists in code — an unset value means Publishing
-    // has no destination to route a workspace's default address or a verified custom domain to.
-    // Refusing to boot turns that silent gap into a deploy failure instead.
-    for (const name of ['PUBLIC_BRIEF_HOST', 'CUSTOM_DOMAIN_CNAME_TARGET']) {
-      const value = e[name as keyof typeof e];
-      if (typeof value !== 'string' || !isRealValue(value)) {
-        fail(`${name} is required for the production Publishing feature.`);
-      }
-    }
-  }
+  assertProductionConfig(e);
 }
 
 if (!process.env['SKIP_ENV_VALIDATION']) {

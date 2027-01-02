@@ -76,6 +76,9 @@ import {
 } from './services/work-location/place-geocoder';
 import { configureDayBoundaryPort } from './container-day-boundary';
 
+export { toAppRuntimeEnv } from './container-runtime-env';
+export type { AppRuntimeEnv } from './container-runtime-env';
+
 /** Service dependencies shared by API route handlers and background execution paths. */
 export interface AppContainer {
   readonly billing: BillingGateway;
@@ -101,15 +104,6 @@ export interface AppContainer {
   readonly unfurler: Unfurler;
   /** Address-search provider for user-owned saved places. */
   readonly placeGeocoder: PlaceGeocoder;
-}
-
-function localMode(runtimeEnv: AppRuntimeEnv): boolean {
-  return runtimeEnv.APP_MODE === 'local' || runtimeEnv.APP_MODE === 'test';
-}
-
-function required(name: string, value: string | undefined): string {
-  if (!isRealValue(value)) throw new Error(`Missing required production config: ${name}`);
-  return value;
 }
 
 /**
@@ -147,9 +141,6 @@ export function anthropicConfigFromEnv(runtimeEnv: AppRuntimeEnv): AnthropicClie
   return baseURL && gatewayToken ? { apiKey, baseURL, gatewayToken } : { apiKey };
 }
 
-export { toAppRuntimeEnv } from './container-runtime-env';
-export type { AppRuntimeEnv } from './container-runtime-env';
-
 /** Build the real Stripe boundary without consulting the public Checkout feature flag. */
 export function buildStripeBillingGateway(runtimeEnv: AppRuntimeEnv): BillingGateway {
   const priceKey =
@@ -173,33 +164,6 @@ export function buildStripeBillingGateway(runtimeEnv: AppRuntimeEnv): BillingGat
       ? { portalConfigId: runtimeEnv.STRIPE_BILLING_PORTAL_CONFIG_ID }
       : {}),
   });
-}
-
-function connectorApiBase(
-  provider: ConnectorProvider,
-  runtimeEnv: AppRuntimeEnv,
-): string | undefined {
-  switch (provider) {
-    case 'github':
-      return runtimeEnv.GITHUB_API_BASE;
-    case 'linear':
-      return runtimeEnv.LINEAR_API_BASE;
-    case 'gmail':
-      return runtimeEnv.GOOGLE_GMAIL_API_BASE;
-    case 'calendar':
-      return runtimeEnv.GOOGLE_CALENDAR_API_BASE;
-    case 'gtasks':
-      return runtimeEnv.GOOGLE_TASKS_API_BASE;
-    default:
-      return undefined;
-  }
-}
-
-const localNotionMirrors = new Map<string, MockNotionMirror>();
-
-interface NotionMirrorBuildOptions {
-  readonly runtimeEnv?: AppRuntimeEnv;
-  readonly integrationId?: string;
 }
 
 /**
@@ -315,6 +279,128 @@ export function buildLinearAgentClient(
   );
 }
 
+/**
+ * Construct the API dependency container for the current runtime mode.
+ *
+ * @param runtimeEnv - Optional runtime configuration override for tests.
+ */
+export function buildAppContainer(runtimeEnv: AppRuntimeEnv = toAppRuntimeEnv()): AppContainer {
+  const mock = localMode(runtimeEnv);
+  // Athena's turns go through the model-backend seam rather than being constructed here, so
+  // "which model, reached how, paid for by whom" is one decision with one implementation:
+  // Cloudflare's model router on Docket's keys by default, an operator's own Lovelace Lattice
+  // instance when they configure one, and the deterministic script locally.
+  const modelBackend = lazyValue(() => resolveModelBackend(toModelBackendEnv(runtimeEnv)));
+  const resolvers: ContainerResolvers = {
+    billing: lazyValue(() =>
+      usesRealBilling(runtimeEnv)
+        ? buildStripeBillingGateway(runtimeEnv)
+        : new InMemoryBillingGateway(),
+    ),
+    agentRuntime: lazyValue(() =>
+      mock ? new MockAgentRuntime() : new RealProviderRuntime(anthropicConfigFromEnv(runtimeEnv)),
+    ),
+    agentTurn: lazyValue(() => modelBackend().turnRuntime()),
+    summarizer: lazyValue(() =>
+      mock ? new MockSummarizer() : meteredSummarizer(anthropicConfigFromEnv(runtimeEnv)),
+    ),
+    taskSynthesizer: lazyValue(() =>
+      mock ? new MockTaskSynthesizer() : meteredTaskSynthesizer(anthropicConfigFromEnv(runtimeEnv)),
+    ),
+    taskExpander: lazyValue(() =>
+      mock ? new MockTaskSynthesizer() : meteredTaskSynthesizer(anthropicConfigFromEnv(runtimeEnv)),
+    ),
+    mailer: lazyValue(() => buildMailer(runtimeEnv)),
+    // The receiving edge is lazy for the same reason the sending one is: production refuses to
+    // build it without a signing secret, and a deploy that never receives mail should not be
+    // blocked at boot by a credential it does not use.
+    inboundMail: lazyValue(() => buildInboundReceiver(runtimeEnv)),
+    mcpConnector: lazyValue(() => (mock ? new MockMcpConnector() : new RealMcpConnector())),
+    sms: lazyValue(() => buildSmsSender(runtimeEnv)),
+    phoneVerification: lazyValue(() => buildPhoneVerificationProvider(runtimeEnv)),
+    telephony: lazyValue(() => buildTelephonyProvider(runtimeEnv)),
+    // Voice resolves through the same real/mock seam every other boundary uses, and is lazy for
+    // the same reason the mailer is: a deploy that never opens a voice session must not be blocked
+    // at boot by a credential it does not use.
+    voice: lazyValue(() => resolveVoiceProvider(runtimeEnv)),
+    push: lazyValue(() => buildPushSender(runtimeEnv)),
+    unfurler: lazyValue(() => (mock ? new MockUnfurler() : new RealUnfurler())),
+    blob: lazyValue(() => buildBlobStore(runtimeEnv)),
+    placeGeocoder: lazyValue(() => buildPlaceGeocoder(runtimeEnv)),
+  };
+
+  // `@docket/notifications/dispatch`'s adapters have no DI container of their own — register this
+  // container's own lazy mailer/sms/push accessors once so a dispatch from ANY caller in this
+  // process (this app's routes, or `@docket/auth`'s recovery hooks) resolves the same transports
+  // this container itself would, without forcing early construction of ones nothing uses yet.
+  configureNotificationTransports({
+    mailer: resolvers.mailer,
+    sms: resolvers.sms,
+    push: resolvers.push,
+  });
+  configureDayBoundaryPort(runtimeEnv.DAY_BOUNDARY_MCP_URL);
+
+  return createLazyContainer(resolvers);
+}
+
+/** Return the memoized process-wide API dependency container. */
+export function getContainer(): AppContainer {
+  return (cached ??= buildAppContainer());
+}
+
+interface NotionMirrorBuildOptions {
+  readonly runtimeEnv?: AppRuntimeEnv;
+  readonly integrationId?: string;
+}
+
+interface TwilioVoiceConfig {
+  readonly accountSid: string;
+  readonly authToken: string;
+  readonly phoneNumber: string;
+}
+
+interface TwilioVerifyConfig {
+  readonly apiKeySid: string;
+  readonly apiKeySecret: string;
+  readonly serviceSid: string;
+}
+
+type ContainerResolvers = {
+  readonly [K in keyof AppContainer]: () => AppContainer[K];
+};
+
+const localNotionMirrors = new Map<string, MockNotionMirror>();
+let cached: AppContainer | undefined;
+
+function localMode(runtimeEnv: AppRuntimeEnv): boolean {
+  return runtimeEnv.APP_MODE === 'local' || runtimeEnv.APP_MODE === 'test';
+}
+
+function required(name: string, value: string | undefined): string {
+  if (!isRealValue(value)) throw new Error(`Missing required production config: ${name}`);
+  return value;
+}
+
+function connectorApiBase(
+  provider: ConnectorProvider,
+  runtimeEnv: AppRuntimeEnv,
+): string | undefined {
+  switch (provider) {
+    case 'github':
+      return runtimeEnv.GITHUB_API_BASE;
+    case 'linear':
+      return runtimeEnv.LINEAR_API_BASE;
+    case 'gmail':
+      return runtimeEnv.GOOGLE_GMAIL_API_BASE;
+    case 'calendar':
+      return runtimeEnv.GOOGLE_CALENDAR_API_BASE;
+    case 'gtasks':
+      return runtimeEnv.GOOGLE_TASKS_API_BASE;
+    default:
+      return undefined;
+  }
+}
+
 function buildMailer(runtimeEnv: AppRuntimeEnv): Mailer {
   return buildMailerFromEnv({
     APP_MODE: runtimeEnv.APP_MODE ?? 'production',
@@ -385,11 +471,7 @@ function buildTelephonyProvider(runtimeEnv: AppRuntimeEnv): TelephonyProvider {
 }
 
 /** Validate the production voice configuration independently from Verify. */
-function twilioVoiceConfig(runtimeEnv: AppRuntimeEnv): {
-  readonly accountSid: string;
-  readonly authToken: string;
-  readonly phoneNumber: string;
-} {
+function twilioVoiceConfig(runtimeEnv: AppRuntimeEnv): TwilioVoiceConfig {
   return {
     accountSid: required('TWILIO_ACCOUNT_SID', runtimeEnv.TWILIO_ACCOUNT_SID),
     authToken: required('TWILIO_AUTH_TOKEN', runtimeEnv.TWILIO_AUTH_TOKEN),
@@ -398,11 +480,7 @@ function twilioVoiceConfig(runtimeEnv: AppRuntimeEnv): {
 }
 
 /** Validate the production Verify credentials without requiring a voice number. */
-function twilioVerifyConfig(runtimeEnv: AppRuntimeEnv): {
-  readonly apiKeySid: string;
-  readonly apiKeySecret: string;
-  readonly serviceSid: string;
-} {
+function twilioVerifyConfig(runtimeEnv: AppRuntimeEnv): TwilioVerifyConfig {
   return {
     apiKeySid: required('TWILIO_VERIFY_API_KEY_SID', runtimeEnv.TWILIO_VERIFY_API_KEY_SID),
     apiKeySecret: required('TWILIO_VERIFY_API_KEY_SECRET', runtimeEnv.TWILIO_VERIFY_API_KEY_SECRET),
@@ -436,126 +514,63 @@ function buildPlaceGeocoder(runtimeEnv: AppRuntimeEnv): PlaceGeocoder {
   });
 }
 
-/**
- * Construct the API dependency container for the current runtime mode.
- *
- * @param runtimeEnv - Optional runtime configuration override for tests.
- */
-export function buildAppContainer(runtimeEnv: AppRuntimeEnv = toAppRuntimeEnv()): AppContainer {
-  const mock = localMode(runtimeEnv);
-  const billing = lazyValue(() =>
-    usesRealBilling(runtimeEnv)
-      ? buildStripeBillingGateway(runtimeEnv)
-      : new InMemoryBillingGateway(),
-  );
-  const agentRuntime = lazyValue(() =>
-    mock ? new MockAgentRuntime() : new RealProviderRuntime(anthropicConfigFromEnv(runtimeEnv)),
-  );
-  // Athena's turns go through the model-backend seam rather than being constructed here, so
-  // "which model, reached how, paid for by whom" is one decision with one implementation:
-  // Cloudflare's model router on Docket's keys by default, an operator's own Lovelace Lattice
-  // instance when they configure one, and the deterministic script locally.
-  const modelBackend = lazyValue(() => resolveModelBackend(toModelBackendEnv(runtimeEnv)));
-  const agentTurn = lazyValue(() => modelBackend().turnRuntime());
-  const summarizer = lazyValue(() =>
-    mock ? new MockSummarizer() : meteredSummarizer(anthropicConfigFromEnv(runtimeEnv)),
-  );
-  const taskSynthesizer = lazyValue(() =>
-    mock ? new MockTaskSynthesizer() : meteredTaskSynthesizer(anthropicConfigFromEnv(runtimeEnv)),
-  );
-  const taskExpander = lazyValue(() =>
-    mock ? new MockTaskSynthesizer() : meteredTaskSynthesizer(anthropicConfigFromEnv(runtimeEnv)),
-  );
-  const mailer = lazyValue(() => buildMailer(runtimeEnv));
-  // The receiving edge is lazy for the same reason the sending one is: production refuses to
-  // build it without a signing secret, and a deploy that never receives mail should not be
-  // blocked at boot by a credential it does not use.
-  const inboundMail = lazyValue(() => buildInboundReceiver(runtimeEnv));
-  const mcpConnector = lazyValue(() => (mock ? new MockMcpConnector() : new RealMcpConnector()));
-  const sms = lazyValue(() => buildSmsSender(runtimeEnv));
-  const phoneVerification = lazyValue(() => buildPhoneVerificationProvider(runtimeEnv));
-  const telephony = lazyValue(() => buildTelephonyProvider(runtimeEnv));
-  // Voice resolves through the same real/mock seam every other boundary uses, and is lazy for
-  // the same reason the mailer is: a deploy that never opens a voice session must not be blocked
-  // at boot by a credential it does not use.
-  const voice = lazyValue(() => resolveVoiceProvider(runtimeEnv));
-  const push = lazyValue(() => buildPushSender(runtimeEnv));
-  const unfurler = lazyValue(() => (mock ? new MockUnfurler() : new RealUnfurler()));
-  const blob = lazyValue(() => buildBlobStore(runtimeEnv));
-  const placeGeocoder = lazyValue(() => buildPlaceGeocoder(runtimeEnv));
-
-  const built: AppContainer = {
+function createLazyContainer(resolvers: ContainerResolvers): AppContainer {
+  return {
     get billing() {
-      return billing();
+      return resolvers.billing();
     },
     get agentRuntime() {
-      return agentRuntime();
+      return resolvers.agentRuntime();
     },
     get agentTurn() {
-      return agentTurn();
+      return resolvers.agentTurn();
     },
     get summarizer() {
-      return summarizer();
+      return resolvers.summarizer();
     },
     get taskSynthesizer() {
-      return taskSynthesizer();
+      return resolvers.taskSynthesizer();
     },
     get taskExpander() {
-      return taskExpander();
+      return resolvers.taskExpander();
     },
     get mailer() {
-      return mailer();
+      return resolvers.mailer();
     },
     get inboundMail() {
-      return inboundMail();
+      return resolvers.inboundMail();
     },
     get mcpConnector() {
-      return mcpConnector();
+      return resolvers.mcpConnector();
     },
     get sms() {
-      return sms();
+      return resolvers.sms();
     },
     get phoneVerification() {
-      return phoneVerification();
+      return resolvers.phoneVerification();
     },
     get telephony() {
-      return telephony();
+      return resolvers.telephony();
     },
     get voice() {
-      return voice();
+      return resolvers.voice();
     },
     get push() {
-      return push();
+      return resolvers.push();
     },
     get blob() {
-      return blob();
+      return resolvers.blob();
     },
     get unfurler() {
-      return unfurler();
+      return resolvers.unfurler();
     },
     get placeGeocoder() {
-      return placeGeocoder();
+      return resolvers.placeGeocoder();
     },
   };
-
-  // `@docket/notifications/dispatch`'s adapters have no DI container of their own — register this
-  // container's own lazy mailer/sms/push accessors once so a dispatch from ANY caller in this
-  // process (this app's routes, or `@docket/auth`'s recovery hooks) resolves the same transports
-  // this container itself would, without forcing early construction of ones nothing uses yet.
-  configureNotificationTransports({ mailer, sms, push });
-  configureDayBoundaryPort(runtimeEnv.DAY_BOUNDARY_MCP_URL);
-
-  return built;
 }
 
 function lazyValue<T>(create: () => T): () => T {
   let value: T | undefined;
   return () => (value ??= create());
-}
-
-let cached: AppContainer | undefined;
-
-/** Return the memoized process-wide API dependency container. */
-export function getContainer(): AppContainer {
-  return (cached ??= buildAppContainer());
 }

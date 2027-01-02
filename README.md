@@ -3,8 +3,8 @@
 Plan projects and your day in one workspace.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/docket-site/public/assets/product/today-wide-dark-7596df49.webp">
-  <img alt="A day in Docket, with tasks beside a calendar" src="apps/docket-site/public/assets/product/today-wide-light-2c0fbb5a.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="apps/docket-site/public/assets/product/today-wide-dark-f8a7f9ad.webp">
+  <img alt="A day in Docket, with tasks beside a calendar" src="apps/docket-site/public/assets/product/today-wide-light-6b76a6c2.webp">
 </picture>
 
 Docket keeps a team's projects and each person's daily schedule together. You break a project into tasks, then put those tasks on your calendar.

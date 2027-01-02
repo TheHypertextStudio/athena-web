@@ -48,29 +48,23 @@ export type LoadExplicitAuthorizationFactsResult =
   | { readonly kind: 'ready'; readonly facts: ExplicitAuthorizationFacts }
   | { readonly kind: ExplicitAuthorizationFactsDenial };
 
-function explicitGrantFromRow(row: typeof grant.$inferSelect): ExplicitGrant {
-  const {
-    organizationId,
-    subjectKind,
-    subjectId,
-    resourceKind,
-    resourceId,
-    capabilities,
-    effect,
-    cascades,
-    expiresAt,
-  } = row;
-  return {
-    organizationId,
-    subjectKind,
-    subjectId,
-    resourceKind,
-    resourceId,
-    capabilities,
-    effect,
-    cascades,
-    expiresAt,
-  };
+interface TaskAuthRow {
+  readonly id: string;
+  readonly teamId: string;
+  readonly projectId: string | null;
+  readonly programId: string | null;
+  readonly projectProgramId: string | null;
+}
+
+interface ProjectAuthRow {
+  readonly id: string;
+  readonly teamId: string | null;
+  readonly programId: string | null;
+}
+
+interface ActorWithRoleRow {
+  readonly actor: typeof actor.$inferSelect;
+  readonly role: typeof role.$inferSelect | null;
 }
 
 /**
@@ -82,56 +76,13 @@ function explicitGrantFromRow(row: typeof grant.$inferSelect): ExplicitGrant {
  * @returns the chain from most-specific to the organization root.
  */
 export async function ancestorChain(target: ResourceRef, db: Database): Promise<ResourceRef[]> {
-  const organizationRoot: ResourceRef = {
-    kind: 'organization',
-    id: target.orgId,
-    orgId: target.orgId,
-  };
-  if (target.kind === 'organization') return [organizationRoot];
-
-  const chain: ResourceRef[] = [target];
-
-  if (target.kind === 'task') {
-    const rows = await db
-      .select({
-        teamId: task.teamId,
-        projectId: task.projectId,
-        programId: task.programId,
-        projectProgramId: project.programId,
-      })
-      .from(task)
-      .leftJoin(
-        project,
-        and(eq(project.id, task.projectId), eq(project.organizationId, task.organizationId)),
-      )
-      .where(eq(task.id, target.id))
-      .limit(1);
-    const taskRow = rows[0];
-    if (taskRow) {
-      chain.push({ kind: 'team', id: taskRow.teamId, orgId: target.orgId });
-      if (taskRow.projectId) {
-        chain.push({ kind: 'project', id: taskRow.projectId, orgId: target.orgId });
-      }
-      const effectiveProgramId = taskRow.programId ?? taskRow.projectProgramId;
-      if (effectiveProgramId) {
-        chain.push({ kind: 'program', id: effectiveProgramId, orgId: target.orgId });
-      }
-    }
-  } else if (target.kind === 'project') {
-    const rows = await db.select().from(project).where(eq(project.id, target.id)).limit(1);
-    const projectRow = rows[0];
-    if (projectRow) {
-      if (projectRow.teamId) {
-        chain.push({ kind: 'team', id: projectRow.teamId, orgId: target.orgId });
-      }
-      if (projectRow.programId) {
-        chain.push({ kind: 'program', id: projectRow.programId, orgId: target.orgId });
-      }
-    }
+  if (target.kind === 'organization') {
+    return [{ kind: 'organization', id: target.orgId, orgId: target.orgId }];
   }
-
-  chain.push(organizationRoot);
-  return chain;
+  const taskRow = target.kind === 'task' ? (await loadTaskAuthRows(db, [target.id]))[0] : undefined;
+  const projectRow =
+    target.kind === 'project' ? (await loadProjectAuthRows(db, [target.id]))[0] : undefined;
+  return buildResourceChain(target, taskRow, projectRow);
 }
 
 /**
@@ -153,51 +104,164 @@ export async function loadExplicitAuthorizationFacts(
   target: ResourceRef,
   db: Database,
 ): Promise<LoadExplicitAuthorizationFactsResult> {
-  const actorRows = await db
+  const actorRow = await loadActorWithRole(db, actorId);
+  const denial = actorDenial(actorRow);
+  if (denial) return { kind: denial };
+  if (actorRow?.actor.organizationId !== target.orgId) return { kind: 'cross_org' };
+
+  const chain = await ancestorChain(target, db);
+  const roleId = actorRow.role?.id ?? null;
+  const grantRows = await loadGrantsForResources(
+    db,
+    target.orgId,
+    subjectIdsFor(actorId, roleId),
+    chain.map((resource) => resource.id),
+  );
+  return { kind: 'ready', facts: buildFacts(actorId, roleId, target.orgId, chain, grantRows) };
+}
+
+/**
+ * Load explicit authorization facts for many targets with one principal and grant hydration.
+ *
+ * @param actorId - The acting Actor id shared by every decision.
+ * @param targets - Resources to resolve in result order.
+ * @param db - The database client.
+ * @returns one denial or normalized fact set for each target.
+ */
+export async function loadExplicitAuthorizationFactsBatch(
+  actorId: string,
+  targets: readonly ResourceRef[],
+  db: Database,
+): Promise<LoadExplicitAuthorizationFactsResult[]> {
+  if (targets.length === 0) return [];
+  const actorRow = await loadActorWithRole(db, actorId);
+  const denial = actorDenial(actorRow);
+  if (denial || !actorRow) {
+    const kind = denial ?? 'actor_not_found';
+    return targets.map(() => ({ kind }));
+  }
+
+  const orgId = actorRow.actor.organizationId;
+  const chains = await loadBatchResourceChains(db, targets, orgId);
+  const roleId = actorRow.role?.id ?? null;
+  const resourceIds = [
+    ...new Set(
+      chains
+        .filter((_, index) => targets[index]?.orgId === orgId)
+        .flatMap((chain) => chain.map((resource) => resource.id)),
+    ),
+  ];
+  const grantRows = await loadGrantsForResources(
+    db,
+    orgId,
+    subjectIdsFor(actorId, roleId),
+    resourceIds,
+  );
+
+  return targets.map((target, index) => {
+    if (target.orgId !== orgId) return { kind: 'cross_org' as const };
+    const chain = chains[index] ?? [];
+    const chainIds = new Set(chain.map((resource) => resource.id));
+    const matchingGrants = grantRows.filter((row) => chainIds.has(row.resourceId));
+    return {
+      kind: 'ready' as const,
+      facts: buildFacts(actorId, roleId, orgId, chain, matchingGrants),
+    };
+  });
+}
+
+function explicitGrantFromRow(row: typeof grant.$inferSelect): ExplicitGrant {
+  return {
+    organizationId: row.organizationId,
+    subjectKind: row.subjectKind,
+    subjectId: row.subjectId,
+    resourceKind: row.resourceKind,
+    resourceId: row.resourceId,
+    capabilities: row.capabilities,
+    effect: row.effect,
+    cascades: row.cascades,
+    expiresAt: row.expiresAt,
+  };
+}
+
+function actorDenial(
+  actorRow: ActorWithRoleRow | undefined,
+): ExplicitAuthorizationFactsDenial | null {
+  if (!actorRow) return 'actor_not_found';
+  if (actorRow.actor.status !== 'active') return 'actor_suspended';
+  if (actorRow.actor.archivedAt !== null) return 'actor_archived';
+  return null;
+}
+
+function subjectIdsFor(actorId: string, roleId: string | null): string[] {
+  return roleId === null ? [actorId] : [actorId, roleId];
+}
+
+function buildResourceChain(
+  target: ResourceRef,
+  taskRow: TaskAuthRow | undefined,
+  projectRow: ProjectAuthRow | undefined,
+): ResourceRef[] {
+  const organizationRoot: ResourceRef = {
+    kind: 'organization',
+    id: target.orgId,
+    orgId: target.orgId,
+  };
+  if (target.kind === 'organization') return [organizationRoot];
+
+  const chain: ResourceRef[] = [target];
+  if (target.kind === 'task' && taskRow) {
+    chain.push({ kind: 'team', id: taskRow.teamId, orgId: target.orgId });
+    if (taskRow.projectId) {
+      chain.push({ kind: 'project', id: taskRow.projectId, orgId: target.orgId });
+    }
+    const effectiveProgramId = taskRow.programId ?? taskRow.projectProgramId;
+    if (effectiveProgramId) {
+      chain.push({ kind: 'program', id: effectiveProgramId, orgId: target.orgId });
+    }
+  } else if (target.kind === 'project' && projectRow) {
+    if (projectRow.teamId) {
+      chain.push({ kind: 'team', id: projectRow.teamId, orgId: target.orgId });
+    }
+    if (projectRow.programId) {
+      chain.push({ kind: 'program', id: projectRow.programId, orgId: target.orgId });
+    }
+  }
+  chain.push(organizationRoot);
+  return chain;
+}
+
+function buildFacts(
+  actorId: string,
+  roleId: string | null,
+  organizationId: string,
+  chain: readonly ResourceRef[],
+  grantRows: readonly (typeof grant.$inferSelect)[],
+): ExplicitAuthorizationFacts {
+  return {
+    principal: { organizationId, actorId, roleId },
+    resourceChain: {
+      organizationId,
+      resources: chain.map(({ kind, id }) => ({ kind, id })),
+    },
+    grants: grantRows.map(explicitGrantFromRow),
+  };
+}
+
+async function loadActorWithRole(
+  db: Database,
+  actorId: string,
+): Promise<ActorWithRoleRow | undefined> {
+  const rows = await db
     .select({ actor, role })
     .from(actor)
     .leftJoin(role, and(eq(actor.roleId, role.id), eq(actor.organizationId, role.organizationId)))
     .where(eq(actor.id, actorId))
     .limit(1);
-
-  const actorRow = actorRows[0];
-  if (!actorRow) return { kind: 'actor_not_found' };
-  if (actorRow.actor.organizationId !== target.orgId) return { kind: 'cross_org' };
-  if (actorRow.actor.status !== 'active') return { kind: 'actor_suspended' };
-  if (actorRow.actor.archivedAt !== null) return { kind: 'actor_archived' };
-
-  const chain = await ancestorChain(target, db);
-  const roleId = actorRow.role?.id ?? null;
-  const subjectIds = [actorId, roleId].filter((id): id is string => id !== null);
-  const resourceIds = chain.map((resource) => resource.id);
-  const grantRows = await db
-    .select()
-    .from(grant)
-    .where(
-      and(
-        eq(grant.organizationId, target.orgId),
-        inArray(grant.subjectId, subjectIds),
-        inArray(grant.resourceId, resourceIds),
-      ),
-    );
-
-  const facts: ExplicitAuthorizationFacts = {
-    principal: {
-      organizationId: actorRow.actor.organizationId,
-      actorId,
-      roleId,
-    },
-    resourceChain: {
-      organizationId: target.orgId,
-      resources: chain.map(({ kind, id }) => ({ kind, id })),
-    },
-    grants: grantRows.map(explicitGrantFromRow),
-  };
-
-  return { kind: 'ready', facts };
+  return rows[0];
 }
 
-function loadTaskAuthRows(db: Database, taskIds: readonly string[]) {
+function loadTaskAuthRows(db: Database, taskIds: readonly string[]): Promise<TaskAuthRow[]> {
   if (taskIds.length === 0) return Promise.resolve([]);
   return db
     .select({
@@ -215,111 +279,55 @@ function loadTaskAuthRows(db: Database, taskIds: readonly string[]) {
     .where(inArray(task.id, [...taskIds]));
 }
 
-/**
- * Load explicit authorization facts for many targets with one principal and grant hydration.
- *
- * @param actorId - The acting Actor id shared by every decision.
- * @param targets - Resources to resolve in result order.
- * @param db - The database client.
- * @returns one denial or normalized fact set for each target.
- */
-export async function loadExplicitAuthorizationFactsBatch(
-  actorId: string,
-  targets: readonly ResourceRef[],
+function loadProjectAuthRows(
   db: Database,
-): Promise<LoadExplicitAuthorizationFactsResult[]> {
-  if (targets.length === 0) return [];
-  const actorRows = await db
-    .select({ actor, role })
-    .from(actor)
-    .leftJoin(role, and(eq(actor.roleId, role.id), eq(actor.organizationId, role.organizationId)))
-    .where(eq(actor.id, actorId))
-    .limit(1);
-  const actorRow = actorRows[0];
-  if (!actorRow) return targets.map(() => ({ kind: 'actor_not_found' as const }));
-  if (actorRow.actor.status !== 'active') {
-    return targets.map(() => ({ kind: 'actor_suspended' as const }));
-  }
-  if (actorRow.actor.archivedAt !== null) {
-    return targets.map(() => ({ kind: 'actor_archived' as const }));
-  }
+  projectIds: readonly string[],
+): Promise<ProjectAuthRow[]> {
+  if (projectIds.length === 0) return Promise.resolve([]);
+  return db
+    .select({ id: project.id, teamId: project.teamId, programId: project.programId })
+    .from(project)
+    .where(inArray(project.id, [...projectIds]));
+}
 
-  const localTargets = targets.filter((target) => target.orgId === actorRow.actor.organizationId);
+async function loadBatchResourceChains(
+  db: Database,
+  targets: readonly ResourceRef[],
+  orgId: string,
+): Promise<ResourceRef[][]> {
+  const localTargets = targets.filter((target) => target.orgId === orgId);
   const taskIds = localTargets
     .filter((target) => target.kind === 'task')
     .map((target) => target.id);
   const projectIds = localTargets
     .filter((target) => target.kind === 'project')
     .map((target) => target.id);
-  const taskRows = await loadTaskAuthRows(db, taskIds);
-  const projectRows =
-    projectIds.length === 0
-      ? []
-      : await db
-          .select({ id: project.id, teamId: project.teamId, programId: project.programId })
-          .from(project)
-          .where(inArray(project.id, projectIds));
+  const [taskRows, projectRows] = await Promise.all([
+    loadTaskAuthRows(db, taskIds),
+    loadProjectAuthRows(db, projectIds),
+  ]);
   const tasksById = new Map(taskRows.map((row) => [row.id, row]));
   const projectsById = new Map(projectRows.map((row) => [row.id, row]));
-  const chains = targets.map((target): ResourceRef[] => {
-    const root: ResourceRef = { kind: 'organization', id: target.orgId, orgId: target.orgId };
-    if (target.kind === 'organization') return [root];
-    const chain: ResourceRef[] = [target];
-    if (target.kind === 'task') {
-      const row = tasksById.get(target.id);
-      if (row) {
-        chain.push({ kind: 'team', id: row.teamId, orgId: target.orgId });
-        if (row.projectId) chain.push({ kind: 'project', id: row.projectId, orgId: target.orgId });
-        const effectiveProgramId = row.programId ?? row.projectProgramId;
-        if (effectiveProgramId) {
-          chain.push({ kind: 'program', id: effectiveProgramId, orgId: target.orgId });
-        }
-      }
-    } else if (target.kind === 'project') {
-      const row = projectsById.get(target.id);
-      if (row?.teamId) chain.push({ kind: 'team', id: row.teamId, orgId: target.orgId });
-      if (row?.programId) chain.push({ kind: 'program', id: row.programId, orgId: target.orgId });
-    }
-    chain.push(root);
-    return chain;
-  });
-  const roleId = actorRow.role?.id ?? null;
-  const subjectIds = [actorId, roleId].filter((id): id is string => id !== null);
-  const resourceIds = [
-    ...new Set(
-      chains
-        .filter((_, index) => targets[index]?.orgId === actorRow.actor.organizationId)
-        .flatMap((chain) => chain.map((resource) => resource.id)),
-    ),
-  ];
-  const grantRows =
-    resourceIds.length === 0
-      ? []
-      : await db
-          .select()
-          .from(grant)
-          .where(
-            and(
-              eq(grant.organizationId, actorRow.actor.organizationId),
-              inArray(grant.subjectId, subjectIds),
-              inArray(grant.resourceId, resourceIds),
-            ),
-          );
+  return targets.map((target) =>
+    buildResourceChain(target, tasksById.get(target.id), projectsById.get(target.id)),
+  );
+}
 
-  return targets.map((target, index) => {
-    if (target.orgId !== actorRow.actor.organizationId) return { kind: 'cross_org' as const };
-    const chain = chains[index] ?? [];
-    const chainIds = new Set(chain.map((resource) => resource.id));
-    return {
-      kind: 'ready' as const,
-      facts: {
-        principal: { organizationId: target.orgId, actorId, roleId },
-        resourceChain: {
-          organizationId: target.orgId,
-          resources: chain.map(({ kind, id }) => ({ kind, id })),
-        },
-        grants: grantRows.filter((row) => chainIds.has(row.resourceId)).map(explicitGrantFromRow),
-      },
-    };
-  });
+function loadGrantsForResources(
+  db: Database,
+  organizationId: string,
+  subjectIds: readonly string[],
+  resourceIds: readonly string[],
+): Promise<(typeof grant.$inferSelect)[]> {
+  if (resourceIds.length === 0) return Promise.resolve([]);
+  return db
+    .select()
+    .from(grant)
+    .where(
+      and(
+        eq(grant.organizationId, organizationId),
+        inArray(grant.subjectId, [...subjectIds]),
+        inArray(grant.resourceId, [...resourceIds]),
+      ),
+    );
 }

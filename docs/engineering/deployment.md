@@ -511,15 +511,16 @@ inbox rows, preferences, contact points, and inbound-event rows. External delive
 up only when their provider env is real-shaped; blank, `mock`, `placeholder`, or `changeme` values
 select capture adapters.
 
-| Channel | Env vars                                                                                                                    | Runtime behavior                                                                                          |
-| ------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Email   | Production: `MAIL_FROM`, optional `MAIL_SUPPORT_FROM`, `MAIL_SECURITY_FROM`, `RESEND_API_KEY`; local: `SMTP_*`, `MAIL_FROM` | Production uses Resend when `RESEND_API_KEY` is set, otherwise Cloudflare; local uses Mailpit or capture. |
-| SMS     | `SMS_ENDPOINT`, `SMS_API_KEY`, `SMS_FROM`                                                                                   | All three select the HTTP SMS adapter; otherwise `CaptureSmsSender` is used.                              |
-| Push    | `PUSH_ENDPOINT`, `PUSH_API_KEY`, `PUSH_APP_ID`                                                                              | All three select the HTTP push adapter; otherwise `CapturePushSender` is used.                            |
+| Channel | Env vars                                                                                                                                                                | Runtime behavior                                                                                                                                                                                                                      |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email   | Production: `MAIL_FROM`, optional `MAIL_SUPPORT_FROM`, `MAIL_SECURITY_FROM`, `ATHENA_MAIL_SEND_API_KEY`, `RESEND_API_KEY` (override only); local: `SMTP_*`, `MAIL_FROM` | Production uses Cloudflare Email Service for transactional mail by default (do not set `RESEND_API_KEY` with `@clearthedocket.com`) and Resend via `ATHENA_MAIL_SEND_API_KEY` for Athena two-way mail; local uses Mailpit or capture. |
+| SMS     | `SMS_ENDPOINT`, `SMS_API_KEY`, `SMS_FROM`                                                                                                                               | All three select the HTTP SMS adapter; otherwise `CaptureSmsSender` is used.                                                                                                                                                          |
+| Push    | `PUSH_ENDPOINT`, `PUSH_API_KEY`, `PUSH_APP_ID`                                                                                                                          | All three select the HTTP push adapter; otherwise `CapturePushSender` is used.                                                                                                                                                        |
 
-The generated `API_SECRET_BINDINGS` manifest injects email values collected by the integration
-wizard into Cloud Run. SMS and push are not wizard providers yet; configure their complete variable
-sets separately before enabling those adapters.
+On Workers (`docket-api-production`), bind mail secrets directly with `cf workers secrets update`. On
+legacy Cloud Run deployments, the generated `API_SECRET_BINDINGS` manifest injects email values
+collected by the integration wizard. SMS and push are not wizard providers yet; configure their
+complete variable sets separately before enabling those adapters.
 
 Provider callbacks land under `/internal/notifications/*`:
 

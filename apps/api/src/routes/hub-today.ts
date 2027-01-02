@@ -69,6 +69,208 @@ export async function buildHubTodayPayload(
   const hubId = hubRows[0]?.id;
   if (orgIds.length === 0 || !hubId) return emptyToday(date);
 
+  const loaded = await loadHubTodayInputs({ userId, date, orgIds, hubId, actorIds });
+  const { accepted, scopedPlanRows, plannedRows } = loaded.planned;
+  const candidateTasks = uniqueTasks([
+    ...plannedRows,
+    ...loaded.dueRows,
+    ...loaded.approvalRows,
+    ...loaded.blockedRows,
+    ...loaded.momentumRows,
+  ]);
+  const [dependencyFacts, statusWork] = await Promise.all([
+    loadDependencyFacts(orgIds, candidateTasks),
+    loadStatusWork(orgIds, candidateTasks, loaded.dayStart),
+  ]);
+  const access = await resolveResourceAccess(userId, [
+    ...candidateTasks.map((row) => resourceRef(row, 'task')),
+    ...statusWork.projectRows.map((row) => resourceRef(row, 'project')),
+    ...statusWork.initiativeRows.map((row) => resourceRef(row, 'initiative')),
+  ]);
+  const canView = (ref: ResourceAccessRef): boolean =>
+    access.get(resourceAccessKey(ref))?.canView === true;
+  const visibleTask = (row: TaskRow): boolean => canView(resourceRef(row, 'task'));
+
+  const now = new Date();
+  // One read covers the plan, the suggestions, and everything that needs attention.
+  const categories = await taskCategoriesFor(candidateTasks.filter(visibleTask));
+  const categoryOf = (row: TaskRow): WorkStatusCategory => categories.get(row.id) ?? 'backlog';
+
+  const planCandidates = acceptedTodayCandidates({
+    rows: scopedPlanRows,
+    visibleTasks: plannedRows.filter(visibleTask),
+    categoryOf,
+    accepted,
+    activeTaskId: loaded.activeTaskId,
+    now,
+    ...dependencyFacts,
+  });
+  const planState = acceptedTodayState(accepted, loaded.context.readiness, planCandidates);
+  const focus = acceptedTodayFocus(accepted, {
+    items: planCandidates,
+    now,
+    activeTaskId: loaded.activeTaskId,
+  });
+  const statusCards = buildStatusCards({
+    projects: statusWork.projectRows.filter((row) => canView(resourceRef(row, 'project'))),
+    initiatives: statusWork.initiativeRows.filter((row) => canView(resourceRef(row, 'initiative'))),
+    links: statusWork.initiativeLinks,
+    projectProgress: statusWork.projectProgress,
+    initiativeProgress: statusWork.initiativeProgress,
+    updates: latestUpdates(statusWork.updates),
+    milestones: statusWork.milestones,
+    focus,
+    plan: planCandidates,
+    date: loaded.dayStart,
+  });
+  const suggestions = buildMomentumSuggestions({
+    momentumRows: loaded.momentumRows.filter(visibleTask),
+    planCandidates,
+    dependencyFacts,
+    categoryOf,
+    context: loaded.context,
+    windows: loaded.windows,
+    date,
+    now,
+  });
+
+  const dueToday = loaded.dueRows
+    .filter(visibleTask)
+    .map((row) => toTaskItem(row, categoryOf(row)));
+  const approvals = loaded.approvalRows
+    .filter(visibleTask)
+    .map((row) => toTaskItem(row, categoryOf(row)));
+  const blocked = loaded.blockedRows
+    .filter(visibleTask)
+    .map((row) => toTaskItem(row, categoryOf(row)));
+  const attentionCount = approvals.length + blocked.length + dueToday.length + loaded.inbox;
+  const firstAttention = approvals[0] ?? blocked[0] ?? dueToday[0];
+
+  return {
+    date,
+    planState,
+    brief: {
+      text: briefText(planState, attentionCount, focus.now !== null),
+      href: firstAttention
+        ? `/orgs/${firstAttention.organizationId}/tasks/${firstAttention.id}`
+        : null,
+      attentionCount,
+    },
+    plan: planCandidates,
+    focus,
+    statusCards,
+    suggestions,
+    calendar: acceptedTodayCalendar(accepted, planCandidates),
+    needsAttention: { approvals, blocked, dueToday, inbox: loaded.inbox },
+  };
+}
+
+interface HubTodayScope {
+  readonly userId: string;
+  readonly date: string;
+  readonly orgIds: readonly string[];
+  readonly hubId: string;
+  readonly actorIds: readonly string[];
+}
+
+interface HubTodayLoadedInputs {
+  readonly dayStart: Date;
+  readonly windows: readonly AvailabilityWindow[];
+  readonly context: DayContext;
+  readonly planned: Awaited<ReturnType<typeof loadPlannedWork>>;
+  readonly dueRows: readonly TaskRow[];
+  readonly approvalRows: readonly TaskRow[];
+  readonly blockedRows: readonly TaskRow[];
+  readonly momentumRows: readonly TaskRow[];
+  readonly activeTaskId: string | null;
+  readonly inbox: number;
+}
+
+interface DependencyFacts {
+  readonly blockedTaskIds: ReadonlySet<string>;
+  readonly impactByTaskId: ReadonlyMap<string, number>;
+}
+
+interface MomentumSuggestionInput {
+  readonly momentumRows: readonly TaskRow[];
+  readonly planCandidates: readonly TodayPlanCandidate[];
+  readonly dependencyFacts: DependencyFacts;
+  readonly categoryOf: (row: TaskRow) => WorkStatusCategory;
+  readonly context: DayContext;
+  readonly windows: readonly AvailabilityWindow[];
+  readonly date: string;
+  readonly now: Date;
+}
+
+interface ResourceRefRow {
+  readonly id: string;
+  readonly organizationId: string;
+}
+
+interface AvailableCapacity {
+  readonly totalMinutes: number;
+  readonly largestSpanMinutes: number;
+}
+
+interface ProjectProgressSummary {
+  readonly completed: number;
+  readonly total: number;
+}
+
+interface InitiativeProgressSummary {
+  readonly onTrack: number;
+  readonly atRisk: number;
+  readonly offTrack: number;
+  readonly total: number;
+}
+
+interface TodayFocus {
+  readonly now: TodayPlanCandidate | null;
+  readonly after: TodayPlanCandidate | null;
+}
+
+interface BuildStatusCardsInput {
+  readonly projects: readonly (typeof project.$inferSelect)[];
+  readonly initiatives: readonly (typeof initiative.$inferSelect)[];
+  readonly links: readonly (typeof initiativeProject.$inferSelect)[];
+  readonly projectProgress: ReadonlyMap<string, ProjectProgressSummary>;
+  readonly initiativeProgress: ReadonlyMap<string, InitiativeProgressSummary>;
+  readonly updates: ReadonlyMap<string, typeof statusUpdate.$inferSelect>;
+  readonly milestones: readonly (typeof milestone.$inferSelect)[];
+  readonly focus: TodayFocus;
+  readonly plan: readonly TodayPlanCandidate[];
+  readonly date: Date;
+}
+
+interface RepeatedStories {
+  readonly byProject: ReadonlyMap<string, string>;
+  readonly byInitiative: ReadonlyMap<string, string>;
+}
+
+interface StatusCandidateRow {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly health: 'on_track' | 'at_risk' | 'off_track' | null;
+  readonly targetDate: Date | null;
+}
+
+interface StatusCandidateInput {
+  readonly row: StatusCandidateRow;
+  readonly kind: 'project' | 'initiative';
+  readonly focusIds: ReadonlySet<string>;
+  readonly todayIds: ReadonlySet<string>;
+  readonly updates: ReadonlyMap<string, typeof statusUpdate.$inferSelect>;
+  readonly date: Date;
+  readonly storyKey: string;
+}
+
+interface SerializedUpdate {
+  readonly excerpt: string;
+  readonly createdAt: string;
+}
+
+async function loadHubTodayInputs(scope: HubTodayScope): Promise<HubTodayLoadedInputs> {
+  const { userId, date, orgIds, hubId, actorIds } = scope;
   const [preferences, planRows, activeIntervals] = await Promise.all([
     loadSchedulingPreferences(db, hubId),
     db
@@ -90,176 +292,112 @@ export async function buildHubTodayPayload(
   ]);
   const dayStart = instantAt(date, 0, preferences.timezone);
   const dayEnd = instantAt(addDays(date, 1), 0, preferences.timezone);
-  const duePredicate = and(
-    inArray(task.organizationId, orgIds),
-    isNull(task.archivedAt),
-    isNull(task.completedAt),
-    isNull(task.canceledAt),
-    gte(task.dueDate, dayStart),
-    lt(task.dueDate, dayEnd),
-  );
   const [context, planned, dueRows, approvalRows, blockedRows, momentumRows, inboxRows] =
     await Promise.all([
       loadDayContext(db, { hubId, userId, date, preferences }),
       loadPlannedWork(orgIds, planRows, { hubId, userId, date, dayStart, dayEnd }),
-      db.select().from(task).where(duePredicate).limit(60),
+      db
+        .select()
+        .from(task)
+        .where(
+          and(
+            inArray(task.organizationId, orgIds),
+            isNull(task.archivedAt),
+            isNull(task.completedAt),
+            isNull(task.canceledAt),
+            gte(task.dueDate, dayStart),
+            lt(task.dueDate, dayEnd),
+          ),
+        )
+        .limit(60),
       needsYouTaskIds(userId).then((ids) => selectTasks(orgIds, ids)),
       actorIds.length > 0 ? selectBlockedTasks(orgIds, actorIds) : Promise.resolve([]),
-      actorIds.length > 0
-        ? db
-            .select()
-            .from(task)
-            .where(
-              and(
-                inArray(task.organizationId, orgIds),
-                inArray(task.assigneeId, actorIds),
-                isNull(task.archivedAt),
-                isNull(task.completedAt),
-                isNull(task.canceledAt),
-                gt(task.estimateMinutes, 0),
-              ),
-            )
-            // Rank urgency and deadlines before recency so stale work stays eligible.
-            .orderBy(
-              sql`case ${task.priority} when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 when 'low' then 3 else 4 end`,
-              sql`${task.dueDate} asc nulls last`,
-              desc(task.updatedAt),
-            )
-            .limit(60)
-        : Promise.resolve([]),
+      loadMomentumTasks(orgIds, actorIds),
       db
         .select({ n: count() })
         .from(notification)
         .where(and(eq(notification.userId, userId), isNull(notification.readAt))),
     ]);
+  return {
+    dayStart,
+    windows: preferences.windows,
+    context,
+    planned,
+    dueRows,
+    approvalRows,
+    blockedRows,
+    momentumRows,
+    activeTaskId: activeIntervals[0]?.taskId ?? null,
+    inbox: inboxRows[0]?.n ?? 0,
+  };
+}
 
-  const { accepted, scopedPlanRows, plannedRows } = planned;
-  const candidateTasks = uniqueTasks([
-    ...plannedRows,
-    ...dueRows,
-    ...approvalRows,
-    ...blockedRows,
-    ...momentumRows,
-  ]);
-  const [dependencyFacts, statusWork] = await Promise.all([
-    loadDependencyFacts(orgIds, candidateTasks),
-    loadStatusWork(orgIds, candidateTasks, dayStart),
-  ]);
-  const { projectRows, initiativeRows, initiativeLinks, milestones } = statusWork;
-  const refs: ResourceAccessRef[] = [
-    ...candidateTasks.map((row) => resourceRef(row, 'task')),
-    ...projectRows.map((row) => resourceRef(row, 'project')),
-    ...initiativeRows.map((row) => resourceRef(row, 'initiative')),
-  ];
-  const access = await resolveResourceAccess(userId, refs);
-  const canView = (ref: ResourceAccessRef): boolean =>
-    access.get(resourceAccessKey(ref))?.canView === true;
-  const visibleTask = (row: TaskRow): boolean => canView(resourceRef(row, 'task'));
-  const visiblePlanned = plannedRows.filter(visibleTask);
-  const activeTaskId = activeIntervals[0]?.taskId ?? null;
-  const now = new Date();
-  // One read covers the plan, the suggestions and everything that needs attention.
-  const categories = await taskCategoriesFor(candidateTasks.filter(visibleTask));
-  const categoryOf = (row: TaskRow): WorkStatusCategory => categories.get(row.id) ?? 'backlog';
-  const planCandidates = acceptedTodayCandidates({
-    rows: scopedPlanRows,
-    visibleTasks: visiblePlanned,
-    categoryOf,
-    accepted,
-    activeTaskId,
-    now,
-    ...dependencyFacts,
-  });
-  const planState = acceptedTodayState(accepted, context.readiness, planCandidates);
-  const focus = acceptedTodayFocus(accepted, {
-    items: planCandidates,
-    now,
-    activeTaskId,
-  });
-
-  const visibleProjects = projectRows.filter((row) => canView(resourceRef(row, 'project')));
-  const visibleInitiatives = initiativeRows.filter((row) =>
-    canView(resourceRef(row, 'initiative')),
+async function loadMomentumTasks(
+  orgIds: readonly string[],
+  actorIds: readonly string[],
+): Promise<TaskRow[]> {
+  if (actorIds.length === 0) return [];
+  return (
+    db
+      .select()
+      .from(task)
+      .where(
+        and(
+          inArray(task.organizationId, orgIds),
+          inArray(task.assigneeId, actorIds),
+          isNull(task.archivedAt),
+          isNull(task.completedAt),
+          isNull(task.canceledAt),
+          gt(task.estimateMinutes, 0),
+        ),
+      )
+      // Rank urgency and deadlines before recency so stale work stays eligible.
+      .orderBy(
+        sql`case ${task.priority} when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 when 'low' then 3 else 4 end`,
+        sql`${task.dueDate} asc nulls last`,
+        desc(task.updatedAt),
+      )
+      .limit(60)
   );
-  const latestUpdate = latestUpdates(statusWork.updates);
-  const statusCards = buildStatusCards({
-    projects: visibleProjects,
-    initiatives: visibleInitiatives,
-    links: initiativeLinks,
-    projectProgress: statusWork.projectProgress,
-    initiativeProgress: statusWork.initiativeProgress,
-    updates: latestUpdate,
-    milestones,
-    focus,
-    plan: planCandidates,
-    date: dayStart,
-  });
+}
 
-  const capacity = availableCapacity(context, preferences.windows, now);
-  const plannedIds = new Set(planCandidates.map((item) => item.id));
-  const visibleMomentum = momentumRows.filter(visibleTask);
+function buildMomentumSuggestions(
+  input: MomentumSuggestionInput,
+): z.input<typeof HubTodaySuggestion>[] {
+  const capacity = availableCapacity(input.context, input.windows, input.now);
+  const plannedIds = new Set(input.planCandidates.map((item) => item.id));
   const selectedMomentum = selectMomentum({
-    candidates: visibleMomentum.map((row) => ({
+    candidates: input.momentumRows.map((row) => ({
       id: row.id,
       visible: true,
       alreadyPlanned: plannedIds.has(row.id),
-      blocked: dependencyFacts.blockedTaskIds.has(row.id),
+      blocked: input.dependencyFacts.blockedTaskIds.has(row.id),
       terminal: row.completedAt !== null || row.canceledAt !== null || row.archivedAt !== null,
       estimateMinutes: row.estimateMinutes ?? 0,
-      dependencyImpact: dependencyFacts.impactByTaskId.get(row.id) ?? 0,
+      dependencyImpact: input.dependencyFacts.impactByTaskId.get(row.id) ?? 0,
       priority: row.priority,
       dueDate: row.dueDate?.toISOString().slice(0, 10) ?? null,
       startDate: row.startDate?.toISOString().slice(0, 10) ?? null,
       updatedAt: row.updatedAt.toISOString(),
     })),
-    date,
+    date: input.date,
     remainingMinutes: capacity.totalMinutes,
     largestSpanMinutes: capacity.largestSpanMinutes,
   });
-  const momentumById = new Map(visibleMomentum.map((row) => [row.id, row]));
-  const suggestions: z.input<typeof HubTodaySuggestion>[] = selectedMomentum.flatMap(
-    (candidate) => {
-      const row = momentumById.get(candidate.id);
-      if (!row?.estimateMinutes || row.estimateMinutes <= 0) return [];
-      const impact = dependencyFacts.impactByTaskId.get(row.id) ?? 0;
-      return [
-        {
-          ...toTaskItem(row, categoryOf(row)),
-          estimateMinutes: row.estimateMinutes,
-          dependencyImpact: impact,
-          reason: suggestionReason(row, date, impact),
-        },
-      ];
-    },
-  );
-
-  const visibleDue = dueRows.filter(visibleTask);
-  const visibleApprovals = approvalRows.filter(visibleTask);
-  const visibleBlocked = blockedRows.filter(visibleTask);
-  const dueToday = visibleDue.map((row) => toTaskItem(row, categoryOf(row)));
-  const approvals = visibleApprovals.map((row) => toTaskItem(row, categoryOf(row)));
-  const blocked = visibleBlocked.map((row) => toTaskItem(row, categoryOf(row)));
-  const inbox = inboxRows[0]?.n ?? 0;
-  const attentionCount = approvals.length + blocked.length + dueToday.length + inbox;
-  const firstAttention = approvals[0] ?? blocked[0] ?? dueToday[0];
-
-  return {
-    date,
-    planState,
-    brief: {
-      text: briefText(planState, attentionCount, focus.now !== null),
-      href: firstAttention
-        ? `/orgs/${firstAttention.organizationId}/tasks/${firstAttention.id}`
-        : null,
-      attentionCount,
-    },
-    plan: planCandidates,
-    focus,
-    statusCards,
-    suggestions,
-    calendar: acceptedTodayCalendar(accepted, planCandidates),
-    needsAttention: { approvals, blocked, dueToday, inbox },
-  };
+  const momentumById = new Map(input.momentumRows.map((row) => [row.id, row]));
+  return selectedMomentum.flatMap((candidate) => {
+    const row = momentumById.get(candidate.id);
+    if (!row?.estimateMinutes || row.estimateMinutes <= 0) return [];
+    const impact = input.dependencyFacts.impactByTaskId.get(row.id) ?? 0;
+    return [
+      {
+        ...toTaskItem(row, input.categoryOf(row)),
+        estimateMinutes: row.estimateMinutes,
+        dependencyImpact: impact,
+        reason: suggestionReason(row, input.date, impact),
+      },
+    ];
+  });
 }
 
 function emptyToday(date: string): z.input<typeof HubTodayOut> {
@@ -277,7 +415,7 @@ function emptyToday(date: string): z.input<typeof HubTodayOut> {
 }
 
 function resourceRef(
-  row: { readonly id: string; readonly organizationId: string },
+  row: ResourceRefRow,
   kind: 'task' | 'project' | 'initiative',
 ): ResourceAccessRef {
   return { id: row.id, organizationId: row.organizationId, kind };
@@ -291,7 +429,7 @@ function availableCapacity(
   context: DayContext,
   windows: readonly AvailabilityWindow[],
   now: Date,
-): { readonly totalMinutes: number; readonly largestSpanMinutes: number } {
+): AvailableCapacity {
   const free = expandAvailability({
     weekStartDate: weekStartOf(context.date),
     timezone: context.timezone,
@@ -324,47 +462,40 @@ function latestUpdates(
   return result;
 }
 
-function buildStatusCards(input: {
-  readonly projects: readonly (typeof project.$inferSelect)[];
-  readonly initiatives: readonly (typeof initiative.$inferSelect)[];
-  readonly links: readonly (typeof initiativeProject.$inferSelect)[];
-  readonly projectProgress: ReadonlyMap<
-    string,
-    { readonly completed: number; readonly total: number }
-  >;
-  readonly initiativeProgress: ReadonlyMap<
-    string,
-    {
-      readonly onTrack: number;
-      readonly atRisk: number;
-      readonly offTrack: number;
-      readonly total: number;
-    }
-  >;
-  readonly updates: ReadonlyMap<string, typeof statusUpdate.$inferSelect>;
-  readonly milestones: readonly (typeof milestone.$inferSelect)[];
-  readonly focus: {
-    readonly now: TodayPlanCandidate | null;
-    readonly after: TodayPlanCandidate | null;
-  };
-  readonly plan: readonly TodayPlanCandidate[];
-  readonly date: Date;
-}): z.input<typeof HubTodayStatusCard>[] {
-  const repeatedStoryByProject = new Map<string, string>();
-  const repeatedStoryByInitiative = new Map<string, string>();
-  for (const link of [...input.links].sort((left, right) =>
+function buildStatusCards(input: BuildStatusCardsInput): z.input<typeof HubTodayStatusCard>[] {
+  const repeated = findRepeatedStories(input.links, input.updates);
+  const candidates = toStatusCardCandidates(input, repeated);
+  const selected = selectStatusCards(candidates);
+  return serializeStatusCards(selected, input);
+}
+
+function findRepeatedStories(
+  links: readonly (typeof initiativeProject.$inferSelect)[],
+  updates: ReadonlyMap<string, typeof statusUpdate.$inferSelect>,
+): RepeatedStories {
+  const byProject = new Map<string, string>();
+  const byInitiative = new Map<string, string>();
+  const ordered = [...links].sort((left, right) =>
     left.initiativeId.localeCompare(right.initiativeId),
-  )) {
-    const projectUpdate = input.updates.get(`project:${link.projectId}`);
-    const initiativeUpdate = input.updates.get(`initiative:${link.initiativeId}`);
+  );
+  for (const link of ordered) {
+    const projectUpdate = updates.get(`project:${link.projectId}`);
+    const initiativeUpdate = updates.get(`initiative:${link.initiativeId}`);
     if (!projectUpdate || !initiativeUpdate) continue;
     const projectStory = projectUpdate.body.replace(/\s+/g, ' ').trim();
     const initiativeStory = initiativeUpdate.body.replace(/\s+/g, ' ').trim();
     if (projectStory.length === 0 || projectStory !== initiativeStory) continue;
     const storyKey = `shared-update:${link.initiativeId}`;
-    repeatedStoryByProject.set(link.projectId, storyKey);
-    repeatedStoryByInitiative.set(link.initiativeId, storyKey);
+    byProject.set(link.projectId, storyKey);
+    byInitiative.set(link.initiativeId, storyKey);
   }
+  return { byProject, byInitiative };
+}
+
+function toStatusCardCandidates(
+  input: BuildStatusCardsInput,
+  repeated: RepeatedStories,
+): TodayStatusCandidate[] {
   const focusProjectIds = new Set(
     [input.focus.now?.projectId, input.focus.after?.projectId].filter((id): id is string =>
       Boolean(id),
@@ -378,98 +509,102 @@ function buildStatusCards(input: {
       .filter((link) => todayProjectIds.has(link.projectId))
       .map((link) => link.initiativeId),
   );
-  const candidates: TodayStatusCandidate[] = [
+  return [
     ...input.projects.map((row) =>
-      statusCandidate(
+      statusCandidate({
         row,
-        'project',
-        focusProjectIds,
-        todayProjectIds,
-        input.updates,
-        input.date,
-        repeatedStoryByProject.get(row.id) ?? `project:${row.id}`,
-      ),
+        kind: 'project',
+        focusIds: focusProjectIds,
+        todayIds: todayProjectIds,
+        updates: input.updates,
+        date: input.date,
+        storyKey: repeated.byProject.get(row.id) ?? `project:${row.id}`,
+      }),
     ),
     ...input.initiatives.map((row) => ({
-      ...statusCandidate(
+      ...statusCandidate({
         row,
-        'initiative',
-        new Set<string>(),
-        linkedInitiativeIds,
-        input.updates,
-        input.date,
-        repeatedStoryByInitiative.get(row.id) ?? `initiative:${row.id}`,
-      ),
+        kind: 'initiative',
+        focusIds: new Set<string>(),
+        todayIds: linkedInitiativeIds,
+        updates: input.updates,
+        date: input.date,
+        storyKey: repeated.byInitiative.get(row.id) ?? `initiative:${row.id}`,
+      }),
       linkedToFocus: input.links.some(
         (link) => link.initiativeId === row.id && focusProjectIds.has(link.projectId),
       ),
     })),
   ];
-  const selected = selectStatusCards(candidates);
+}
+
+function serializeStatusCards(
+  selected: readonly TodayStatusCandidate[],
+  input: BuildStatusCardsInput,
+): z.input<typeof HubTodayStatusCard>[] {
   const projectById = new Map(input.projects.map((row) => [row.id, row]));
   const initiativeById = new Map(input.initiatives.map((row) => [row.id, row]));
-
   const cards: z.input<typeof HubTodayStatusCard>[] = [];
   for (const candidate of selected) {
-    if (candidate.kind === 'project') {
-      const row = projectById.get(candidate.id);
-      if (!row) continue;
-      const nextMilestone = input.milestones.find((item) => item.projectId === row.id);
-      cards.push({
-        kind: 'project',
-        id: row.id,
-        organizationId: row.organizationId,
-        name: row.name,
-        status: row.status,
-        health: row.health,
-        latestUpdate: serializeUpdate(input.updates.get(`project:${row.id}`)),
-        nextMilestone: nextMilestone?.targetDate
-          ? {
-              id: nextMilestone.id,
-              name: nextMilestone.name,
-              targetDate: nextMilestone.targetDate.toISOString().slice(0, 10),
-            }
-          : null,
-        progress: input.projectProgress.get(row.id) ?? { completed: 0, total: 0 },
-      });
-      continue;
-    }
-    const row = initiativeById.get(candidate.id);
-    if (!row) continue;
-    cards.push({
-      kind: 'initiative',
-      id: row.id,
-      organizationId: row.organizationId,
-      name: row.name,
-      status: row.status,
-      health: row.health,
-      latestUpdate: serializeUpdate(input.updates.get(`initiative:${row.id}`)),
-      targetDate: row.targetDate?.toISOString().slice(0, 10) ?? null,
-      connectedWork: input.initiativeProgress.get(row.id) ?? {
-        onTrack: 0,
-        atRisk: 0,
-        offTrack: 0,
-        total: 0,
-      },
-    });
+    const card =
+      candidate.kind === 'project'
+        ? toProjectCard(projectById.get(candidate.id), input)
+        : toInitiativeCard(initiativeById.get(candidate.id), input);
+    if (card) cards.push(card);
   }
   return cards;
 }
 
-function statusCandidate(
-  row: {
-    readonly id: string;
-    readonly organizationId: string;
-    readonly health: 'on_track' | 'at_risk' | 'off_track' | null;
-    readonly targetDate: Date | null;
-  },
-  kind: 'project' | 'initiative',
-  focusIds: ReadonlySet<string>,
-  todayIds: ReadonlySet<string>,
-  updates: ReadonlyMap<string, typeof statusUpdate.$inferSelect>,
-  date: Date,
-  storyKey: string,
-): TodayStatusCandidate {
+function toProjectCard(
+  row: typeof project.$inferSelect | undefined,
+  input: BuildStatusCardsInput,
+): z.input<typeof HubTodayStatusCard> | null {
+  if (!row) return null;
+  const nextMilestone = input.milestones.find((item) => item.projectId === row.id);
+  return {
+    kind: 'project',
+    id: row.id,
+    organizationId: row.organizationId,
+    name: row.name,
+    status: row.status,
+    health: row.health,
+    latestUpdate: serializeUpdate(input.updates.get(`project:${row.id}`)),
+    nextMilestone: nextMilestone?.targetDate
+      ? {
+          id: nextMilestone.id,
+          name: nextMilestone.name,
+          targetDate: nextMilestone.targetDate.toISOString().slice(0, 10),
+        }
+      : null,
+    progress: input.projectProgress.get(row.id) ?? { completed: 0, total: 0 },
+  };
+}
+
+function toInitiativeCard(
+  row: typeof initiative.$inferSelect | undefined,
+  input: BuildStatusCardsInput,
+): z.input<typeof HubTodayStatusCard> | null {
+  if (!row) return null;
+  return {
+    kind: 'initiative',
+    id: row.id,
+    organizationId: row.organizationId,
+    name: row.name,
+    status: row.status,
+    health: row.health,
+    latestUpdate: serializeUpdate(input.updates.get(`initiative:${row.id}`)),
+    targetDate: row.targetDate?.toISOString().slice(0, 10) ?? null,
+    connectedWork: input.initiativeProgress.get(row.id) ?? {
+      onTrack: 0,
+      atRisk: 0,
+      offTrack: 0,
+      total: 0,
+    },
+  };
+}
+
+function statusCandidate(input: StatusCandidateInput): TodayStatusCandidate {
+  const { row, kind, focusIds, todayIds, updates, date, storyKey } = input;
   const latest = updates.get(`${kind}:${row.id}`);
   const staleBefore = new Date(date.getTime() - 30 * 24 * 60 * 60 * 1_000);
   const targetSoonAfter = new Date(date.getTime() + 14 * 24 * 60 * 60 * 1_000);
@@ -489,7 +624,7 @@ function statusCandidate(
 
 function serializeUpdate(
   row: typeof statusUpdate.$inferSelect | undefined,
-): { excerpt: string; createdAt: string } | null {
+): SerializedUpdate | null {
   if (!row) return null;
   return {
     excerpt: row.body.replace(/\s+/g, ' ').trim().slice(0, 180),

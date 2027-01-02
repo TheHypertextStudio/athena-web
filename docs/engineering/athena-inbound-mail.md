@@ -143,20 +143,26 @@ retry. Upload intent is recorded before private storage writes so a crash cannot
 
 ## Configuration
 
-| Variable                        | Purpose                                                                    |
-| ------------------------------- | -------------------------------------------------------------------------- |
-| `ATHENA_INBOUND_MAIL_HOST`      | Explicit verified sending/receiving domain for Athena addresses            |
-| `RESEND_API_KEY`                | Existing sending credential; preserve restrictions for account mail        |
-| `RESEND_RECEIVING_API_KEY`      | Separate key authorized to retrieve received messages                      |
-| `RESEND_INBOUND_WEBHOOK_SECRET` | Secret issued for this exact webhook endpoint                              |
-| `RESEND_RECEIVING_API_BASE`     | Optional receiving-API override                                            |
-| `MAIL_FROM`                     | Existing account-mail configuration, required by production mail transport |
+| Variable                        | Purpose                                                                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ATHENA_INBOUND_MAIL_HOST`      | Explicit verified sending/receiving domain for Athena addresses (e.g. `mail.clearthedocket.com`)                                                          |
+| `ATHENA_MAIL_SEND_API_KEY`      | Dedicated Resend sending key for Athena's two-way mail (`buildAthenaMailerFromEnv`); leaves transactional account mail on Cloudflare Email Service        |
+| `RESEND_API_KEY`                | Optional override that switches _all_ transactional mail from Cloudflare Email Service to Resend; do not set while `MAIL_FROM` uses `@clearthedocket.com` |
+| `RESEND_RECEIVING_API_KEY`      | Separate key authorized to retrieve received messages                                                                                                     |
+| `RESEND_INBOUND_WEBHOOK_SECRET` | Secret issued for this exact webhook endpoint                                                                                                             |
+| `RESEND_RECEIVING_API_BASE`     | Optional receiving-API override                                                                                                                           |
+| `MAIL_FROM`                     | Default replyable transactional sender (`Docket <hello@clearthedocket.com>`), required by production mail transport                                       |
+| `MAIL_SUPPORT_FROM`             | Optional replyable support sender (`Docket Support <support@clearthedocket.com>`); falls back to `MAIL_FROM`                                              |
+| `MAIL_SECURITY_FROM`            | Optional replyable security sender (`Docket Security <security@clearthedocket.com>`); falls back to `MAIL_FROM`                                           |
 
 The receiving adapter prefers the dedicated receiving key; fallback to the sending key only
 works if that key actually has receiving permission. Do not silently replace a restricted
-account-mail key with an unrestricted one. Production receiver construction fails closed without
-the required credentials. Local/test use the fixture adapter and captured outbound mail.
-`configured` reflects runtime configuration, not DNS verification or successful mailbox delivery.
+account-mail key with an unrestricted one. Production transactional mail sends via Cloudflare
+Email Service (`CloudflareMailer`) unless `RESEND_API_KEY` is set; Athena's outgoing mail uses
+`ATHENA_MAIL_SEND_API_KEY` over Resend without disturbing account mail. Production receiver
+construction fails closed without the required credentials. Local/test use the fixture adapter and
+captured outbound mail. `configured` reflects runtime configuration, not DNS verification or
+successful mailbox delivery.
 
 ## Provider and deployment acceptance
 

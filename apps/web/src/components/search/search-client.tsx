@@ -1,63 +1,84 @@
 'use client';
 
-import {
-  searchResultSourceLabel,
-  searchSourceLabel as sourceLabel,
-} from '../command-palette/use-hub-search';
-
-import type {
-  SearchDocumentFamily,
-  SearchDocumentKind,
-  SearchResult,
-} from '../../lib/contracts/search';
-import type { SourceSystemKind } from '@docket/connections/event-contract';
+/** Authenticated semantic search surface for hub-wide and org-scoped queries. */
 import { EmptyState } from '@docket/ui/components';
-import { Activity, Search, type LucideIcon } from '@docket/ui/icons';
+import { Search } from '@docket/ui/icons';
 import { Button, Input, Row, Skeleton, Stack } from '@docket/ui/primitives';
-import Link from '@/components/docket-link';
-import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
-import { useAppPathname, useAppSearchParams } from '@/lib/app-location';
-import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type JSX, useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useSearchPeopleOverlay } from '@/components/people/cached-person-search';
-import { SearchResultGlyph } from './search-result-glyph';
 import { useActiveOrg } from '@/components/active-org';
-import { DatePicker } from '@/components/date-picker';
+import {
+  SEARCH_KIND_LABEL,
+  searchResultSourceLabel,
+} from '@/components/command-palette/use-hub-search';
+import Link from '@/components/docket-link';
 import { PartialLoadBanner } from '@/components/feedback';
-import { SEARCH_KIND_ICON, SEARCH_KIND_LABEL } from '@/components/command-palette/use-hub-search';
 import { OrgChip } from '@/components/org-chip';
+import { useSearchPeopleOverlay } from '@/components/people/cached-person-search';
 import { TaskTimerButton } from '@/components/time-tracking';
 import { api } from '@/lib/api';
+import { useAppPathname, useAppSearchParams } from '@/lib/app-location';
+import type { SearchResult } from '@/lib/contracts/search';
+import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
+import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { hrefForSearchResult, isExternalSearchHref } from '@/lib/search-route';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
+import { SearchFiltersSidebar } from './search-filters-sidebar';
+import { SearchResultGlyph } from './search-result-glyph';
 import {
   type SearchPageFilters,
   parseSearchPageFilters,
   searchPageFiltersToHttpQuery,
   searchPageHref,
 } from './search-url-state';
-import { userErrorMessage } from '@/lib/problem';
 
 const DEBOUNCE_MS = 180;
 const PAGE_SIZE = 30;
 const EMPTY_ORG_IDS: readonly string[] = [];
 
-const FAMILY_OPTIONS: readonly {
-  value: SearchDocumentFamily;
-  label: string;
-  icon: LucideIcon;
-}[] = [
-  { value: 'work', label: 'Work', icon: SEARCH_KIND_ICON.task },
-  { value: 'people', label: 'People', icon: SEARCH_KIND_ICON.member },
-  { value: 'content', label: 'Content', icon: SEARCH_KIND_ICON.comment },
-  { value: 'activity', label: 'Activity', icon: Activity },
-];
+const EMPTY_FILTER_PATCH: Partial<SearchPageFilters> = {
+  ids: [],
+  families: [],
+  kinds: [],
+  sources: [],
+  orgIds: [],
+  ownerIds: [],
+  assigneeIds: [],
+  labelIds: [],
+  statuses: [],
+  healths: [],
+  fromDate: '',
+  toDate: '',
+};
 
-interface SearchClientProps {
-  scope: 'hub' | 'org';
-  orgId?: string;
+/** Props for {@link SearchClient}. */
+export interface SearchClientProps {
+  /** Whether the surface searches across all workspaces or a single org. */
+  readonly scope: 'hub' | 'org';
+  /** Active org id when {@link scope} is `'org'`. */
+  readonly orgId?: string;
+}
+
+/** Props for {@link SearchResultRow}. */
+export interface SearchResultRowProps {
+  /** The result to render. */
+  readonly result: SearchResult;
+  /** Resolve an org id to its display name for the {@link OrgChip}. */
+  readonly orgName: (orgId: string) => string;
+}
+
+interface SearchResultsPaneProps {
+  readonly error: string | null;
+  readonly loadingInitial: boolean;
+  readonly loadingMore: boolean;
+  readonly hasSearchRequest: boolean;
+  readonly results: readonly SearchResult[];
+  readonly nextCursor: string | null;
+  readonly orgName: (orgId: string) => string;
+  readonly onRetry: () => void;
+  readonly onLoadMore: (cursor: string) => void;
 }
 
 /** Authenticated semantic search surface. */
@@ -73,72 +94,22 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
   const { orgs, orgName } = useActiveOrg();
 
   const [draft, setDraft] = useState(urlFilters.query);
-  const [query, setQuery] = useState(urlFilters.query);
-  const [ids, setIds] = useState<readonly string[]>(urlFilters.ids);
+  const [filterState, setFilterState] = useState<SearchPageFilters>(urlFilters);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [families, setFamilies] = useState<readonly SearchDocumentFamily[]>(urlFilters.families);
-  const [kinds, setKinds] = useState<readonly SearchDocumentKind[]>(urlFilters.kinds);
-  const [sources, setSources] = useState<readonly SourceSystemKind[]>(urlFilters.sources);
-  const [orgIds, setOrgIds] = useState<readonly string[]>(urlFilters.orgIds);
-  const [ownerIds, setOwnerIds] = useState<readonly string[]>(urlFilters.ownerIds);
-  const [assigneeIds, setAssigneeIds] = useState<readonly string[]>(urlFilters.assigneeIds);
-  const [labelIds, setLabelIds] = useState<readonly string[]>(urlFilters.labelIds);
-  const [statuses, setStatuses] = useState<readonly string[]>(urlFilters.statuses);
-  const [healths, setHealths] = useState<readonly string[]>(urlFilters.healths);
-  const [fromDate, setFromDate] = useState(urlFilters.fromDate);
-  const [toDate, setToDate] = useState(urlFilters.toDate);
   const [accumulatedResults, setAccumulatedResults] = useState<readonly SearchResult[]>([]);
 
   useEffect(() => {
     setDraft(urlFilters.query);
-    setQuery(urlFilters.query);
-    setIds(urlFilters.ids);
-    setFamilies(urlFilters.families);
-    setKinds(urlFilters.kinds);
-    setSources(urlFilters.sources);
-    setOrgIds(urlFilters.orgIds);
-    setOwnerIds(urlFilters.ownerIds);
-    setAssigneeIds(urlFilters.assigneeIds);
-    setLabelIds(urlFilters.labelIds);
-    setStatuses(urlFilters.statuses);
-    setHealths(urlFilters.healths);
-    setFromDate(urlFilters.fromDate);
-    setToDate(urlFilters.toDate);
+    setFilterState(urlFilters);
     setCursor(null);
   }, [urlFilters]);
 
-  const effectiveOrgIds = scope === 'hub' ? orgIds : EMPTY_ORG_IDS;
   const filters = useMemo<SearchPageFilters>(
     () => ({
-      query,
-      ids,
-      families,
-      kinds,
-      sources,
-      orgIds: effectiveOrgIds,
-      ownerIds,
-      assigneeIds,
-      labelIds,
-      statuses,
-      healths,
-      fromDate,
-      toDate,
+      ...filterState,
+      orgIds: scope === 'hub' ? filterState.orgIds : EMPTY_ORG_IDS,
     }),
-    [
-      assigneeIds,
-      effectiveOrgIds,
-      families,
-      fromDate,
-      healths,
-      ids,
-      kinds,
-      labelIds,
-      ownerIds,
-      query,
-      sources,
-      statuses,
-      toDate,
-    ],
+    [filterState, scope],
   );
 
   const replaceFilters = useCallback(
@@ -153,70 +124,33 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
   const commitFilters = useCallback(
     (patch: Partial<SearchPageFilters>) => {
       const next: SearchPageFilters = {
+        ...filters,
         query: draft.trim(),
         // A person who changes the search is no longer following a one-record deep link.
         ids: [],
-        families,
-        kinds,
-        sources,
-        orgIds: effectiveOrgIds,
-        ownerIds,
-        assigneeIds,
-        labelIds,
-        statuses,
-        healths,
-        fromDate,
-        toDate,
         ...patch,
       };
       setDraft(next.query);
-      setQuery(next.query);
-      setIds(next.ids);
-      setFamilies(next.families);
-      setKinds(next.kinds);
-      setSources(next.sources);
-      setOrgIds(next.orgIds);
-      setOwnerIds(next.ownerIds);
-      setAssigneeIds(next.assigneeIds);
-      setLabelIds(next.labelIds);
-      setStatuses(next.statuses);
-      setHealths(next.healths);
-      setFromDate(next.fromDate);
-      setToDate(next.toDate);
+      setFilterState(next);
       setCursor(null);
       replaceFilters(next);
     },
-    [
-      assigneeIds,
-      draft,
-      effectiveOrgIds,
-      families,
-      fromDate,
-      healths,
-      kinds,
-      labelIds,
-      ownerIds,
-      replaceFilters,
-      sources,
-      statuses,
-      toDate,
-    ],
+    [draft, filters, replaceFilters],
   );
 
-  // Settle the typed term with the shared primitive, then commit. This page deliberately does not
-  // use `useRemoteSearch`: what happens on settle is not a fetch but a **URL write** — it replaces
-  // the filter querystring, resets the pagination cursor, and clears `?id=` only when the term
-  // actually changed. Its query key is the whole filter set plus the cursor, not the term. Only
-  // the settling step is shared machinery; the commit is this surface's own.
+  // Settle the typed term with the shared primitive, then commit to the URL and query key rather
+  // than triggering an isolated fetch via `useRemoteSearch`.
   const settledDraft = useDebouncedValue(draft.trim(), DEBOUNCE_MS);
   useEffect(() => {
     // Keep an initial `?id=` deep link intact, but clear it once someone starts a new search.
-    const nextIds = settledDraft === query ? ids : [];
-    setQuery(settledDraft);
-    setIds(nextIds);
-    setCursor(null);
-    replaceFilters({ ...filters, query: settledDraft, ids: nextIds });
-  }, [settledDraft, filters, ids, query, replaceFilters]);
+    const nextIds = settledDraft === filters.query ? filters.ids : [];
+    const next: SearchPageFilters = { ...filters, query: settledDraft, ids: nextIds };
+    if (settledDraft !== filters.query || nextIds !== filters.ids) {
+      setFilterState(next);
+      setCursor(null);
+    }
+    replaceFilters(next);
+  }, [settledDraft, filters, replaceFilters]);
 
   const queryArgs = useMemo(
     () => searchPageFiltersToHttpQuery(filters, { limit: PAGE_SIZE, cursor }),
@@ -227,6 +161,7 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
     () => JSON.stringify({ scope, orgId: orgId ?? null, filters }),
     [filters, orgId, scope],
   );
+  const hasSearchRequest = filters.query.length > 0 || filters.ids.length > 0;
 
   const searchQ = useApiQuery(
     apiQueryOptions(
@@ -236,12 +171,11 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
           ? api.v1.orgs[':orgId'].search.$get({ param: { orgId }, query: queryArgs })
           : api.v1.hub.search.$get({ query: queryArgs }),
       'Search failed.',
-      { enabled: (query.length > 0 || ids.length > 0) && (scope === 'hub' || Boolean(orgId)) },
+      { enabled: hasSearchRequest && (scope === 'hub' || Boolean(orgId)) },
     ),
   );
 
   const data = searchQ.data ?? null;
-  const hasSearchRequest = query.length > 0 || ids.length > 0;
   const loadingInitial = hasSearchRequest && searchQ.isPending && cursor === null;
   const loadingMore = hasSearchRequest && searchQ.isPending && cursor !== null;
   const error = searchQ.isError
@@ -262,18 +196,6 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
   }, [cursor, data]);
 
   const results = useSearchPeopleOverlay(scope, orgId, orgs, filters, accumulatedResults);
-  const hasFilters =
-    ids.length > 0 ||
-    families.length > 0 ||
-    kinds.length > 0 ||
-    sources.length > 0 ||
-    effectiveOrgIds.length > 0 ||
-    ownerIds.length > 0 ||
-    assigneeIds.length > 0 ||
-    labelIds.length > 0 ||
-    statuses.length > 0 ||
-    healths.length > 0 ||
-    Boolean(fromDate || toDate);
 
   return (
     <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-5 p-4 @2xl:p-6 @4xl:p-8">
@@ -285,25 +207,12 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
               {scope === 'org' && orgId ? 'Workspace scope' : 'All workspaces'}
             </p>
           </div>
-          {hasFilters ? (
+          {hasActiveSearchFilters(filters) ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
-                commitFilters({
-                  ids: [],
-                  families: [],
-                  kinds: [],
-                  sources: [],
-                  orgIds: [],
-                  ownerIds: [],
-                  assigneeIds: [],
-                  labelIds: [],
-                  statuses: [],
-                  healths: [],
-                  fromDate: '',
-                  toDate: '',
-                });
+                commitFilters(EMPTY_FILTER_PATCH);
               }}
             >
               Clear filters
@@ -336,192 +245,29 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
       </header>
 
       <div className="grid min-h-0 flex-1 gap-4 @4xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="flex min-w-0 flex-col gap-4">
-          <FilterGroup title="Family">
-            <div className="grid grid-cols-2 gap-2 @4xl:grid-cols-1">
-              {FAMILY_OPTIONS.map((option) => (
-                <FilterButton
-                  key={option.value}
-                  active={families.includes(option.value)}
-                  icon={option.icon}
-                  label={option.label}
-                  onClick={() => {
-                    commitFilters({ families: toggleValue(families, option.value) });
-                  }}
-                />
-              ))}
-            </div>
-          </FilterGroup>
-
-          {scope === 'hub' && orgs.length > 1 ? (
-            <FilterGroup title="Workspace">
-              <Stack gap={1}>
-                {orgs.map((org) => (
-                  <FilterButton
-                    key={org.id}
-                    active={effectiveOrgIds.includes(org.id)}
-                    label={org.name}
-                    onClick={() => {
-                      commitFilters({ orgIds: toggleValue(effectiveOrgIds, org.id) });
-                    }}
-                  />
-                ))}
-              </Stack>
-            </FilterGroup>
-          ) : null}
-
-          <FacetFilter
-            title="Kind"
-            values={data?.facets.find((facet) => facet.field === 'kind')?.values ?? []}
-            selected={kinds}
-            labelFor={(value) => SEARCH_KIND_LABEL[value as SearchDocumentKind]}
-            onToggle={(value) => {
-              commitFilters({ kinds: toggleValue(kinds, value as SearchDocumentKind) });
-            }}
-          />
-
-          <FacetFilter
-            title="Source"
-            values={data?.facets.find((facet) => facet.field === 'source')?.values ?? []}
-            selected={sources}
-            labelFor={sourceLabel}
-            onToggle={(value) => {
-              commitFilters({ sources: toggleValue(sources, value as SourceSystemKind) });
-            }}
-          />
-
-          <FacetFilter
-            title="Owner"
-            values={data?.facets.find((facet) => facet.field === 'owner')?.values ?? []}
-            selected={ownerIds}
-            labelFor={identityFacetLabel}
-            onToggle={(value) => {
-              commitFilters({ ownerIds: toggleValue(ownerIds, value) });
-            }}
-          />
-
-          <FacetFilter
-            title="Assignee"
-            values={data?.facets.find((facet) => facet.field === 'assignee')?.values ?? []}
-            selected={assigneeIds}
-            labelFor={identityFacetLabel}
-            onToggle={(value) => {
-              commitFilters({ assigneeIds: toggleValue(assigneeIds, value) });
-            }}
-          />
-
-          <FacetFilter
-            title="Label"
-            values={data?.facets.find((facet) => facet.field === 'label')?.values ?? []}
-            selected={labelIds}
-            labelFor={identityFacetLabel}
-            onToggle={(value) => {
-              commitFilters({ labelIds: toggleValue(labelIds, value) });
-            }}
-          />
-
-          <FacetFilter
-            title="Status"
-            values={data?.facets.find((facet) => facet.field === 'status')?.values ?? []}
-            selected={statuses}
-            labelFor={sourceLabel}
-            onToggle={(value) => {
-              commitFilters({ statuses: toggleValue(statuses, value) });
-            }}
-          />
-
-          <FacetFilter
-            title="Health"
-            values={data?.facets.find((facet) => facet.field === 'health')?.values ?? []}
-            selected={healths}
-            labelFor={sourceLabel}
-            onToggle={(value) => {
-              commitFilters({ healths: toggleValue(healths, value) });
-            }}
-          />
-
-          <FilterGroup title="Window">
-            <Stack gap={2}>
-              <DateInput
-                label="From"
-                value={fromDate}
-                onChange={(value) => {
-                  commitFilters({ fromDate: value });
-                }}
-              />
-              <DateInput
-                label="To"
-                value={toDate}
-                onChange={(value) => {
-                  commitFilters({ toDate: value });
-                }}
-              />
-            </Stack>
-          </FilterGroup>
-        </aside>
-
-        <main className="min-w-0">
-          {error ? (
-            <PartialLoadBanner
-              title="Search did not answer"
-              onRetry={() => {
-                void searchQ.refetch();
-              }}
-            >
-              {error}
-            </PartialLoadBanner>
-          ) : loadingInitial ? (
-            /* placeholder: the matches for what has been typed — how many, and what each one is.
-               Only the first search of a query pays this: `loadingInitial` is false while a
-               refetch runs over results already on screen, so typing never animates over them. */
-            <Stack gap={1} aria-hidden="true">
-              {Array.from({ length: 8 }, (_, i) => (
-                <Skeleton key={i} className="h-20 rounded-lg" />
-              ))}
-            </Stack>
-          ) : !hasSearchRequest ? (
-            <EmptyState icon={Search} title="Search" body="Results appear as you type." />
-          ) : results.length === 0 ? (
-            <EmptyState
-              icon={Search}
-              title="No results"
-              body="Try another term or clear filters."
-            />
-          ) : (
-            <Stack gap={3}>
-              <Stack as="ul" gap={1} className="min-w-0">
-                {results.map((result) => (
-                  <li key={result.id}>
-                    <SearchResultRow result={result} orgName={orgName} />
-                  </li>
-                ))}
-              </Stack>
-              {data?.nextCursor ? (
-                <Button
-                  variant="secondary"
-                  className="self-start"
-                  disabled={loadingMore}
-                  onClick={() => {
-                    setCursor(data.nextCursor ?? null);
-                  }}
-                >
-                  {loadingMore ? 'Loading' : 'More'}
-                </Button>
-              ) : null}
-            </Stack>
-          )}
-        </main>
+        <SearchFiltersSidebar
+          scope={scope}
+          orgs={orgs}
+          filters={filters}
+          facets={data?.facets ?? []}
+          onCommit={commitFilters}
+        />
+        <SearchResultsPane
+          error={error}
+          loadingInitial={loadingInitial}
+          loadingMore={loadingMore}
+          hasSearchRequest={hasSearchRequest}
+          results={results}
+          nextCursor={data?.nextCursor ?? null}
+          orgName={orgName}
+          onRetry={() => {
+            void searchQ.refetch();
+          }}
+          onLoadMore={setCursor}
+        />
       </div>
     </div>
   );
-}
-
-/** Props for {@link SearchResultRow}. */
-export interface SearchResultRowProps {
-  /** The result to render. */
-  result: SearchResult;
-  /** Resolve an org id to its display name for the {@link OrgChip}. */
-  orgName: (orgId: string) => string;
 }
 
 /**
@@ -529,13 +275,8 @@ export interface SearchResultRowProps {
  * linking to the result's canonical destination.
  *
  * @remarks
- * A `task` result additionally grows the {@link TaskTimerButton} beside the link — the
- * one place search shows a task, so it is also a place that offers to start tracking it. Exported
- * (rather than kept module-private) so that affordance can be pinned in isolation without
- * standing up the whole filtered-search page.
- *
- * @param props - See {@link SearchResultRowProps}.
- * @returns the row.
+ * A `task` result additionally renders {@link TaskTimerButton} beside the link so tracking can
+ * start without opening the task detail first. Exported so that affordance can be tested directly.
  */
 export function SearchResultRow({ result, orgName }: SearchResultRowProps): JSX.Element {
   const href = hrefForSearchResult(result);
@@ -588,10 +329,8 @@ export function SearchResultRow({ result, orgName }: SearchResultRowProps): JSX.
     </Link>
   );
 
-  // A task result additionally offers the start-timer affordance beside the link, so
-  // tracking it does not require opening the task detail first. The task's real id is
-  // `route.entityId`, not `result.id` — the top-level id is a composite search-document id
-  // (`searchDocumentId(kind, orgId, row.id)`), which the timer API would reject.
+  // `route.entityId` carries the real task id; `result.id` is a composite search-document id
+  // that the timer API rejects.
   const taskId =
     result.kind === 'task' && result.route.type === 'entity' ? result.route.entityId : null;
 
@@ -607,114 +346,91 @@ export function SearchResultRow({ result, orgName }: SearchResultRowProps): JSX.
   );
 }
 
-function FilterGroup({ title, children }: { title: string; children: ReactNode }): JSX.Element {
+function SearchResultsPane({
+  error,
+  loadingInitial,
+  loadingMore,
+  hasSearchRequest,
+  results,
+  nextCursor,
+  orgName,
+  onRetry,
+  onLoadMore,
+}: SearchResultsPaneProps): JSX.Element {
+  if (error) {
+    return (
+      <main className="min-w-0">
+        <PartialLoadBanner title="Search did not answer" onRetry={onRetry}>
+          {error}
+        </PartialLoadBanner>
+      </main>
+    );
+  }
+  if (loadingInitial) {
+    // Only the initial search of a query shows skeletons; refetches keep current rows on screen.
+    return (
+      <main className="min-w-0">
+        <Stack gap={1} aria-hidden="true">
+          {Array.from({ length: 8 }, (_, index) => (
+            <Skeleton key={index} className="h-20 rounded-lg" />
+          ))}
+        </Stack>
+      </main>
+    );
+  }
+  if (!hasSearchRequest) {
+    return (
+      <main className="min-w-0">
+        <EmptyState icon={Search} title="Search" body="Results appear as you type." />
+      </main>
+    );
+  }
+  if (results.length === 0) {
+    return (
+      <main className="min-w-0">
+        <EmptyState icon={Search} title="No results" body="Try another term or clear filters." />
+      </main>
+    );
+  }
   return (
-    <section className="min-w-0">
-      <h2 className="text-on-surface-variant text-body-medium-emphasized mb-2">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function FilterButton({
-  active,
-  icon: Icon,
-  label,
-  count,
-  onClick,
-}: {
-  active: boolean;
-  icon?: LucideIcon;
-  label: string;
-  count?: number;
-  onClick: () => void;
-}): JSX.Element {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={
-        active
-          ? 'bg-primary-container text-on-primary-container text-label-large flex h-9 min-w-0 items-center gap-2 rounded-md px-2 text-left'
-          : 'bg-surface-container-low text-on-surface hover:bg-surface-container text-label-large flex h-9 min-w-0 items-center gap-2 rounded-md px-2 text-left'
-      }
-    >
-      {Icon ? <Icon aria-hidden="true" className="size-4 shrink-0" /> : null}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {count !== undefined ? <span className="shrink-0 tabular-nums">{count}</span> : null}
-    </button>
-  );
-}
-
-function FacetFilter({
-  title,
-  values,
-  selected,
-  labelFor,
-  onToggle,
-}: {
-  title: string;
-  values: readonly { value: string; count: number; label?: string }[];
-  selected: readonly string[];
-  labelFor: (value: string) => string;
-  onToggle: (value: string) => void;
-}): JSX.Element | null {
-  if (values.length === 0 && selected.length === 0) return null;
-  const merged = [
-    ...values,
-    ...selected
-      .filter((value) => !values.some((facet) => facet.value === value))
-      .map((value) => ({ value, count: 0 })),
-  ];
-  return (
-    <FilterGroup title={title}>
-      <Stack gap={1}>
-        {merged.map((value) => (
-          <FilterButton
-            key={value.value}
-            active={selected.includes(value.value)}
-            label={labelFor(value.value)}
-            count={value.count}
+    <main className="min-w-0">
+      <Stack gap={3}>
+        <Stack as="ul" gap={1} className="min-w-0">
+          {results.map((result) => (
+            <li key={result.id}>
+              <SearchResultRow result={result} orgName={orgName} />
+            </li>
+          ))}
+        </Stack>
+        {nextCursor ? (
+          <Button
+            variant="secondary"
+            className="self-start"
+            disabled={loadingMore}
             onClick={() => {
-              onToggle(value.value);
+              onLoadMore(nextCursor);
             }}
-          />
-        ))}
+          >
+            {loadingMore ? 'Loading' : 'More'}
+          </Button>
+        ) : null}
       </Stack>
-    </FilterGroup>
+    </main>
   );
 }
 
-function DateInput({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}): JSX.Element {
+function hasActiveSearchFilters(filters: SearchPageFilters): boolean {
   return (
-    <div className="grid gap-1">
-      <span className="text-on-surface-variant text-label-large">{label}</span>
-      <DatePicker
-        ariaLabel={label}
-        placeholder="Any day"
-        triggerVariant="secondary"
-        value={value === '' ? null : value}
-        onChange={(next) => {
-          onChange(next ?? '');
-        }}
-      />
-    </div>
+    filters.ids.length > 0 ||
+    filters.families.length > 0 ||
+    filters.kinds.length > 0 ||
+    filters.sources.length > 0 ||
+    filters.orgIds.length > 0 ||
+    filters.ownerIds.length > 0 ||
+    filters.assigneeIds.length > 0 ||
+    filters.labelIds.length > 0 ||
+    filters.statuses.length > 0 ||
+    filters.healths.length > 0 ||
+    Boolean(filters.fromDate || filters.toDate)
   );
-}
-
-function toggleValue<T extends string>(values: readonly T[], value: T): T[] {
-  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
-}
-
-function identityFacetLabel(value: string): string {
-  return value;
 }

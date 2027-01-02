@@ -247,42 +247,18 @@ export function Chip({
   const label = <span className="min-w-0 truncate">{children}</span>;
 
   if (onRemove) {
-    // MD3 input chips carry a trailing remove action. HTML forbids a `<button>` inside a
-    // `<button>`, so the chip becomes a group: the container keeps the chrome (height, padding,
-    // radius, fill), and the two actions sit inside it carrying no padding of their own beyond the
-    // remove affordance's 4px hit-area cushion. The rendered height is still `metrics.height`.
     return (
-      <span
-        className={container}
-        data-chip-variant={variant}
-        data-selected={selected ? '' : undefined}
-      >
-        <button
-          type="button"
-          className={cn(
-            'inline-flex h-full min-w-0 items-center',
-            metrics.gap,
-            CONTROL_RADIUS,
-            focusRing,
-          )}
-          {...props}
-        >
-          {leading}
-          {label}
-        </button>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={removeLabel}
-          className={cn(
-            'hover:text-on-surface text-on-surface-variant inline-flex h-full items-center px-1 transition-colors',
-            CONTROL_RADIUS,
-            focusRing,
-          )}
-        >
-          <X aria-hidden />
-        </button>
-      </span>
+      <RemovableChip
+        container={container}
+        gap={metrics.gap}
+        variant={variant}
+        selected={selected}
+        leading={leading}
+        label={label}
+        onRemove={onRemove}
+        removeLabel={removeLabel}
+        buttonProps={props}
+      />
     );
   }
 
@@ -311,5 +287,62 @@ export function Chip({
       {leading}
       {label}
     </button>
+  );
+}
+
+interface RemovableChipProps {
+  readonly container: string;
+  readonly gap: string;
+  readonly variant: ChipVariant;
+  readonly selected: boolean;
+  readonly leading: React.ReactNode;
+  readonly label: React.ReactNode;
+  readonly onRemove: () => void;
+  readonly removeLabel: string | undefined;
+  readonly buttonProps: Omit<React.ComponentProps<'button'>, 'children' | 'color'>;
+}
+
+// MD3 input chips carry a trailing remove action. HTML forbids a `<button>` inside a `<button>`,
+// so the chip becomes a group: the container keeps the chrome (height, padding, radius, fill),
+// and the two actions sit inside it carrying no padding of their own beyond the remove affordance's
+// 4px hit-area cushion. The rendered height is still `metrics.height`.
+function RemovableChip({
+  container,
+  gap,
+  variant,
+  selected,
+  leading,
+  label,
+  onRemove,
+  removeLabel,
+  buttonProps,
+}: RemovableChipProps): React.JSX.Element {
+  return (
+    <span
+      className={container}
+      data-chip-variant={variant}
+      data-selected={selected ? '' : undefined}
+    >
+      <button
+        type="button"
+        className={cn('inline-flex h-full min-w-0 items-center', gap, CONTROL_RADIUS, focusRing)}
+        {...buttonProps}
+      >
+        {leading}
+        {label}
+      </button>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={removeLabel}
+        className={cn(
+          'hover:text-on-surface text-on-surface-variant inline-flex h-full items-center px-1 transition-colors',
+          CONTROL_RADIUS,
+          focusRing,
+        )}
+      >
+        <X aria-hidden />
+      </button>
+    </span>
   );
 }

@@ -79,6 +79,95 @@ export interface PropertyTriggerProps {
   'aria-describedby'?: string | undefined;
 }
 
+/**
+ * The compact picker trigger.
+ *
+ * @remarks
+ * Forwards its ref so it can be the `asChild` child of a Radix `DropdownMenuTrigger` /
+ * `PopoverTrigger`. The picker shells pass their menu props through; this component only
+ * renders the visible affordance.
+ *
+ * @example
+ * ```tsx
+ * <PopoverTrigger asChild>
+ *   <PropertyTrigger icon={<ActorAvatar … />} label="Ada" placeholder="Set lead" />
+ * </PopoverTrigger>
+ * ```
+ */
+export const PropertyTrigger = React.forwardRef<HTMLButtonElement, PropertyTriggerProps>(
+  function PropertyTrigger(
+    {
+      icon,
+      label,
+      placeholder,
+      hidePlaceholderIcon,
+      ariaLabel,
+      disabled,
+      readOnly,
+      variant = 'ghost',
+      controlSize,
+      className,
+      ...rest
+    },
+    ref,
+  ): React.JSX.Element {
+    const hasValue = label !== null && label !== undefined && label !== '';
+
+    if (readOnly) {
+      if (!hasValue) return <ReadOnlyEmptyValue ariaLabel={ariaLabel} className={className} />;
+      return (
+        <span
+          className={cn(
+            'text-on-surface text-body-medium inline-flex min-w-0 items-center gap-2',
+            className,
+          )}
+        >
+          <PropertyValueContent icon={icon} label={label} />
+        </span>
+      );
+    }
+
+    return (
+      <Button
+        ref={ref}
+        type="button"
+        variant={variant}
+        {...triggerSize(controlSize)}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        className={triggerClassName(controlSize, hasValue, className)}
+        {...rest}
+      >
+        {hasValue ? (
+          <PropertyValueContent icon={icon} label={label} />
+        ) : (
+          <PropertyPlaceholderContent
+            icon={icon}
+            placeholder={placeholder}
+            hidePlaceholderIcon={hidePlaceholderIcon}
+          />
+        )}
+      </Button>
+    );
+  },
+);
+
+interface PropertyValueContentProps {
+  readonly icon: React.ReactNode | undefined;
+  readonly label: React.ReactNode;
+}
+
+interface PropertyPlaceholderContentProps {
+  readonly icon: React.ReactNode | undefined;
+  readonly placeholder: string;
+  readonly hidePlaceholderIcon: boolean | undefined;
+}
+
+interface ReadOnlyEmptyValueProps {
+  readonly ariaLabel: string | undefined;
+  readonly className: string | undefined;
+}
+
 /** The button's size: the compact legacy step, or the control step a host asked for. */
 function triggerSize(
   controlSize: ControlSize | undefined,
@@ -108,10 +197,28 @@ function triggerClassName(
   );
 }
 
-/** Props for {@link ReadOnlyEmptyValue}. */
-interface ReadOnlyEmptyValueProps {
-  readonly ariaLabel: string | undefined;
-  readonly className: string | undefined;
+function PropertyValueContent({ icon, label }: PropertyValueContentProps): React.JSX.Element {
+  return (
+    <>
+      {icon ? (
+        <span aria-hidden="true" className="flex shrink-0 items-center">
+          {icon}
+        </span>
+      ) : null}
+      <span className="truncate">{label}</span>
+    </>
+  );
+}
+
+function PropertyPlaceholderContent({
+  icon,
+  placeholder,
+  hidePlaceholderIcon,
+}: PropertyPlaceholderContentProps): React.JSX.Element {
+  const leading = hidePlaceholderIcon
+    ? null
+    : (icon ?? <Plus aria-hidden="true" className="size-4 shrink-0 opacity-70" />);
+  return <PropertyValueContent icon={leading} label={placeholder} />;
 }
 
 /**
@@ -157,93 +264,3 @@ function ReadOnlyEmptyValue({ ariaLabel, className }: ReadOnlyEmptyValueProps): 
     </TooltipProvider>
   );
 }
-
-/**
- * The compact picker trigger.
- *
- * @remarks
- * Forwards its ref so it can be the `asChild` child of a Radix `DropdownMenuTrigger` /
- * `PopoverTrigger`. The picker shells pass their menu props through; this component only
- * renders the visible affordance.
- *
- * @example
- * ```tsx
- * <PopoverTrigger asChild>
- *   <PropertyTrigger icon={<ActorAvatar … />} label="Ada" placeholder="Set lead" />
- * </PopoverTrigger>
- * ```
- */
-export const PropertyTrigger = React.forwardRef<HTMLButtonElement, PropertyTriggerProps>(
-  function PropertyTrigger(
-    {
-      icon,
-      label,
-      placeholder,
-      hidePlaceholderIcon,
-      ariaLabel,
-      disabled,
-      readOnly,
-      variant = 'ghost',
-      controlSize,
-      className,
-      ...rest
-    },
-    ref,
-  ): React.JSX.Element {
-    const hasValue = label !== null && label !== undefined && label !== '';
-
-    if (readOnly) {
-      if (!hasValue) return <ReadOnlyEmptyValue ariaLabel={ariaLabel} className={className} />;
-      return (
-        <span
-          className={cn(
-            'text-on-surface text-body-medium inline-flex min-w-0 items-center gap-2',
-            className,
-          )}
-        >
-          {icon ? (
-            <span aria-hidden="true" className="flex shrink-0 items-center">
-              {icon}
-            </span>
-          ) : null}
-          <span className="truncate">{label}</span>
-        </span>
-      );
-    }
-
-    return (
-      <Button
-        ref={ref}
-        type="button"
-        variant={variant}
-        {...triggerSize(controlSize)}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        className={triggerClassName(controlSize, hasValue, className)}
-        {...rest}
-      >
-        {hasValue ? (
-          <>
-            {icon ? (
-              <span aria-hidden="true" className="flex shrink-0 items-center">
-                {icon}
-              </span>
-            ) : null}
-            <span className="truncate">{label}</span>
-          </>
-        ) : (
-          <>
-            {hidePlaceholderIcon ? null : icon ? (
-              <span aria-hidden="true" className="flex shrink-0 items-center">
-                {icon}
-              </span>
-            ) : (
-              <Plus aria-hidden="true" className="size-4 shrink-0 opacity-70" />
-            )}
-            <span className="truncate">{placeholder}</span>
-          </>
-        )}
-      </Button>
-    );
-  },
-);

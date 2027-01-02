@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CONNECTOR_PROVIDER_IDS } from '@docket/connections/provider-catalog-contract';
 
 import { MockConnector } from '../src/mock-connector';
-import { RESOURCE_SEARCH_CAPABLE_PROVIDERS } from '../src/resource-search';
+import { isResourceSearchClient, RESOURCE_SEARCH_CAPABLE_PROVIDERS } from '../src/resource-search';
 import { assertDefined } from '@docket/test-utils';
 
 describe('the resource-search capability', () => {
@@ -60,6 +60,21 @@ describe('the resource-search capability', () => {
     await expect(
       assertDefined(search).resolveResource({ externalId: 'nope' }),
     ).resolves.toBeUndefined();
+  });
+
+  it('detects objects implementing the resource-search capability', () => {
+    expect(isResourceSearchClient({})).toBe(false);
+    expect(
+      isResourceSearchClient({
+        searchResources: async () => ({ resources: [], truncated: false }),
+      }),
+    ).toBe(false);
+    expect(
+      isResourceSearchClient({
+        searchResources: async () => ({ resources: [], truncated: false }),
+        resolveResource: async () => undefined,
+      }),
+    ).toBe(true);
   });
 
   it("maps every fixture into Docket's own taxonomy rather than a provider MIME type", async () => {

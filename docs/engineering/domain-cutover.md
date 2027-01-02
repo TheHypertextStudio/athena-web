@@ -443,18 +443,21 @@ The sender address is read from configuration, never hard-coded:
 
 ```ts
 // packages/mail/src/transport.ts
+const senders = resolveMailSenders(env);
+if (!senders) throw new Error("Missing required production mail config: MAIL_FROM");
 const apiKey = realEnvValue(env.RESEND_API_KEY);
-const from = realEnvValue(env.MAIL_FROM);
-if (!apiKey || !from) {
-  throw new Error("Missing required production mail config: RESEND_API_KEY and MAIL_FROM");
-}
-return new RealMailer({ endpoint: RESEND_EMAIL_ENDPOINT, apiKey, from });
+return apiKey
+  ? new RealMailer({ endpoint: RESEND_EMAIL_ENDPOINT, apiKey, from: senders.default, senders })
+  : new CloudflareMailer(senders);
 ```
 
-`packages/mail/src/smtp.ts:126` reads the same variable for the local SMTP path, and
-`apps/api/src/container.ts:153` threads the built mailer through the container. Production refuses
-to boot a mailer at all without both variables, so a silent fallback to some default sender is
-impossible.
+`packages/mail/src/smtp.ts:154` reads the same variable for the local SMTP path, and
+`apps/api/src/container.ts:318` (`buildMailer`, taking `AppRuntimeEnv` derived from `ApiEnv` in
+`apps/api/src/container-runtime-env.ts`) threads the built mailer through the container. Production
+refuses to boot a mailer at all without a replyable `MAIL_FROM` (rejecting `no-reply@` addresses via
+`assertReplyableSender`), sends through Cloudflare Email Service when `RESEND_API_KEY` is unset, and
+sends Athena's two-way mail separately through Resend via `buildAthenaMailerFromEnv` when
+`ATHENA_MAIL_SEND_API_KEY` is set.
 
 ### 7.2 What is not visible, and what that implies
 
@@ -474,18 +477,21 @@ impossible.
 
 ### 7.3 Cutover items
 
-- [ ] **Set `MAIL_FROM` to a Docket/Athena-owned domain.** Target:
-      `Athena <no-reply@<athena-apex>>`, or the interim `Athena <no-reply@athena.hypertext.studio>`
-      while the final name is pending. **Never the bare `@hypertext.studio` studio identity** — that
-      is the specific thing GEN-28 forbids, and it is also the address whose reputation the studio
-      site depends on.
-- [ ] **Verify the sending domain with Resend** and publish the records it issues: SPF (`TXT`,
-      `v=spf1 include:…`), DKIM (`TXT` at `resend._domainkey.<domain>`), and DMARC (`TXT` at
-      `_dmarc.<domain>`, starting `p=none` with an `rua=` address, tightened to `quarantine` once the
-      reports are clean).
-- [ ] **Update the registry example.** `packages/env/src/registry-vars-infra.ts:121` documents
-      `MAIL_FROM` as `"Docket <no-reply@service.hypertext.studio>"`. Change the example to the new
-      mail domain so the contract does not teach the old one.
+- [x] **Set `MAIL_FROM` to a replyable Docket-owned address.** Production uses
+      `Docket <hello@clearthedocket.com>` (plus optional `MAIL_SUPPORT_FROM` =
+      `Docket Support <support@clearthedocket.com>` and `MAIL_SECURITY_FROM` =
+      `Docket Security <security@clearthedocket.com>`). `@docket/mail` rejects `no-reply@`,
+      `noreply@`, `do-not-reply@`, and `mailer-daemon@` at boot. **Never use the bare
+      `@hypertext.studio` studio identity** — that is the specific thing GEN-28 forbids, and it is
+      also the address whose reputation the studio site depends on.
+- [ ] **Verify the sending domains** and publish SPF, DKIM, and DMARC records: Cloudflare Email
+      Service for transactional mail on `clearthedocket.com`, and Resend for Athena's two-way mail
+      on `mail.clearthedocket.com`.
+- [x] **Update the registry example.** `packages/env/src/registry-vars-mail.ts` now documents
+      `MAIL_FROM`, `MAIL_SUPPORT_FROM`, and `MAIL_SECURITY_FROM` with replyable
+      `@clearthedocket.com` examples (`Docket <hello@clearthedocket.com>`,
+      `Docket Support <support@clearthedocket.com>`, and
+      `Docket Security <security@clearthedocket.com>`).
 - [ ] **Prove it, once.** Send one real notification from production and read the received headers.
       They must carry `Authentication-Results: … spf=pass … dkim=pass … dmarc=pass`, and all three
       must say `pass` **for the sender domain**, not merely be present. This step is the
@@ -495,28 +501,28 @@ impossible.
 
 ## 8. The cutover checklist, in order
 
-| #   | Step                                                                   | Requirement | Blocked on                          |
-| --- | ---------------------------------------------------------------------- | ----------- | ----------------------------------- |
-| 1   | Fix the `hypertext.studio` 522 so there is a green baseline            | GEN-27      | Cloudflare account + origin host    |
-| 2   | Export the DNS zone as a before-snapshot                               | GEN-27      | Cloudflare account                  |
-| 3   | Register `<docket-apex>` and `<athena-apex>`                           | GEN-24      | **A purchase**                      |
-| 4   | Create DNS records; add custom domains in Vercel and Cloud Run         | GEN-24      | step 3                              |
-| 5   | Confirm 200 + a SAN-covering certificate on every host                 | GEN-24      | step 4                              |
-| 6   | Add new hosts to `BETTER_AUTH_ALLOWED_HOSTS`, keeping the old ones     | GEN-26      | step 5                              |
-| 7   | Register the new OAuth redirect URIs alongside the old ones            | GEN-26      | each provider's console             |
-| 8   | Generate and safely store recovery codes                               | GEN-26      | a signed-in session on the OLD host |
-| 9   | Flip `WEB_URL`, `API_URL`, `ADMIN_URL`; deploy both apps               | GEN-24/25   | step 6                              |
-| 10  | Flip `PASSKEY_RP_ID`; redeploy API **and** web together                | GEN-26      | step 8                              |
-| 11  | Complete a real `/recover` + fresh-passkey sign-in on the new host     | GEN-26      | **a human at a browser**            |
-| 12  | Set `NEXT_PUBLIC_SUPPORT_EMAIL`; verify the mailbox receives           | GEN-25      | step 3                              |
-| 13  | Set `MAIL_FROM`; verify the domain with Resend; publish SPF/DKIM/DMARC | GEN-28      | step 3                              |
-| 14  | Send one production notification; confirm all three checks pass        | GEN-28      | **the author**                      |
-| 15  | Redirect `docket.hypertext.studio` 301/308 to the new apex             | GEN-25      | step 11                             |
-| 16  | Re-crawl for `hypertext.studio` hostnames; expect zero                 | GEN-25      | step 15                             |
-| 17  | Prune old hosts from `BETTER_AUTH_ALLOWED_HOSTS` and old redirect URIs | GEN-26      | step 11                             |
-| 18  | Diff the DNS zone against step 2; confirm the studio apex is 200       | GEN-27      | step 15                             |
-| 19  | `pnpm domain:check legacy`; repoint every script/CI reference it lists | GEN-25      | step 3                              |
-| 20  | `pnpm domain:check hosts` and `probe`; both exit 0                     | GEN-24/25   | step 9                              |
+| #   | Step                                                                                   | Requirement | Blocked on                          |
+| --- | -------------------------------------------------------------------------------------- | ----------- | ----------------------------------- |
+| 1   | Fix the `hypertext.studio` 522 so there is a green baseline                            | GEN-27      | Cloudflare account + origin host    |
+| 2   | Export the DNS zone as a before-snapshot                                               | GEN-27      | Cloudflare account                  |
+| 3   | Register `<docket-apex>` and `<athena-apex>`                                           | GEN-24      | **A purchase**                      |
+| 4   | Create DNS records; add custom domains in Vercel and Cloud Run                         | GEN-24      | step 3                              |
+| 5   | Confirm 200 + a SAN-covering certificate on every host                                 | GEN-24      | step 4                              |
+| 6   | Add new hosts to `BETTER_AUTH_ALLOWED_HOSTS`, keeping the old ones                     | GEN-26      | step 5                              |
+| 7   | Register the new OAuth redirect URIs alongside the old ones                            | GEN-26      | each provider's console             |
+| 8   | Generate and safely store recovery codes                                               | GEN-26      | a signed-in session on the OLD host |
+| 9   | Flip `WEB_URL`, `API_URL`, `ADMIN_URL`; deploy both apps                               | GEN-24/25   | step 6                              |
+| 10  | Flip `PASSKEY_RP_ID`; redeploy API **and** web together                                | GEN-26      | step 8                              |
+| 11  | Complete a real `/recover` + fresh-passkey sign-in on the new host                     | GEN-26      | **a human at a browser**            |
+| 12  | Set `NEXT_PUBLIC_SUPPORT_EMAIL`; verify the mailbox receives                           | GEN-25      | step 3                              |
+| 13  | Set replyable `MAIL_FROM` (`hello@`/`support@`/`security@`); verify DNS/SPF/DKIM/DMARC | GEN-28      | step 3                              |
+| 14  | Send one production notification; confirm all three checks pass                        | GEN-28      | **the author**                      |
+| 15  | Redirect `docket.hypertext.studio` 301/308 to the new apex                             | GEN-25      | step 11                             |
+| 16  | Re-crawl for `hypertext.studio` hostnames; expect zero                                 | GEN-25      | step 15                             |
+| 17  | Prune old hosts from `BETTER_AUTH_ALLOWED_HOSTS` and old redirect URIs                 | GEN-26      | step 11                             |
+| 18  | Diff the DNS zone against step 2; confirm the studio apex is 200                       | GEN-27      | step 15                             |
+| 19  | `pnpm domain:check legacy`; repoint every script/CI reference it lists                 | GEN-25      | step 3                              |
+| 20  | `pnpm domain:check hosts` and `probe`; both exit 0                                     | GEN-24/25   | step 9                              |
 
 Set `PUBLIC_ROOT_DOMAIN` at step 9 alongside `WEB_URL`/`API_URL`: it is what makes `admin`, the
 brief host, the custom-domain target, and the support address follow without four more variables,

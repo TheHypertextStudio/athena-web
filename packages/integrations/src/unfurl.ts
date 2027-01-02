@@ -40,151 +40,7 @@ export interface Unfurler {
   unfurl(url: string): Promise<UnfurlOutcome>;
 }
 
-/**
- * Bounds tighter than the MCP defaults.
- *
- * @remarks
- * An unfurl is a background nicety on a page the user is already looking at, so it must never
- * become a way to tie up a request slot. Four seconds total is generous for a `<head>`.
- */
-const UNFURL_LIMITS: SafeNetworkLimits = {
-  maxRedirects: 3,
-  connectTimeoutMs: 2_000,
-  overallTimeoutMs: 4_000,
-  maxHeaderBytes: 16 * 1024,
-  maxBodyBytes: 512 * 1024,
-};
-
-/** Content types worth parsing. Anything else is described from its headers, not opened. */
-const PARSEABLE = ['text/html', 'application/xhtml+xml'];
-
-/** Read one HTML attribute out of a tag, tolerating single, double, and unquoted values. */
-function attr(tag: string, name: string): string | undefined {
-  const pattern = new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i');
-  const match = pattern.exec(tag);
-  if (!match) return undefined;
-  const value = match[2] ?? match[3] ?? match[4];
-  return value === undefined || value === '' ? undefined : decodeEntities(value);
-}
-
-/** Decode the handful of entities that actually show up in titles and descriptions. */
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0?39;|&apos;/gi, "'")
-    .replace(/&nbsp;/gi, ' ')
-    .trim();
-}
-
-/** Resolve a possibly-relative URL against the page it was found on, dropping anything unsafe. */
-function absolute(href: string | undefined, base: string): string | undefined {
-  if (href === undefined) return undefined;
-  try {
-    const resolved = new URL(href, base);
-    // Only https survives. An http or data icon URL would be loaded by the *reader's* browser,
-    // so a permissive rule here becomes mixed content or a tracking pixel on every render.
-    return resolved.protocol === 'https:' ? resolved.toString() : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Map an OpenGraph `og:type` onto Docket's own taxonomy. */
-function typeForOgType(ogType: string | undefined): ExternalResourceType {
-  if (ogType === undefined) return 'page';
-  if (ogType.startsWith('video')) return 'video';
-  if (ogType.startsWith('image')) return 'image';
-  if (ogType === 'article' || ogType === 'website') return 'page';
-  return 'page';
-}
-
-/**
- * Extract display metadata from an HTML head.
- *
- * @remarks
- * Pure, so the whole extraction story is testable from fixture strings with no network at all.
- * Precedence per field is OpenGraph, then Twitter card, then the plain HTML element, because that
- * is the order of increasing genericness: `og:title` is what a publisher chose to be shared as,
- * and `<title>` is often padded with the site name.
- *
- * @param html - Response text; only the part up to `</head>` is examined.
- * @param finalUrl - The URL after redirects, used to resolve relative icons.
- * @returns The metadata, with absent fields left undefined rather than guessed.
- *
- * @example
- * ```typescript
- * parseHeadMetadata('<head><meta property="og:title" content="Plan"></head>', 'https://x/');
- * // { title: 'Plan', ... }
- * ```
- */
-export function parseHeadMetadata(html: string, finalUrl: string): UnfurlMetadata {
-  const headEnd = html.search(/<\/head\s*>/i);
-  const head = headEnd === -1 ? html.slice(0, 128 * 1024) : html.slice(0, headEnd);
-
-  const metas = head.match(/<meta\b[^>]*>/gi) ?? [];
-  const byKey = new Map<string, string>();
-  for (const tag of metas) {
-    const key = (attr(tag, 'property') ?? attr(tag, 'name'))?.toLowerCase();
-    const content = attr(tag, 'content');
-    if (key !== undefined && content !== undefined && !byKey.has(key)) byKey.set(key, content);
-  }
-
-  const links = head.match(/<link\b[^>]*>/gi) ?? [];
-  let iconHref: string | undefined;
-  for (const tag of links) {
-    const rel = attr(tag, 'rel')?.toLowerCase();
-    if (rel === undefined) continue;
-    const rels = rel.split(/\s+/);
-    if (rels.includes('icon') || rels.includes('shortcut') || rels.includes('apple-touch-icon')) {
-      iconHref ??= attr(tag, 'href');
-    }
-  }
-
-  const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(head);
-  const documentTitle = titleTag?.[1] === undefined ? undefined : decodeEntities(titleTag[1]);
-
-  const title = byKey.get('og:title') ?? byKey.get('twitter:title') ?? documentTitle;
-  const description =
-    byKey.get('og:description') ?? byKey.get('twitter:description') ?? byKey.get('description');
-  const image = byKey.get('og:image') ?? byKey.get('twitter:image');
-
-  return {
-    title: title === '' ? undefined : title,
-    description: description === '' ? undefined : description,
-    siteName: byKey.get('og:site_name') ?? new URL(finalUrl).hostname,
-    // Fall back to the conventional location so a site with no declared icon still gets a glyph.
-    iconUrl: absolute(iconHref, finalUrl) ?? absolute('/favicon.ico', finalUrl),
-    thumbnailUrl: absolute(image, finalUrl),
-    resourceType: typeForOgType(byKey.get('og:type')),
-  };
-}
-
-/** Describe a resource we fetched but will not parse, from what its headers already told us. */
-function metadataFromHeaders(finalUrl: string, contentType: string): UnfurlMetadata {
-  const url = new URL(finalUrl);
-  const lastSegment = url.pathname.split('/').filter(Boolean).at(-1);
-  const type: ExternalResourceType = contentType.startsWith('image/')
-    ? 'image'
-    : contentType.startsWith('video/')
-      ? 'video'
-      : contentType === 'application/pdf'
-        ? 'pdf'
-        : 'file';
-  return {
-    // Derived from the URL we actually reached, not invented: a filename is a real fact about it.
-    title: lastSegment === undefined ? undefined : decodeURIComponent(lastSegment),
-    description: undefined,
-    siteName: url.hostname,
-    iconUrl: absolute('/favicon.ico', finalUrl),
-    thumbnailUrl: undefined,
-    resourceType: type,
-  };
-}
-
-/** Fetches real URLs through the hardened boundary. */
+/** Fetches real URLs through the hardened outbound boundary. */
 export class RealUnfurler implements Unfurler {
   readonly #fetch: typeof safeOutboundFetch;
 
@@ -198,16 +54,10 @@ export class RealUnfurler implements Unfurler {
     this.#fetch = fetchImpl;
   }
 
+  /** Fetch and extract preview metadata for an HTTPS URL. */
   async unfurl(url: string): Promise<UnfurlOutcome> {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return { status: 'unsupported' };
-    }
-    // http:// is refused rather than upgraded. Fetching it would leak the request in cleartext,
-    // and guessing at https would attribute metadata to a URL nobody wrote.
-    if (parsed.protocol !== 'https:') return { status: 'unsupported' };
+    const parsed = parseHttpsUrl(url);
+    if (!parsed) return { status: 'unsupported' };
 
     try {
       const response = await this.#fetch(parsed, {
@@ -230,14 +80,10 @@ export class RealUnfurler implements Unfurler {
 
 /** Deterministic fixture unfurler so the build and tests need no outbound network. */
 export class MockUnfurler implements Unfurler {
+  /** Return synthetic metadata derived from the URL path without touching the network. */
   async unfurl(url: string): Promise<UnfurlOutcome> {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return { status: 'unsupported' };
-    }
-    if (parsed.protocol !== 'https:') return { status: 'unsupported' };
+    const parsed = parseHttpsUrl(url);
+    if (!parsed) return { status: 'unsupported' };
     const slug = parsed.pathname.split('/').filter(Boolean).at(-1) ?? parsed.hostname;
     return Promise.resolve({
       status: 'ok',
@@ -251,4 +97,165 @@ export class MockUnfurler implements Unfurler {
       },
     });
   }
+}
+
+/**
+ * Extract display metadata from an HTML head.
+ *
+ * @remarks
+ * Pure, so extraction is testable from fixture strings with no network. Precedence per field is
+ * OpenGraph, then Twitter card, then the plain HTML element, because `og:title` reflects the
+ * publisher's share title while `<title>` is often padded with the site name.
+ *
+ * @param html - Response text; only the part up to `</head>` is examined.
+ * @param finalUrl - The URL after redirects, used to resolve relative icons.
+ * @returns The metadata, with absent fields left undefined rather than guessed.
+ */
+export function parseHeadMetadata(html: string, finalUrl: string): UnfurlMetadata {
+  const head = extractHeadHtml(html);
+  const byKey = collectMetaTags(head);
+  const iconHref = findIconHref(head);
+  const title = nonEmpty(
+    byKey.get('og:title') ?? byKey.get('twitter:title') ?? extractDocumentTitle(head),
+  );
+  const description = nonEmpty(
+    byKey.get('og:description') ?? byKey.get('twitter:description') ?? byKey.get('description'),
+  );
+  const image = byKey.get('og:image') ?? byKey.get('twitter:image');
+
+  return {
+    title,
+    description,
+    siteName: byKey.get('og:site_name') ?? new URL(finalUrl).hostname,
+    // Fall back to the conventional location so a site with no declared icon still gets a glyph.
+    iconUrl: absolute(iconHref, finalUrl) ?? absolute('/favicon.ico', finalUrl),
+    thumbnailUrl: absolute(image, finalUrl),
+    resourceType: typeForOgType(byKey.get('og:type')),
+  };
+}
+
+/**
+ * Bounds tighter than the MCP defaults.
+ *
+ * @remarks
+ * An unfurl is a background nicety on a page the user is already looking at, so it must never
+ * become a way to tie up a request slot. Four seconds total is generous for a `<head>`.
+ */
+const UNFURL_LIMITS: SafeNetworkLimits = {
+  maxRedirects: 3,
+  connectTimeoutMs: 2_000,
+  overallTimeoutMs: 4_000,
+  maxHeaderBytes: 16 * 1024,
+  maxBodyBytes: 512 * 1024,
+};
+
+/** Content types worth parsing. Anything else is described from its headers, not opened. */
+const PARSEABLE = ['text/html', 'application/xhtml+xml'];
+
+const ICON_RELS = new Set(['icon', 'shortcut', 'apple-touch-icon']);
+
+function parseHttpsUrl(raw: string): URL | null {
+  try {
+    const parsed = new URL(raw);
+    // http:// is refused rather than upgraded. Fetching it would leak the request in cleartext,
+    // and guessing at https would attribute metadata to a URL nobody wrote.
+    return parsed.protocol === 'https:' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractHeadHtml(html: string): string {
+  const headEnd = html.search(/<\/head\s*>/i);
+  return headEnd === -1 ? html.slice(0, 128 * 1024) : html.slice(0, headEnd);
+}
+
+function collectMetaTags(head: string): Map<string, string> {
+  const byKey = new Map<string, string>();
+  for (const tag of head.match(/<meta\b[^>]*>/gi) ?? []) {
+    const key = (attr(tag, 'property') ?? attr(tag, 'name'))?.toLowerCase();
+    const content = attr(tag, 'content');
+    if (key !== undefined && content !== undefined && !byKey.has(key)) byKey.set(key, content);
+  }
+  return byKey;
+}
+
+function findIconHref(head: string): string | undefined {
+  for (const tag of head.match(/<link\b[^>]*>/gi) ?? []) {
+    const rel = attr(tag, 'rel')?.toLowerCase();
+    if (rel === undefined) continue;
+    if (rel.split(/\s+/).some((token) => ICON_RELS.has(token))) {
+      const href = attr(tag, 'href');
+      if (href !== undefined) return href;
+    }
+  }
+  return undefined;
+}
+
+function extractDocumentTitle(head: string): string | undefined {
+  const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(head);
+  return titleTag?.[1] === undefined ? undefined : decodeEntities(titleTag[1]);
+}
+
+function nonEmpty(value: string | undefined): string | undefined {
+  return value === '' ? undefined : value;
+}
+
+function attr(tag: string, name: string): string | undefined {
+  const pattern = new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i');
+  const match = pattern.exec(tag);
+  if (!match) return undefined;
+  const value = match[2] ?? match[3] ?? match[4];
+  return value === undefined || value === '' ? undefined : decodeEntities(value);
+}
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .trim();
+}
+
+function absolute(href: string | undefined, base: string): string | undefined {
+  if (href === undefined) return undefined;
+  try {
+    const resolved = new URL(href, base);
+    // Only https survives. An http or data icon URL would be loaded by the *reader's* browser,
+    // so a permissive rule here becomes mixed content or a tracking pixel on every render.
+    return resolved.protocol === 'https:' ? resolved.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function typeForOgType(ogType: string | undefined): ExternalResourceType {
+  if (ogType === undefined) return 'page';
+  if (ogType.startsWith('video')) return 'video';
+  if (ogType.startsWith('image')) return 'image';
+  return 'page';
+}
+
+function classifyResourceType(contentType: string): ExternalResourceType {
+  if (contentType.startsWith('image/')) return 'image';
+  if (contentType.startsWith('video/')) return 'video';
+  if (contentType === 'application/pdf') return 'pdf';
+  return 'file';
+}
+
+function metadataFromHeaders(finalUrl: string, contentType: string): UnfurlMetadata {
+  const url = new URL(finalUrl);
+  const lastSegment = url.pathname.split('/').filter(Boolean).at(-1);
+  return {
+    // Derived from the URL we actually reached, not invented: a filename is a real fact about it.
+    title: lastSegment === undefined ? undefined : decodeURIComponent(lastSegment),
+    description: undefined,
+    siteName: url.hostname,
+    iconUrl: absolute('/favicon.ico', finalUrl),
+    thumbnailUrl: undefined,
+    resourceType: classifyResourceType(contentType),
+  };
 }

@@ -244,6 +244,13 @@ function strictMode(): boolean {
   return process.env.NODE_ENV !== 'production';
 }
 
+function isReferenceScopeAllowed(definition: ActionDefinition, context: ActionContext): boolean {
+  const subject = context.objects[0];
+  if (subject === undefined) return false;
+  if (!context.objects.every((object) => object.kind === subject.kind)) return false;
+  return definition.id === `${subject.kind}.open` || definition.id === `${subject.kind}.copy`;
+}
+
 /**
  * Decide whether an action applies to a context.
  *
@@ -254,15 +261,7 @@ function strictMode(): boolean {
 function appliesToContext(definition: ActionDefinition, context: ActionContext): boolean {
   const actionScope: unknown = context.actionScope;
   if (actionScope !== 'all' && actionScope !== 'reference') return false;
-  if (actionScope === 'reference') {
-    const subject = context.objects[0];
-    if (
-      subject === undefined ||
-      !context.objects.every((object) => object.kind === subject.kind) ||
-      (definition.id !== `${subject.kind}.open` && definition.id !== `${subject.kind}.copy`)
-    )
-      return false;
-  }
+  if (actionScope === 'reference' && !isReferenceScopeAllowed(definition, context)) return false;
   const kinds = definition.objectKinds;
   if (kinds !== undefined) {
     if (context.objects.length === 0) return false;
@@ -270,6 +269,93 @@ function appliesToContext(definition: ActionDefinition, context: ActionContext):
   }
   if (definition.multi !== true && context.objects.length > 1) return false;
   return definition.appliesTo?.(context) ?? true;
+}
+
+/** Validate a domain's action batch for prefixing, duplicate ids, and duplicate relations. */
+function validateDomainBatch(
+  domain: ActionDomain,
+  definitions: readonly ActionDefinition[],
+  existingDefinitions: readonly ActionDefinition[],
+): void {
+  const seenInBatch = new Set<string>();
+  const seenRelations = new Map<RelationId, ActionId>();
+  for (const definition of existingDefinitions) {
+    if (definition.relationId !== undefined) {
+      seenRelations.set(definition.relationId, definition.id);
+    }
+  }
+  const strict = strictMode();
+  for (const definition of definitions) {
+    if (!definition.id.startsWith(`${domain}.`) || definition.domain !== domain) {
+      throw new MalformedActionIdError(definition.id, domain);
+    }
+    if (seenInBatch.has(definition.id) && strict) {
+      throw new DuplicateActionIdError(definition.id, domain);
+    }
+    seenInBatch.add(definition.id);
+    assertUniqueRelation(definition, seenRelations, strict);
+  }
+}
+
+function assertUniqueRelation(
+  definition: ActionDefinition,
+  seenRelations: Map<RelationId, ActionId>,
+  strict: boolean,
+): void {
+  if (definition.relationId === undefined) return;
+  const owner = seenRelations.get(definition.relationId);
+  if (owner !== undefined && owner !== definition.id && strict) {
+    throw new DuplicateRelationRegistrationError(definition.relationId, owner);
+  }
+  seenRelations.set(definition.relationId, definition.id);
+}
+
+function resolveInvocationId(
+  responsiveness: ActionResponsiveness | undefined,
+  context: ActionContext,
+  receiptRuntime: ActionReceiptRuntime | undefined,
+): string | undefined {
+  if (responsiveness === undefined) return undefined;
+  if (responsiveness.ownership === 'child') return context.parentInvocationId;
+  return receiptRuntime?.begin(responsiveness, context.parentInvocationId);
+}
+
+async function invokeWithReceipt(
+  definition: ActionDefinition,
+  context: ActionContext,
+  receiptRuntime: ActionReceiptRuntime | undefined,
+): Promise<ActionInvocationResult> {
+  const responsiveness = definition.responsiveness;
+  const invocationId = resolveInvocationId(responsiveness, context, receiptRuntime);
+  const actionContext =
+    invocationId === undefined ? context : { ...context, parentInvocationId: invocationId };
+  let observation: ActionAsyncObservation | undefined;
+  let asynchronousWorkStarted = false;
+  try {
+    const work = definition.run(actionContext);
+    if (work instanceof Promise) {
+      asynchronousWorkStarted = true;
+      const shouldObserve = responsiveness?.ownership !== 'child' || invocationId === undefined;
+      observation = shouldObserve
+        ? (receiptRuntime?.observeAsync(definition.id, invocationId, responsiveness) ?? undefined)
+        : undefined;
+      await work;
+    } else if (responsiveness?.ownership === 'root' && invocationId !== undefined) {
+      receiptRuntime?.abandon?.(invocationId);
+    }
+    return { status: 'ran' };
+  } catch (error) {
+    if (
+      !asynchronousWorkStarted &&
+      responsiveness?.ownership === 'root' &&
+      invocationId !== undefined
+    ) {
+      receiptRuntime?.abandon?.(invocationId);
+    }
+    return { status: 'failed', error };
+  } finally {
+    observation?.settle();
+  }
 }
 
 /** Evaluate a definition's label against a context. */
@@ -291,6 +377,30 @@ function sectionRank(section: ActionSection): number {
   return index === -1 ? ACTION_SECTION_ORDER.length : index;
 }
 
+interface OrderedResolvedAction extends ResolvedAction {
+  readonly order: number;
+}
+
+function toResolvedAction(
+  definition: ActionDefinition,
+  context: ActionContext,
+  order: number,
+  invokeAction: () => Promise<ActionInvocationResult>,
+): OrderedResolvedAction {
+  return {
+    id: definition.id,
+    definition,
+    label: labelFor(definition, context),
+    icon: iconFor(definition, context),
+    section: definition.section ?? 'primary',
+    shortcutHint: definition.shortcutHint ?? null,
+    destructive: definition.destructive ?? false,
+    disabledReason: definition.disabledReason?.(context) ?? null,
+    invoke: invokeAction,
+    order,
+  };
+}
+
 /**
  * Create an action registry.
  *
@@ -299,24 +409,12 @@ function sectionRank(section: ActionSection): number {
  * Tests create their own so registrations never leak between cases.
  *
  * @returns A fresh, empty {@link ActionRegistry}.
- *
- * @example
- * ```ts
- * const registry = createActionRegistry();
- * registry.register('task', TASK_ACTIONS);
- * await registry.invoke('task.complete', () => ({
- *   objects: [task],
- *   source: 'shortcut',
- *   organizationId: orgId,
- * }));
- * ```
  */
 export function createActionRegistry(options: ActionRegistryOptions = {}): ActionRegistry {
   const domains = new Map<ActionDomain, DomainRegistration>();
   const listeners = new Set<() => void>();
   let version = 0;
 
-  /** Flatten the per-domain buckets in a stable order. */
   function flatten(): readonly ActionDefinition[] {
     const flat: ActionDefinition[] = [];
     for (const registration of domains.values()) flat.push(...registration.definitions);
@@ -329,7 +427,6 @@ export function createActionRegistry(options: ActionRegistryOptions = {}): Actio
   }
 
   function register(domain: ActionDomain, definitions: readonly ActionDefinition[]): () => void {
-    /** Release one hold on the domain, removing it when the last one goes. */
     function release(): void {
       const held = domains.get(domain);
       if (held?.definitions !== definitions) return;
@@ -350,30 +447,7 @@ export function createActionRegistry(options: ActionRegistryOptions = {}): Actio
       throw new DuplicateDomainRegistrationError(domain);
     }
 
-    const seenInBatch = new Set<string>();
-    const seenRelations = new Map<RelationId, ActionId>();
-    for (const definition of flatten()) {
-      if (definition.relationId !== undefined) {
-        seenRelations.set(definition.relationId, definition.id);
-      }
-    }
-    for (const definition of definitions) {
-      if (!definition.id.startsWith(`${domain}.`) || definition.domain !== domain) {
-        throw new MalformedActionIdError(definition.id, domain);
-      }
-      if (seenInBatch.has(definition.id) && strictMode()) {
-        throw new DuplicateActionIdError(definition.id, domain);
-      }
-      seenInBatch.add(definition.id);
-      if (definition.relationId !== undefined) {
-        const owner = seenRelations.get(definition.relationId);
-        if (owner !== undefined && owner !== definition.id && strictMode()) {
-          throw new DuplicateRelationRegistrationError(definition.relationId, owner);
-        }
-        seenRelations.set(definition.relationId, definition.id);
-      }
-    }
-
+    validateDomainBatch(domain, definitions, flatten());
     domains.set(domain, { definitions, refs: 1 });
     notify();
     return release;
@@ -405,61 +479,16 @@ export function createActionRegistry(options: ActionRegistryOptions = {}): Actio
     if (disabledReason !== null) {
       return { status: 'skipped', reason: 'disabled', detail: disabledReason };
     }
-    const responsiveness = definition.responsiveness;
-    const invocationId =
-      responsiveness === undefined
-        ? undefined
-        : responsiveness.ownership === 'child'
-          ? context.parentInvocationId
-          : options.receiptRuntime?.begin(responsiveness, context.parentInvocationId);
-    const actionContext =
-      invocationId === undefined ? context : { ...context, parentInvocationId: invocationId };
-    let observation: ActionAsyncObservation | undefined;
-    let asynchronousWorkStarted = false;
-    try {
-      const work = definition.run(actionContext);
-      if (work instanceof Promise) {
-        asynchronousWorkStarted = true;
-        if (responsiveness?.ownership !== 'child' || invocationId === undefined) {
-          observation =
-            options.receiptRuntime?.observeAsync(definition.id, invocationId, responsiveness) ??
-            undefined;
-        }
-        await work;
-      } else if (responsiveness?.ownership === 'root' && invocationId !== undefined) {
-        options.receiptRuntime?.abandon?.(invocationId);
-      }
-      return { status: 'ran' };
-    } catch (error) {
-      if (
-        !asynchronousWorkStarted &&
-        responsiveness?.ownership === 'root' &&
-        invocationId !== undefined
-      ) {
-        options.receiptRuntime?.abandon?.(invocationId);
-      }
-      return { status: 'failed', error };
-    } finally {
-      observation?.settle();
-    }
+    return invokeWithReceipt(definition, context, options.receiptRuntime);
   }
 
   function resolve(resolveContext: ActionContextResolver): readonly ResolvedAction[] {
     const context = resolveContext();
-    const applicable = flatten().filter((definition) => appliesToContext(definition, context));
-    return applicable
-      .map((definition, order): ResolvedAction & { readonly order: number } => ({
-        id: definition.id,
-        definition,
-        label: labelFor(definition, context),
-        icon: iconFor(definition, context),
-        section: definition.section ?? 'primary',
-        shortcutHint: definition.shortcutHint ?? null,
-        destructive: definition.destructive ?? false,
-        disabledReason: definition.disabledReason?.(context) ?? null,
-        invoke: () => invoke(definition.id, resolveContext),
-        order,
-      }))
+    return flatten()
+      .filter((definition) => appliesToContext(definition, context))
+      .map((definition, order) =>
+        toResolvedAction(definition, context, order, () => invoke(definition.id, resolveContext)),
+      )
       .sort((a, b) => sectionRank(a.section) - sectionRank(b.section) || a.order - b.order)
       .map(({ order: _order, ...action }) => action);
   }

@@ -125,18 +125,18 @@ The path is strictly two-stage and both stages are Docket entities:
    provider's `Observer` adapter, normalizes to a canonical draft, and inserts an `event` row inside a
    transaction (`:259–281`), fanning out recipients in the same transaction (`:292`).
 
-Two adapters exist in `packages/integrations/src` but are **not wired**, and this inventory records
+One adapter exists in `packages/integrations/src` but is **not wired**, and this inventory records
 that rather than implying coverage:
 
-- `observer-slack.ts` — exported from the package index, and Slack OAuth connect exists
-  (`apps/api/src/routes/integrations-slack.ts`), but there is no `/slack` ingest route and
-  `buildObserver` (`apps/api/src/container.ts:225–236`) has no `slack` case; it throws
-  `No active observer implementation for legacy provider`.
 - `observer-discord.ts` — present in the package but **not exported** from
   `packages/integrations/src/index.ts` and referenced only by its own test
   (`packages/integrations/tests/observers/observer-discord.test.ts`).
 
-Neither is a hub violation — an unwired adapter moves no data — but calling them "connectors" would
+`observer-slack.ts` is wired: `apps/api/src/routes/ingest.ts:302` registers `POST /slack`, and
+`buildObserver` (`apps/api/src/container.ts:262–287`, accepting `AppRuntimeEnv` derived from
+`ApiEnv` in `apps/api/src/container-runtime-env.ts`) returns `RealSlackObserver` for `'slack'`.
+
+An unwired adapter moves no data, so it is not a hub violation, but calling it a "connector" would
 overstate the inventory.
 
 ### 3 — Calendar sync modules
@@ -167,12 +167,12 @@ Listed for completeness so the inventory is exhaustive, and marked as out of sco
 external-to-external question because they carry _notifications_, never work data, and are all
 one-directional:
 
-| Channel          | Port                                                | Vendor binding                                                                                         |
-| ---------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Email            | `packages/integrations/src/mail.ts`                 | Resend, via `RESEND_API_KEY` (`scripts/production-secrets.ts:34`)                                      |
-| SMS              | `packages/integrations/src/sms.ts:31` (`SmsSender`) | none — `SMS_ENDPOINT` / `SMS_API_KEY` / `SMS_FROM` (`packages/env/src/registry-vars-infra.ts:124–148`) |
-| Web push         | `packages/integrations/src/push.ts`                 | VAPID                                                                                                  |
-| Athena execution | `apps/runner`                                       | Cloudflare Queues / Workflows                                                                          |
+| Channel          | Port                                                | Vendor binding                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email            | `@docket/mail` (`packages/mail/src/transport.ts`)   | Cloudflare Email Service by default (`hello@`, `support@`, `security@clearthedocket.com`); Resend when `RESEND_API_KEY` is set or for Athena two-way mail via `ATHENA_MAIL_SEND_API_KEY` |
+| SMS              | `packages/integrations/src/sms.ts:31` (`SmsSender`) | none — `SMS_ENDPOINT` / `SMS_API_KEY` / `SMS_FROM` (`packages/env/src/registry-vars-infra.ts:124–148`)                                                                                   |
+| Web push         | `packages/integrations/src/push.ts`                 | VAPID                                                                                                                                                                                    |
+| Athena execution | `apps/runner`                                       | Cloudflare Queues / Workflows                                                                                                                                                            |
 
 ---
 
@@ -277,10 +277,9 @@ return;` and sources its target from a Docket `attachment` row.
 Product source is owned by other lanes; this document records what inspection found and fixes
 nothing.
 
-1. **Unwired observer adapters.** `observer-slack.ts` and `observer-discord.ts` exist without ingest
-   routes (`ingest.ts:131–132` registers only `/linear` and `/github`; `container.ts:234` throws for
-   any other provider). Slack OAuth connect is shipped, so a user can connect Slack and receive no
-   events. Not a hub violation; an inventory honesty note.
+1. **Unwired observer adapter.** `observer-discord.ts` exists without an ingest route or export.
+   Not a hub violation; an inventory honesty note. (`observer-slack.ts` is now wired in both
+   `apps/api/src/routes/ingest.ts:302` and `buildObserver` in `apps/api/src/container.ts:262–287`.)
 2. **`gtasks` has no canonical `sourceSystem`.** `provider-catalog.ts:108–116` sets
    `sourceSystem: null` for Google Tasks, so its work syncs into `task` but never appears in the
    `event` stream with a source badge. A gap in activity attribution, not in the hub shape.

@@ -1,20 +1,17 @@
 'use client';
 
 /** The workspace Library: full-corpus resource search and work-context browsing. */
-import type { ExternalResourceType } from '@docket/connections/resource-provider-contract';
-import type { SearchDocumentKind, SearchOut, SearchResult } from '../../lib/contracts/search';
 import {
-  type Column,
   EntityTable,
   type EntityTableGroup,
   EmptyState,
   useOwnPageScroll,
 } from '@docket/ui/components';
-import { Library, Link as LinkIcon, RefreshCw, type LucideIcon } from '@docket/ui/icons';
+import { Library, Link as LinkIcon, RefreshCw } from '@docket/ui/icons';
 import { Separator, Skeleton } from '@docket/ui/primitives';
-import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import {
   type JSX,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -23,19 +20,22 @@ import {
   useState,
 } from 'react';
 
-import { SEARCH_KIND_ICON } from '@/components/command-palette/use-hub-search';
-import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
-import { InPageSearchField } from '@/components/in-page-search/in-page-search-field';
+import {
+  PartialLoadBanner,
+  type QueryFailureSource,
+  QueryLoadFailure,
+} from '@/components/feedback';
 import { InPageFindButton } from '@/components/in-page-search/in-page-find-button';
+import { InPageSearchField } from '@/components/in-page-search/in-page-search-field';
 import { useInPageSearchTarget } from '@/components/in-page-search/in-page-search-provider';
-import { RESOURCE_TYPE_ICON } from '@/components/mentions/mention-glyphs';
-import { relativeTime } from '@/components/project-detail/format-time';
 import { applyView, EMPTY_GROUP_ID } from '@/components/views/apply-view';
 import { FilterToolbar } from '@/components/views/filter-toolbar';
 import { PageHeader, PageHeading, PageTitle } from '@/components/views/page-layout';
 import { type UseViewStateDefaults, useViewState } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
 import { useAppSearchParams } from '@/lib/app-location';
+import type { SearchOut, SearchResult } from '@/lib/contracts/search';
+import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import {
   apiInfiniteQueryOptions,
   apiQueryOptions,
@@ -45,20 +45,13 @@ import {
 } from '@/lib/query';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
-import { buildLibrarySearchQuery, libraryQueryKeyPart, mergeLibraryPages } from './library-data';
 import { LibraryAside, libraryListClass } from './library-aside';
-import { fileFormatIcon } from './resource-icon';
-import { useLibraryAside } from './use-library-aside';
+import { contextIcon, LIBRARY_COLUMNS, LibraryGlyph } from './library-columns';
+import { buildLibrarySearchQuery, libraryQueryKeyPart, mergeLibraryPages } from './library-data';
+import { buildResourceCatalog, LIBRARY_KINDS } from './resource-catalog';
 import { resourcePageHref } from './resource-ref';
 import { LibraryRowLink, refForRow } from './resource-row-link';
-import {
-  buildResourceCatalog,
-  LIBRARY_KINDS,
-  sourceLabel,
-  sourceOf,
-  libraryTypesOf,
-  titleResolved,
-} from './resource-catalog';
+import { useLibraryAside } from './use-library-aside';
 
 const SEARCH_DEBOUNCE_MS = 180;
 const LIBRARY_VIEW_DEFAULTS: UseViewStateDefaults = { groupBy: { field: 'usedIn' } };
@@ -70,49 +63,37 @@ export interface LibraryClientProps {
   readonly orgId: string;
 }
 
-/** Pick the most specific glyph already used by resource mentions and search. */
-function glyphFor(row: SearchResult): LucideIcon {
-  const resourceType = row.facets['resourceType'];
-  if (typeof resourceType === 'string' && resourceType in RESOURCE_TYPE_ICON) {
-    return RESOURCE_TYPE_ICON[resourceType as ExternalResourceType];
-  }
-  if (libraryTypesOf(row).includes('document')) return RESOURCE_TYPE_ICON.document;
-  if (row.facets['attachmentKind'] === 'file') {
-    const mimeType = typeof row.facets['mimeType'] === 'string' ? row.facets['mimeType'] : null;
-    return fileFormatIcon(mimeType, row.title);
-  }
-  return SEARCH_KIND_ICON[row.kind];
+interface LibraryScrollState {
+  browse: number;
+  search: number;
 }
 
-/** Return the visible host name for an external URL. */
-function hostOf(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    return new URL(url).host.replace(/^www\./, '');
-  } catch {
-    return null;
-  }
+interface LibraryContentProps {
+  readonly orgId: string;
+  readonly isPending: boolean;
+  readonly initialError: boolean;
+  readonly query: QueryFailureSource;
+  readonly rows: readonly SearchResult[];
+  readonly groups: readonly EntityTableGroup<SearchResult>[];
+  readonly displayedSearchActive: boolean;
+  readonly filtered: boolean;
+  readonly refillingSparsePage: boolean;
+  readonly opened: SearchResult | null;
+  readonly openedId: string | null;
+  readonly asideExpanded: boolean;
+  readonly onOpenAside: (resourceId: string | null) => void;
+  readonly onClearFilters: () => void;
+  readonly onEndReached: () => void;
+  readonly endAdornment: JSX.Element | undefined;
+  readonly gridRef: RefObject<HTMLDivElement | null>;
+  readonly tableRef: RefObject<HTMLElement | null>;
+  readonly scrollPositions: RefObject<LibraryScrollState>;
 }
 
-/** Return an icon for a work-context group hint. */
-function contextIcon(hint: string | undefined): LucideIcon | null {
-  if (!hint || !(hint in SEARCH_KIND_ICON)) return null;
-  return SEARCH_KIND_ICON[hint as SearchDocumentKind];
-}
-
-/** Props for {@link LibraryGlyph}. */
-interface LibraryGlyphProps {
-  readonly icon: LucideIcon;
-}
-
-/**
- * The quiet leading glyph shared by result names and group headers.
- *
- * @param props - The icon picked from the static resource and search-kind tables.
- * @returns the decorative icon.
- */
-function LibraryGlyph({ icon: Icon }: LibraryGlyphProps): JSX.Element {
-  return <Icon aria-hidden className="text-on-surface-variant size-4! shrink-0" />;
+interface LibraryEndAdornmentProps {
+  readonly showSpinner: boolean;
+  readonly showError: boolean;
+  readonly onRetry: () => void;
 }
 
 /** Render the Library. */
@@ -131,7 +112,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
   const gridRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLElement | null>(null);
-  const scrollPositions = useRef({ browse: 0, search: 0 });
+  const scrollPositions = useRef<LibraryScrollState>({ browse: 0, search: 0 });
   const restoredMode = useRef<'browse' | 'search' | null>(null);
   const pendingUrlQuery = useRef<string | null>(null);
   const { openSearch, restoreFocus } = useInPageSearchTarget({
@@ -153,8 +134,8 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
 
   useEffect(() => {
     if (urlQuery === query) return;
-    // Ignore the matching location update. The user may have typed more text while the router
-    // applied this debounced value, and copying it back into the input would erase those keys.
+    // Ignore the matching location update so keys typed while the router applies this debounced
+    // value are not overwritten back into the input.
     pendingUrlQuery.current = query;
     setSearchParam('q', query || null);
   }, [query, setSearchParam, urlQuery]);
@@ -232,63 +213,6 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
     table.scrollTop = scrollPositions.current[mode];
   }, [applied.rows.length, aside.expanded, displayedSearchActive, resourcesQ.isPending]);
 
-  const columns: readonly Column<SearchResult>[] = useMemo(
-    () => [
-      {
-        key: 'name',
-        header: 'Name',
-        flex: true,
-        priority: 'always',
-        render: (row) => {
-          const resolved = titleResolved(row);
-          const host = resolved ? hostOf(row.externalUrl) : null;
-          return (
-            <span className="flex min-w-0 items-center gap-2">
-              <LibraryGlyph icon={glyphFor(row)} />
-              <span
-                className={`min-w-0 truncate ${resolved ? 'text-label-large' : 'text-on-surface-variant'}`}
-              >
-                {row.title}
-              </span>
-              {host ? (
-                <span className="text-on-surface-variant text-label-medium hidden shrink-0 @lg/table:inline">
-                  {host}
-                </span>
-              ) : null}
-            </span>
-          );
-        },
-      },
-      {
-        key: 'source',
-        header: 'Source',
-        width: '9rem',
-        priority: 1,
-        render: (row) => {
-          const source = sourceOf(row);
-          return (
-            <span className="text-on-surface-variant text-label-medium truncate">
-              {source ? sourceLabel(source) : 'Docket'}
-            </span>
-          );
-        },
-      },
-      {
-        key: 'updated',
-        header: 'Updated',
-        width: '6rem',
-        align: 'end',
-        priority: 2,
-        render: (row) => (
-          <span className="text-on-surface-variant text-label-medium">
-            {relativeTime(row.updatedAt)}
-          </span>
-        ),
-      },
-    ],
-    [],
-  );
-
   const groups: readonly EntityTableGroup<SearchResult>[] = useMemo(
     () =>
       (applied.groups ?? []).map((group) => {
@@ -322,27 +246,15 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
     applied.rows.length === 0 &&
     (rows.length === 0 || filtered) &&
     (resourcesQ.hasNextPage || resourcesQ.isFetchingNextPage || resourcesQ.isFetchNextPageError);
-
-  const endAdornment =
-    resourcesQ.isFetchingNextPage ||
-    (refillingSparsePage && resourcesQ.hasNextPage && !resourcesQ.isFetchNextPageError) ? (
-      <div
-        role="status"
-        className="text-on-surface-variant text-body-medium flex min-h-12 items-center justify-center gap-2"
-      >
-        <RefreshCw aria-hidden className="size-4 animate-spin" />
-        Loading more resources
-      </div>
-    ) : resourcesQ.isFetchNextPageError ? (
-      <PartialLoadBanner
-        density="compact"
-        title="More resources could not load"
-        onRetry={() => void resourcesQ.fetchNextPage()}
-      >
-        The resources above are still current.
-      </PartialLoadBanner>
-    ) : undefined;
-
+  const endAdornment = renderLibraryEndAdornment({
+    showSpinner:
+      resourcesQ.isFetchingNextPage ||
+      (refillingSparsePage && resourcesQ.hasNextPage && !resourcesQ.isFetchNextPageError),
+    showError: resourcesQ.isFetchNextPageError,
+    onRetry: () => {
+      void resourcesQ.fetchNextPage();
+    },
+  });
   const listPaneVisibility =
     openedId !== null ? (aside.expanded ? 'hidden' : 'hidden @4xl:flex') : '';
 
@@ -383,71 +295,29 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
             />
           </div>
         </div>
-        {resourcesQ.isPending ? (
-          <div className="flex flex-col gap-1" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, index) => (
-              <Skeleton key={index} className="h-10 w-full" />
-            ))}
-          </div>
-        ) : initialError ? (
-          <QueryLoadFailure title="Library" query={resourcesQ} />
-        ) : applied.rows.length === 0 &&
-          !refillingSparsePage &&
-          !displayedSearchActive &&
-          !filtered ? (
-          <EmptyState icon={Library} title="Nothing referenced yet" />
-        ) : (
-          <div
-            ref={gridRef}
-            className={`${libraryListClass(openedId !== null, aside.expanded)} flex-1`}
-          >
-            <EntityTable
-              columns={columns}
-              {...(displayedSearchActive ? { rows: applied.rows } : { groups })}
-              getRowKey={resourceRowKey}
-              rowHref={(row) => {
-                const ref = refForRow(orgId, row);
-                return ref ? resourcePageHref(ref) : undefined;
-              }}
-              rowLinkColumnKey="name"
-              renderRowLink={(linkProps) => <LibraryRowLink {...linkProps} onOpen={aside.open} />}
-              containerInteraction={{
-                ref: (element) => {
-                  tableRef.current = element;
-                },
-                onScroll: (event) => {
-                  const mode = displayedSearchActive ? 'search' : 'browse';
-                  scrollPositions.current[mode] = event.currentTarget.scrollTop;
-                },
-              }}
-              {...(opened ? { selected: new Set([opened.id]) } : {})}
-              virtualized
-              onEndReached={loadNextPage}
-              endAdornment={endAdornment}
-              className={`h-full ${applied.rows.length === 0 && !refillingSparsePage ? 'invisible' : ''}`}
-              aria-label={displayedSearchActive ? 'Library search results' : 'Library resources'}
-            />
-            {applied.rows.length === 0 && !refillingSparsePage ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <EmptyState
-                  icon={LinkIcon}
-                  title="Nothing matches"
-                  body="No document, link, or file matches this search and the active filters."
-                  {...(filtered
-                    ? {
-                        cta: {
-                          label: 'Clear filters',
-                          onClick: () => {
-                            setFilters([]);
-                          },
-                        },
-                      }
-                    : {})}
-                />
-              </div>
-            ) : null}
-          </div>
-        )}
+        <LibraryContent
+          orgId={orgId}
+          isPending={resourcesQ.isPending}
+          initialError={initialError}
+          query={resourcesQ}
+          rows={applied.rows}
+          groups={groups}
+          displayedSearchActive={displayedSearchActive}
+          filtered={filtered}
+          refillingSparsePage={refillingSparsePage}
+          opened={opened}
+          openedId={openedId}
+          asideExpanded={aside.expanded}
+          onOpenAside={aside.open}
+          onClearFilters={() => {
+            setFilters([]);
+          }}
+          onEndReached={loadNextPage}
+          endAdornment={endAdornment}
+          gridRef={gridRef}
+          tableRef={tableRef}
+          scrollPositions={scrollPositions}
+        />
       </section>
       {openedId === null ? null : (
         <>
@@ -467,4 +337,109 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
       )}
     </div>
   );
+}
+
+function LibraryContent({
+  orgId,
+  isPending,
+  initialError,
+  query,
+  rows,
+  groups,
+  displayedSearchActive,
+  filtered,
+  refillingSparsePage,
+  opened,
+  openedId,
+  asideExpanded,
+  onOpenAside,
+  onClearFilters,
+  onEndReached,
+  endAdornment,
+  gridRef,
+  tableRef,
+  scrollPositions,
+}: LibraryContentProps): JSX.Element {
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-1" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, index) => (
+          <Skeleton key={index} className="h-10 w-full" />
+        ))}
+      </div>
+    );
+  }
+  if (initialError) {
+    return <QueryLoadFailure title="Library" query={query} />;
+  }
+  if (rows.length === 0 && !refillingSparsePage && !displayedSearchActive && !filtered) {
+    return <EmptyState icon={Library} title="Nothing referenced yet" />;
+  }
+  const showEmptyOverlay = rows.length === 0 && !refillingSparsePage;
+  return (
+    <div ref={gridRef} className={`${libraryListClass(openedId !== null, asideExpanded)} flex-1`}>
+      <EntityTable
+        columns={LIBRARY_COLUMNS}
+        {...(displayedSearchActive ? { rows } : { groups })}
+        getRowKey={resourceRowKey}
+        rowHref={(row) => {
+          const ref = refForRow(orgId, row);
+          return ref ? resourcePageHref(ref) : undefined;
+        }}
+        rowLinkColumnKey="name"
+        renderRowLink={(linkProps) => <LibraryRowLink {...linkProps} onOpen={onOpenAside} />}
+        containerInteraction={{
+          ref: (element) => {
+            tableRef.current = element;
+          },
+          onScroll: (event) => {
+            const mode = displayedSearchActive ? 'search' : 'browse';
+            scrollPositions.current[mode] = event.currentTarget.scrollTop;
+          },
+        }}
+        {...(opened ? { selected: new Set([opened.id]) } : {})}
+        virtualized
+        onEndReached={onEndReached}
+        endAdornment={endAdornment}
+        className={`h-full ${showEmptyOverlay ? 'invisible' : ''}`}
+        aria-label={displayedSearchActive ? 'Library search results' : 'Library resources'}
+      />
+      {showEmptyOverlay ? (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <EmptyState
+            icon={LinkIcon}
+            title="Nothing matches"
+            body="No document, link, or file matches this search and the active filters."
+            {...(filtered ? { cta: { label: 'Clear filters', onClick: onClearFilters } } : {})}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function renderLibraryEndAdornment({
+  showSpinner,
+  showError,
+  onRetry,
+}: LibraryEndAdornmentProps): JSX.Element | undefined {
+  if (showSpinner) {
+    return (
+      <div
+        role="status"
+        className="text-on-surface-variant text-body-medium flex min-h-12 items-center justify-center gap-2"
+      >
+        <RefreshCw aria-hidden className="size-4 animate-spin" />
+        Loading more resources
+      </div>
+    );
+  }
+  if (showError) {
+    return (
+      <PartialLoadBanner density="compact" title="More resources could not load" onRetry={onRetry}>
+        The resources above are still current.
+      </PartialLoadBanner>
+    );
+  }
+  return undefined;
 }

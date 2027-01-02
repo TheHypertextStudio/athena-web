@@ -276,8 +276,9 @@ a different company, and is the only free candidate where the apex is just her n
 
 The concrete thing it buys is the mail identity. The interim inbound-mail host contemplated by the
 plan is a subdomain of the studio apex; with this pick it becomes `inbox.athena.day`, and the
-outbound sender becomes something like `Athena <no-reply@athena.day>` — a domain the product owns,
-which is exactly what GEN-28 requires.
+outbound sender becomes a replyable address such as `Athena <hello@athena.day>` — a domain the
+product owns, which is what GEN-28 requires (`@docket/mail` rejects `no-reply@` senders at boot via
+`assertReplyableSender` in `packages/mail/src/senders.ts`).
 
 **Register `athenaday.com` at the same time** as a defensive pairing (it is free, it is cheap, and
 it redirects). **Conservative alternative:** `athenaday.com` as the primary instead, with the same

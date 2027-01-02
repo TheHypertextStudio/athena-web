@@ -2,14 +2,14 @@
  * Async fetcher that composes the full project-detail payload from the typed RPC surface.
  *
  * @remarks
- * Runs 10 parallel API requests (projects list, progress, tasks, milestones, members, agents,
- * sessions, programs, initiatives, roles), then performs per-task and per-initiative waterfall
- * lookups to build the milestone-grouped task list and resolve the current initiative link.
- * Returns an {@link RpcResponse}-shaped result so it can be passed directly to
- * {@link useApiQuery}. Sub-reads degrade to benign defaults so the screen still renders when
- * optional data is unavailable.
+ * Runs 13 parallel API requests (projects, progress, tasks, milestones, members, agents, sessions,
+ * programs, initiatives, roles, project rollup, display metadata, and labels). The rollup read
+ * supplies task-to-milestone links, initiative ids, labels, and recent agent activity without
+ * per-task or per-session waterfall lookups. Returns an {@link RpcResponse}-shaped result so it
+ * can be passed directly to {@link useApiQuery}. Sub-reads degrade to benign defaults so the
+ * screen still renders when optional data is unavailable.
  */
-import type { AgentSessionOut, SessionActivityOut } from '@docket/athena/agent-contract';
+import type { AgentOut, AgentSessionOut, SessionActivityOut } from '@docket/athena/agent-contract';
 import type { EntityDisplayOut } from '@docket/work/entity-display-contract';
 import type { InitiativeOut } from '@docket/work/initiative-contract';
 import type { LabelOut } from '@docket/work/label-contract';
@@ -63,18 +63,6 @@ export interface ProjectDetailData {
   readonly availableLabels: readonly LabelOut[];
 }
 
-function activitySummary(activity: SessionActivityOut): string {
-  const body = activity.body;
-  const action = body['action'];
-  if (action && typeof action === 'object' && 'summary' in action) {
-    const summary = (action as { summary?: unknown }).summary;
-    if (typeof summary === 'string') return summary;
-  }
-  const text = body['text'];
-  if (typeof text === 'string') return text;
-  return activity.type;
-}
-
 /**
  * Typed query definition for the project detail — the single source the detail page reads with and
  * portfolio rows prefetch on hover, so they share one cache entry under `queryKeys.project`.
@@ -106,8 +94,120 @@ export function fetchProjectDetail(
   projectId: string,
 ): () => Promise<RpcResponse<ProjectDetailData>> {
   return async () => {
-    const subject = ProjectSubjectRef.parse({ subjectType: 'project', subjectId: projectId });
+    const responses = await fetchProjectDetailResponses(orgId, projectId);
+    if (!responses.projectsRes.ok) {
+      return rpcErrorResponse<ProjectDetailData>(responses.projectsRes);
+    }
+
+    const { items: projectItems } = await responses.projectsRes.json();
+    const project = projectItems.find((item) => item.id === projectId) ?? null;
+    const display = await readOrFallback(
+      responses.displayRes,
+      defaultEntityDisplay('project', projectId),
+    );
+    const progress = await readOrFallback(responses.progressRes, null);
+    const rollup = await readOrFallback(responses.rollupRes, null);
+
     const [
+      members,
+      agents,
+      roles,
+      programs,
+      initiatives,
+      milestones,
+      allTasks,
+      sessions,
+      allLabels,
+    ] = await Promise.all([
+      readListItems<MemberOut>(responses.membersRes),
+      readListItems<AgentOut>(responses.agentsRes),
+      readListItems<RoleOut>(responses.rolesRes),
+      readListItems<ProgramOut>(responses.programsRes),
+      readListItems<InitiativeOut>(responses.initiativesRes),
+      readListItems<MilestoneOut>(responses.milestonesRes),
+      readListItems<TaskOut>(responses.tasksRes),
+      readListItems<AgentSessionOut>(responses.sessionsRes),
+      readListItems<LabelOut>(responses.labelsRes),
+    ]);
+
+    const directory = buildActorDirectory({
+      members: members.map((m) => ({ actorId: m.actorId, displayName: m.displayName })),
+      agents: agents.map((a) => ({ actorId: a.actorId, name: `Agent ${a.actorId.slice(0, 6)}` })),
+    });
+    const agentActorByAgentId = new Map(agents.map((a) => [a.id, a.actorId]));
+    const projectTasks = allTasks.filter((task) => task.projectId === projectId);
+
+    const data: ProjectDetailData = {
+      project,
+      display,
+      progress,
+      milestones,
+      milestoneTasks: buildMilestoneTasks(projectTasks, rollup?.taskMilestones ?? []),
+      agentsHere: buildAgentsHere(sessions, projectTasks, directory, agentActorByAgentId),
+      agentActivity: buildAgentActivity(
+        rollup?.recentActivity ?? [],
+        directory,
+        agentActorByAgentId,
+      ),
+      resolveActor: directory,
+      members,
+      roles,
+      programs,
+      initiatives,
+      initiativeIds: rollup?.initiativeIds ?? [],
+      labels: rollup?.labels ?? [],
+      availableLabels: allLabels.filter((item) => item.teamId == null),
+    };
+    return { ok: true, status: responses.projectsRes.status, json: () => Promise.resolve(data) };
+  };
+}
+
+interface ListPayload<T> {
+  readonly items: readonly T[];
+}
+
+interface OptionalListResponse<T> {
+  readonly ok: boolean;
+  readonly json: () => Promise<ListPayload<T>>;
+}
+
+interface OptionalJsonResponse<T> {
+  readonly ok: boolean;
+  readonly json: () => Promise<T>;
+}
+
+interface TaskMilestoneLink {
+  readonly taskId: string;
+  readonly milestoneId: string | null;
+}
+
+interface RollupActivityItem extends Pick<
+  SessionActivityOut,
+  'id' | 'type' | 'body' | 'createdAt'
+> {
+  readonly agentId: string;
+}
+
+function fetchProjectDetailResponses(orgId: string, projectId: string) {
+  const subject = ProjectSubjectRef.parse({ subjectType: 'project', subjectId: projectId });
+  return Promise.all([
+    fetchAllProjects(api, orgId),
+    api.v1.orgs[':orgId'].projects[':id'].progress.$get({ param: { orgId, id: projectId } }),
+    fetchAllTasks(api, orgId),
+    fetchAllMilestones(api, orgId, projectId),
+    fetchAllMembers(api, orgId),
+    fetchAllAgents(api, orgId),
+    fetchAllSessions(api, orgId),
+    fetchAllPrograms(api, orgId),
+    fetchAllInitiatives(api, orgId),
+    fetchAllRoles(api, orgId),
+    api.v1.orgs[':orgId'].projects[':id'].rollup.$get({ param: { orgId, id: projectId } }),
+    api.v1.orgs[':orgId'].display[':subjectType'][':subjectId'].$get({
+      param: { orgId, ...subject },
+    }),
+    fetchAllLabels(api, orgId),
+  ]).then(
+    ([
       projectsRes,
       progressRes,
       tasksRes,
@@ -121,122 +221,95 @@ export function fetchProjectDetail(
       rollupRes,
       displayRes,
       labelsRes,
-    ] = await Promise.all([
-      fetchAllProjects(api, orgId),
-      api.v1.orgs[':orgId'].projects[':id'].progress.$get({ param: { orgId, id: projectId } }),
-      fetchAllTasks(api, orgId),
-      fetchAllMilestones(api, orgId, projectId),
-      fetchAllMembers(api, orgId),
-      fetchAllAgents(api, orgId),
-      fetchAllSessions(api, orgId),
-      fetchAllPrograms(api, orgId),
-      fetchAllInitiatives(api, orgId),
-      fetchAllRoles(api, orgId),
-      api.v1.orgs[':orgId'].projects[':id'].rollup.$get({ param: { orgId, id: projectId } }),
-      api.v1.orgs[':orgId'].display[':subjectType'][':subjectId'].$get({
-        param: { orgId, ...subject },
-      }),
-      fetchAllLabels(api, orgId),
-    ]);
+    ]) => ({
+      projectsRes,
+      progressRes,
+      tasksRes,
+      milestonesRes,
+      membersRes,
+      agentsRes,
+      sessionsRes,
+      programsRes,
+      initiativesRes,
+      rolesRes,
+      rollupRes,
+      displayRes,
+      labelsRes,
+    }),
+  );
+}
 
-    if (!projectsRes.ok) {
-      return rpcErrorResponse<ProjectDetailData>(projectsRes);
-    }
+async function readOrFallback<T>(res: OptionalJsonResponse<T>, fallback: T): Promise<T> {
+  return res.ok ? await res.json() : fallback;
+}
 
-    const { items: projectItems } = await projectsRes.json();
-    const found = projectItems.find((p) => p.id === projectId) ?? null;
-    const display = displayRes.ok
-      ? await displayRes.json()
-      : defaultEntityDisplay('project', projectId);
-    const progress = progressRes.ok ? await progressRes.json() : null;
+async function readListItems<T>(res: OptionalListResponse<T>): Promise<T[]> {
+  return res.ok ? [...(await res.json()).items] : [];
+}
 
-    const memberItems: MemberOut[] = membersRes.ok ? [...(await membersRes.json()).items] : [];
-    const agents = agentsRes.ok ? (await agentsRes.json()).items : [];
-    const agentActorByAgentId = new Map(agents.map((a) => [a.id, a.actorId]));
-    const directory = buildActorDirectory({
-      members: memberItems.map((m) => ({ actorId: m.actorId, displayName: m.displayName })),
-      agents: agents.map((a) => ({ actorId: a.actorId, name: `Agent ${a.actorId.slice(0, 6)}` })),
-    });
-    const roles: RoleOut[] = rolesRes.ok ? [...(await rolesRes.json()).items] : [];
-    const programs: readonly ProgramOut[] = programsRes.ok ? (await programsRes.json()).items : [];
-    const initiatives: readonly InitiativeOut[] = initiativesRes.ok
-      ? (await initiativesRes.json()).items
-      : [];
-    const milestones = milestonesRes.ok ? (await milestonesRes.json()).items : [];
+function buildMilestoneTasks(
+  projectTasks: readonly TaskOut[],
+  taskMilestones: readonly TaskMilestoneLink[],
+): readonly MilestoneTask[] {
+  const milestoneByTaskId = new Map<string, string | null>(
+    taskMilestones.map((link) => [link.taskId, link.milestoneId]),
+  );
+  return projectTasks.map((task) => ({
+    task,
+    milestoneId: milestoneByTaskId.get(task.id) ?? null,
+  }));
+}
 
-    const allTasks: readonly TaskOut[] = tasksRes.ok ? (await tasksRes.json()).items : [];
-    const projectTasks = allTasks.filter((t) => t.projectId === projectId);
+function buildAgentsHere(
+  sessions: readonly AgentSessionOut[],
+  projectTasks: readonly TaskOut[],
+  directory: ActorDirectory,
+  agentActorByAgentId: ReadonlyMap<string, string>,
+): readonly AgentHere[] {
+  const projectTaskIds = new Set<string>(projectTasks.map((task) => task.id));
+  const projectTaskTitle = new Map<string, string>(
+    projectTasks.map((task) => [task.id, task.title]),
+  );
+  const matching = sessions.filter(
+    (
+      session,
+    ): session is Extract<AgentSessionOut, { executorKind: 'registered_agent' }> & {
+      taskId: string;
+    } =>
+      session.executorKind === 'registered_agent' &&
+      typeof session.taskId === 'string' &&
+      projectTaskIds.has(session.taskId),
+  );
+  return matching.map((session) => ({
+    sessionId: session.id,
+    agentName: directory(agentActorByAgentId.get(session.agentId) ?? null).name,
+    taskTitle: projectTaskTitle.get(session.taskId) ?? 'a task',
+    status: session.status,
+  }));
+}
 
-    // The project's task-to-milestone map and Initiative links come from one roll-up read
-    // (`…/projects/:id/rollup`), collapsing what were a per-task `tasks/:id` N+1 (only
-    // `TaskDetail` carries `milestoneId`) and a per-initiative `initiatives/:id/timeline` M+1.
-    // A failed roll-up degrades to no grouping / no initiative rather than failing the screen.
-    const rollup = rollupRes.ok ? await rollupRes.json() : null;
-    const milestoneByTaskId = new Map<string, string | null>(
-      (rollup?.taskMilestones ?? []).map((tm) => [tm.taskId, tm.milestoneId]),
-    );
-    const milestoneTasks: readonly MilestoneTask[] = projectTasks.map((t) => ({
-      task: t,
-      milestoneId: milestoneByTaskId.get(t.id) ?? null,
-    }));
-    const initiativeIds = rollup?.initiativeIds ?? [];
-    const labels = rollup?.labels ?? [];
-    const availableLabels: readonly LabelOut[] = labelsRes.ok
-      ? (await labelsRes.json()).items.filter((item) => item.teamId == null)
-      : [];
+function buildAgentActivity(
+  recentActivity: readonly RollupActivityItem[],
+  directory: ActorDirectory,
+  agentActorByAgentId: ReadonlyMap<string, string>,
+): readonly AgentActivityEntry[] {
+  return recentActivity.map((entry) => ({
+    id: entry.id,
+    agentName: directory(agentActorByAgentId.get(entry.agentId) ?? null).name,
+    type: entry.type,
+    summary: activitySummary(entry),
+    createdAt: entry.createdAt,
+  }));
+}
 
-    const projectTaskIds = new Set<string>(projectTasks.map((t) => t.id));
-    const projectTaskTitle = new Map<string, string>(projectTasks.map((t) => [t.id, t.title]));
-    const sessions: readonly AgentSessionOut[] = sessionsRes.ok
-      ? (await sessionsRes.json()).items
-      : [];
-    const here = sessions.filter(
-      (
-        s,
-      ): s is Extract<AgentSessionOut, { executorKind: 'registered_agent' }> & {
-        taskId: string;
-      } =>
-        s.executorKind === 'registered_agent' &&
-        typeof s.taskId === 'string' &&
-        projectTaskIds.has(s.taskId),
-    );
-    const agentsHere: readonly AgentHere[] = here.map((s) => ({
-      sessionId: s.id,
-      agentName: directory(agentActorByAgentId.get(s.agentId) ?? null).name,
-      taskTitle: s.taskId ? (projectTaskTitle.get(s.taskId) ?? 'a task') : 'a task',
-      status: s.status,
-    }));
-
-    // Recent agent activity comes from the roll-up (one ordered `session_activity` read across the
-    // project's sessions), replacing the per-session `sessions/:id` fan-out. Each entry carries its
-    // session's agentId, so the name resolves through the directory and the summary from the body.
-    const agentActivity: readonly AgentActivityEntry[] = (rollup?.recentActivity ?? []).map(
-      (a): AgentActivityEntry => ({
-        id: a.id,
-        agentName: directory(agentActorByAgentId.get(a.agentId) ?? null).name,
-        type: a.type,
-        summary: activitySummary(a),
-        createdAt: a.createdAt,
-      }),
-    );
-
-    const data: ProjectDetailData = {
-      project: found,
-      display,
-      progress,
-      milestones,
-      milestoneTasks,
-      agentsHere,
-      agentActivity,
-      resolveActor: directory,
-      members: memberItems,
-      roles,
-      programs,
-      initiatives,
-      initiativeIds,
-      labels,
-      availableLabels,
-    };
-    return { ok: true, status: projectsRes.status, json: () => Promise.resolve(data) };
-  };
+function activitySummary(activity: Pick<SessionActivityOut, 'type' | 'body'>): string {
+  const body = activity.body;
+  const action = body['action'];
+  if (action && typeof action === 'object' && 'summary' in action) {
+    const summary = (action as { summary?: unknown }).summary;
+    if (typeof summary === 'string') return summary;
+  }
+  const text = body['text'];
+  if (typeof text === 'string') return text;
+  return activity.type;
 }

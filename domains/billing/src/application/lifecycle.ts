@@ -34,122 +34,23 @@ export const PAYMENT_GRACE_DAYS = 7;
 export type BillingAccessEffect =
   'trialing' | 'active' | 'past_due' | 'canceled' | 'stale' | 'none';
 
+type EntitlementStatus = 'trialing' | 'active' | 'past_due' | 'canceled';
+
 interface ExistingEntitlementRow {
   readonly productKey: string;
-  readonly status: 'trialing' | 'active' | 'past_due' | 'canceled';
+  readonly status: EntitlementStatus;
   readonly source: 'stripe' | 'complimentary';
   readonly graceEndsAt: Date | null;
   readonly providerObservedAt: Date | null;
 }
 
-function resolveTargetProductKey(
-  event: BillingEvent,
-  existingRows: readonly ExistingEntitlementRow[],
-): ProductKey {
-  if (event.subscription?.productKey) return event.subscription.productKey;
-  const existingStripe = existingRows.find((row) => row.source === 'stripe');
-  if (existingStripe && isProductKey(existingStripe.productKey)) return existingStripe.productKey;
-  return 'docket_pro';
-}
-
-function computeGraceEndsAt(
-  status: 'trialing' | 'active' | 'past_due' | 'canceled',
-  existing: ExistingEntitlementRow | undefined,
-  providerEventAt: Date,
-): Date | null {
-  if (status !== 'past_due') return null;
-  if (existing?.status === 'past_due' && existing.graceEndsAt) return existing.graceEndsAt;
-  return new Date(providerEventAt.getTime() + PAYMENT_GRACE_DAYS * 24 * 60 * 60 * 1000);
-}
-
-/** Persist one authoritative provider subscription snapshot as paid product ownership. */
-async function syncPaidProductEntitlement(
-  db: Database,
-  event: BillingEvent,
-  now: string,
-): Promise<BillingAccessEffect> {
-  const status = event.subscription?.status ?? null;
-  if (!status) return 'none';
-
-  const providerEventAt = new Date(event.createdAt);
-  const observedAt = new Date(now);
-  const existingRows = await db
-    .select({
-      productKey: organizationProductEntitlement.productKey,
-      status: organizationProductEntitlement.status,
-      source: organizationProductEntitlement.source,
-      graceEndsAt: organizationProductEntitlement.graceEndsAt,
-      providerObservedAt: organizationProductEntitlement.providerObservedAt,
-    })
-    .from(organizationProductEntitlement)
-    .where(
-      and(
-        eq(organizationProductEntitlement.organizationId, event.referenceId),
-        inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
-      ),
-    );
-  const complimentaryActive = existingRows.some(
-    (row) => row.source === 'complimentary' && row.status === 'active',
-  );
-  const [activeExemption] = await db
-    .select({ id: billingExemption.id })
-    .from(billingExemption)
-    .where(
-      and(
-        eq(billingExemption.organizationId, event.referenceId),
-        isNull(billingExemption.revokedAt),
-      ),
-    )
-    .limit(1);
-  if (activeExemption || complimentaryActive) return 'none';
-
-  const targetProductKey = resolveTargetProductKey(event, existingRows);
-  const existing = existingRows.find((row) => row.productKey === targetProductKey);
-  if (existing?.providerObservedAt && existing.providerObservedAt > observedAt) return 'stale';
-
-  const entitlementFields = {
-    status,
-    source: 'stripe' as const,
-    stripeSubscriptionId: event.subscription?.id ?? event.subscriptionId,
-    trialEndsAt: event.subscription?.trialEnd ? new Date(event.subscription.trialEnd) : null,
-    currentPeriodEnd: event.subscription?.currentPeriodEnd
-      ? new Date(event.subscription.currentPeriodEnd)
-      : null,
-    cancelAtPeriodEnd: event.subscription?.cancelAtPeriodEnd ?? false,
-    graceEndsAt: computeGraceEndsAt(status, existing, providerEventAt),
-    providerObservedAt: observedAt,
-    canceledAt: status === 'canceled' ? new Date(now) : null,
-  };
-  await db
-    .insert(organizationProductEntitlement)
-    .values({
-      organizationId: event.referenceId,
-      productKey: targetProductKey,
-      ...entitlementFields,
-    })
-    .onConflictDoUpdate({
-      target: [
-        organizationProductEntitlement.organizationId,
-        organizationProductEntitlement.productKey,
-      ],
-      set: { ...entitlementFields, updatedAt: new Date(now) },
-    });
-
-  if (status === 'trialing' || status === 'active') {
-    await db
-      .update(organizationBillingAccount)
-      .set({
-        trialConsumedAt: new Date(now),
-        updatedAt: new Date(now),
-      })
-      .where(
-        and(
-          eq(organizationBillingAccount.organizationId, event.referenceId),
-          isNull(organizationBillingAccount.trialConsumedAt),
-        ),
-      );
-  }
-  return status;
+interface UpsertStripeEntitlementInput {
+  readonly db: Database;
+  readonly event: BillingEvent;
+  readonly targetProductKey: ProductKey;
+  readonly status: EntitlementStatus;
+  readonly existing: ExistingEntitlementRow | undefined;
+  readonly observedAt: Date;
 }
 
 /**
@@ -167,4 +68,144 @@ export async function applyBillingEvent(
 ): Promise<BillingAccessEffect> {
   if (event.type === 'checkout.completed') return 'none';
   return syncPaidProductEntitlement(db, event, now);
+}
+
+function resolveTargetProductKey(
+  event: BillingEvent,
+  existingRows: readonly ExistingEntitlementRow[],
+): ProductKey {
+  if (event.subscription?.productKey) return event.subscription.productKey;
+  const existingStripe = existingRows.find((row) => row.source === 'stripe');
+  if (existingStripe && isProductKey(existingStripe.productKey)) return existingStripe.productKey;
+  return 'docket_pro';
+}
+
+function computeGraceEndsAt(
+  status: EntitlementStatus,
+  existing: ExistingEntitlementRow | undefined,
+  providerEventAt: Date,
+): Date | null {
+  if (status !== 'past_due') return null;
+  if (existing?.status === 'past_due' && existing.graceEndsAt) return existing.graceEndsAt;
+  return new Date(providerEventAt.getTime() + PAYMENT_GRACE_DAYS * 24 * 60 * 60 * 1000);
+}
+
+function loadExistingEntitlements(
+  db: Database,
+  organizationId: string,
+): Promise<ExistingEntitlementRow[]> {
+  return db
+    .select({
+      productKey: organizationProductEntitlement.productKey,
+      status: organizationProductEntitlement.status,
+      source: organizationProductEntitlement.source,
+      graceEndsAt: organizationProductEntitlement.graceEndsAt,
+      providerObservedAt: organizationProductEntitlement.providerObservedAt,
+    })
+    .from(organizationProductEntitlement)
+    .where(
+      and(
+        eq(organizationProductEntitlement.organizationId, organizationId),
+        inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
+      ),
+    );
+}
+
+async function hasActiveBillingOverride(
+  db: Database,
+  organizationId: string,
+  existingRows: readonly ExistingEntitlementRow[],
+): Promise<boolean> {
+  if (existingRows.some((row) => row.source === 'complimentary' && row.status === 'active')) {
+    return true;
+  }
+  const [activeExemption] = await db
+    .select({ id: billingExemption.id })
+    .from(billingExemption)
+    .where(
+      and(eq(billingExemption.organizationId, organizationId), isNull(billingExemption.revokedAt)),
+    )
+    .limit(1);
+  return activeExemption !== undefined;
+}
+
+function toDateOrNull(iso: string | undefined): Date | null {
+  return iso ? new Date(iso) : null;
+}
+
+async function upsertStripeEntitlement(input: UpsertStripeEntitlementInput): Promise<void> {
+  const { db, event, targetProductKey, status, existing, observedAt } = input;
+  const subscription = event.subscription;
+  const entitlementFields = {
+    status,
+    source: 'stripe' as const,
+    stripeSubscriptionId: subscription?.id ?? event.subscriptionId,
+    trialEndsAt: toDateOrNull(subscription?.trialEnd),
+    currentPeriodEnd: toDateOrNull(subscription?.currentPeriodEnd),
+    cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
+    graceEndsAt: computeGraceEndsAt(status, existing, new Date(event.createdAt)),
+    providerObservedAt: observedAt,
+    canceledAt: status === 'canceled' ? observedAt : null,
+  };
+  await db
+    .insert(organizationProductEntitlement)
+    .values({
+      organizationId: event.referenceId,
+      productKey: targetProductKey,
+      ...entitlementFields,
+    })
+    .onConflictDoUpdate({
+      target: [
+        organizationProductEntitlement.organizationId,
+        organizationProductEntitlement.productKey,
+      ],
+      set: { ...entitlementFields, updatedAt: observedAt },
+    });
+}
+
+async function markTrialConsumed(
+  db: Database,
+  organizationId: string,
+  observedAt: Date,
+): Promise<void> {
+  await db
+    .update(organizationBillingAccount)
+    .set({ trialConsumedAt: observedAt, updatedAt: observedAt })
+    .where(
+      and(
+        eq(organizationBillingAccount.organizationId, organizationId),
+        isNull(organizationBillingAccount.trialConsumedAt),
+      ),
+    );
+}
+
+/** Persist one authoritative provider subscription snapshot as paid product ownership. */
+async function syncPaidProductEntitlement(
+  db: Database,
+  event: BillingEvent,
+  now: string,
+): Promise<BillingAccessEffect> {
+  const status = event.subscription?.status;
+  if (!status) return 'none';
+
+  const observedAt = new Date(now);
+  const existingRows = await loadExistingEntitlements(db, event.referenceId);
+  if (await hasActiveBillingOverride(db, event.referenceId, existingRows)) return 'none';
+
+  const targetProductKey = resolveTargetProductKey(event, existingRows);
+  const existing = existingRows.find((row) => row.productKey === targetProductKey);
+  if (existing?.providerObservedAt && existing.providerObservedAt > observedAt) return 'stale';
+
+  await upsertStripeEntitlement({
+    db,
+    event,
+    targetProductKey,
+    status,
+    existing,
+    observedAt,
+  });
+  if (status === 'trialing' || status === 'active') {
+    await markTrialConsumed(db, event.referenceId, observedAt);
+  }
+  return status;
 }

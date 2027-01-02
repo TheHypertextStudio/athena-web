@@ -60,78 +60,6 @@ export interface WorkspaceSwitcherProps {
   readonly viewTransitionName?: string;
 }
 
-/** One of the caller's workspaces as an avatar, larger where it stands alone in the rail. */
-function WorkspaceMark({
-  workspace,
-  rail = false,
-}: {
-  readonly workspace: Workspace;
-  readonly rail?: boolean;
-}): React.JSX.Element {
-  return (
-    <WorkspaceAvatar
-      id={workspace.id}
-      name={workspace.name}
-      avatarUrl={workspace.avatar}
-      size={rail ? 'medium' : 'small'}
-    />
-  );
-}
-
-/** Clamp a raw attention count to a compact, sidebar-friendly label (`99+` ceiling). */
-function badgeText(count: number): string {
-  return count > 99 ? '99+' : String(count);
-}
-
-/** A small overlapping attention pill rendered next to a workspace avatar. */
-function AttentionBadge({
-  count,
-  label,
-}: {
-  readonly count: number;
-  readonly label: string;
-}): React.JSX.Element | null {
-  if (count <= 0) return null;
-  return (
-    // The compact geometry is this badge's own: it overlaps an avatar's corner, so it keeps the
-    // 16px box and 4px padding rather than Badge's standing `px-2 py-0.5`.
-    <Badge aria-label={`${count} ${label}`} className="ring-surface h-4 min-w-4 px-1 ring-2">
-      {badgeText(count)}
-    </Badge>
-  );
-}
-
-/** A single selectable workspace row inside the switcher menu. */
-function WorkspaceMenuRow({
-  workspace,
-  active,
-  onSelect,
-}: {
-  readonly workspace: Workspace;
-  readonly active: boolean;
-  readonly onSelect: () => void;
-}): React.JSX.Element {
-  return (
-    <DropdownMenuItem
-      onSelect={onSelect}
-      aria-current={active ? 'true' : undefined}
-      // The active workspace is a selected row, so it takes the menu's own selection roles
-      // rather than a private surface tone that bypasses them.
-      selected={active}
-    >
-      <WorkspaceMark workspace={workspace} />
-      {/* A real workspace name can be longer than any menu: "Willie Enterprises (dba Vibe Code
-          Cleanup Company)" is 49 characters. It ellipsizes rather than wrapping or widening the
-          menu, so `title` carries the full value for the hover/assistive reveal — an ellipsis with
-          no way to see what was cut is a name the reader cannot verify they are switching to. */}
-      <span title={workspace.name} className="min-w-0 flex-1 truncate">
-        {workspace.name}
-      </span>
-      <AttentionBadge count={workspace.attentionCount ?? 0} label="need attention" />
-    </DropdownMenuItem>
-  );
-}
-
 /**
  * The integrated workspace switcher: the active workspace, one-click switching, and creation.
  *
@@ -190,33 +118,12 @@ export function WorkspaceSwitcher({
               : 'h-auto max-w-full justify-start gap-2 px-2 py-1.5'
           }
         >
-          {loading ? (
-            <Skeleton
-              className={collapsed ? 'size-8 shrink-0 rounded-md' : 'size-6 shrink-0 rounded-md'}
-              aria-hidden="true"
-            />
-          ) : active ? (
-            <WorkspaceMark workspace={active} rail={collapsed} />
-          ) : (
-            <span
-              className={
-                collapsed
-                  ? 'bg-surface-container-high size-8 shrink-0 rounded-md'
-                  : 'bg-surface-container-high size-6 shrink-0 rounded-md'
-              }
-              aria-hidden="true"
-            />
-          )}
-          {collapsed ? null : loading ? (
-            <Skeleton className="h-4 w-24" aria-hidden="true" />
-          ) : (
-            <span title={triggerLabel} className="text-title-small min-w-0 truncate text-left">
-              {triggerLabel}
-            </span>
-          )}
-          {loading || collapsed ? null : (
-            <ChevronDown aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
-          )}
+          <WorkspaceTriggerContent
+            active={active}
+            loading={loading}
+            collapsed={collapsed}
+            label={triggerLabel}
+          />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" width="lg">
@@ -246,5 +153,120 @@ export function WorkspaceSwitcher({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+interface WorkspaceMarkProps {
+  readonly workspace: Workspace;
+  readonly rail?: boolean;
+}
+
+interface AttentionBadgeProps {
+  readonly count: number;
+  readonly label: string;
+}
+
+interface WorkspaceMenuRowProps {
+  readonly workspace: Workspace;
+  readonly active: boolean;
+  readonly onSelect: () => void;
+}
+
+interface WorkspaceTriggerContentProps {
+  readonly active: Workspace | null;
+  readonly loading: boolean;
+  readonly collapsed: boolean;
+  readonly label: string;
+}
+
+/** One of the caller's workspaces as an avatar, larger where it stands alone in the rail. */
+function WorkspaceMark({ workspace, rail = false }: WorkspaceMarkProps): React.JSX.Element {
+  return (
+    <WorkspaceAvatar
+      id={workspace.id}
+      name={workspace.name}
+      avatarUrl={workspace.avatar}
+      size={rail ? 'medium' : 'small'}
+    />
+  );
+}
+
+/** Clamp a raw attention count to a compact, sidebar-friendly label (`99+` ceiling). */
+function badgeText(count: number): string {
+  return count > 99 ? '99+' : String(count);
+}
+
+/** A small overlapping attention pill rendered next to a workspace avatar. */
+function AttentionBadge({ count, label }: AttentionBadgeProps): React.JSX.Element | null {
+  if (count <= 0) return null;
+  return (
+    // The compact geometry is this badge's own: it overlaps an avatar's corner, so it keeps the
+    // 16px box and 4px padding rather than Badge's standing `px-2 py-0.5`.
+    <Badge aria-label={`${count} ${label}`} className="ring-surface h-4 min-w-4 px-1 ring-2">
+      {badgeText(count)}
+    </Badge>
+  );
+}
+
+/** A single selectable workspace row inside the switcher menu. */
+function WorkspaceMenuRow({
+  workspace,
+  active,
+  onSelect,
+}: WorkspaceMenuRowProps): React.JSX.Element {
+  return (
+    <DropdownMenuItem
+      onSelect={onSelect}
+      aria-current={active ? 'true' : undefined}
+      // The active workspace is a selected row, so it takes the menu's own selection roles
+      // rather than a private surface tone that bypasses them.
+      selected={active}
+    >
+      <WorkspaceMark workspace={workspace} />
+      {/* A real workspace name can be longer than any menu: "Willie Enterprises (dba Vibe Code
+          Cleanup Company)" is 49 characters. It ellipsizes rather than wrapping or widening the
+          menu, so `title` carries the full value for the hover/assistive reveal — an ellipsis with
+          no way to see what was cut is a name the reader cannot verify they are switching to. */}
+      <span title={workspace.name} className="min-w-0 flex-1 truncate">
+        {workspace.name}
+      </span>
+      <AttentionBadge count={workspace.attentionCount ?? 0} label="need attention" />
+    </DropdownMenuItem>
+  );
+}
+
+function WorkspaceTriggerContent({
+  active,
+  loading,
+  collapsed,
+  label,
+}: WorkspaceTriggerContentProps): React.JSX.Element {
+  const placeholderSize = collapsed ? 'size-8 shrink-0 rounded-md' : 'size-6 shrink-0 rounded-md';
+
+  if (loading) {
+    return (
+      <>
+        <Skeleton className={placeholderSize} aria-hidden="true" />
+        {collapsed ? null : <Skeleton className="h-4 w-24" aria-hidden="true" />}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {active ? (
+        <WorkspaceMark workspace={active} rail={collapsed} />
+      ) : (
+        <span className={`bg-surface-container-high ${placeholderSize}`} aria-hidden="true" />
+      )}
+      {collapsed ? null : (
+        <>
+          <span title={label} className="text-title-small min-w-0 truncate text-left">
+            {label}
+          </span>
+          <ChevronDown aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
+        </>
+      )}
+    </>
   );
 }

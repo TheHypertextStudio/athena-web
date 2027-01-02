@@ -38,9 +38,11 @@ import type { BusyItem } from './availability';
 import { detectTransitGaps, expandAvailability } from './availability';
 import type { ActualsIndex, DurationSource } from './duration-model';
 import { estimateSessionMinutes } from './duration-model';
-import type { Interval, Span } from '@docket/planning/intervals';
+import type { Span } from '@docket/planning/intervals';
 import { SpanPool, spanMinutes, subtractIntervals } from '@docket/planning/intervals';
 import { localDateString } from '@docket/planning/zoned-time';
+
+import { acceptableKinds, backfill, subtractDeclared } from './week-planner-gaps';
 
 /** One block the planner decided to place. */
 export interface PlannedBlock {
@@ -98,48 +100,6 @@ export interface PlanWeekResult {
   readonly largestGapMinutes: number;
 }
 
-/** A single session to place, expanded from a commitment. */
-interface Demand {
-  readonly commitment: SchedulingCommitment;
-  readonly index: number;
-  readonly minutes: number;
-  readonly durationSource: DurationSource;
-}
-
-/** Blocks whose presence in the week earns a debrief afterwards. */
-const MEETING_SHAPES: ReadonlySet<WorkShape> = new Set<WorkShape>([
-  'filming_session',
-  'community_meeting',
-]);
-
-/**
- * Check a commitment can produce a well-formed block of its shape.
- *
- * @returns the reason it cannot, or null when it can.
- */
-function unmetRequirement(commitment: SchedulingCommitment): UnplacedDemandOut['reason'] | null {
-  const profile = workShapeProfile(commitment.shape);
-  for (const requirement of profile.requires) {
-    if (
-      requirement === 'location' &&
-      commitment.workPlaceId === null &&
-      (commitment.location ?? '').trim() === ''
-    ) {
-      return 'missing_location';
-    }
-    if (requirement === 'attendees' && commitment.attendees.length === 0) {
-      return 'missing_attendees';
-    }
-  }
-  return null;
-}
-
-/** The window kinds a shape will accept, preferred first. */
-function acceptableKinds(shape: WorkShape): readonly AvailabilityWindowKind[] {
-  const profile = workShapeProfile(shape);
-  return [profile.windowKind, ...profile.fallbackWindowKinds];
-}
-
 /**
  * Plan one week.
  *
@@ -148,6 +108,79 @@ function acceptableKinds(shape: WorkShape): readonly AvailabilityWindowKind[] {
  *   numbers computed from what actually remained free.
  */
 export function planWeek(input: PlanWeekInput): PlanWeekResult {
+  const { pool, totalAvailableMinutes, protectedMinutes } = buildAvailabilityPool(input);
+  const { placeable, unplaced } = partitionPlaceableCommitments(input.commitments);
+  const demands = expandDemands(placeable, input.actuals);
+  const blocks: PlannedBlock[] = [];
+  const placedCountByCommitment = new Map<string, number>();
+  const reflectionMinutes = input.reflectionForMeetings
+    ? workShapeProfile('reflection_debrief').defaultMinutes
+    : 0;
+  const placeDebrief = createDebriefPlacer(pool, blocks, reflectionMinutes);
+
+  placeContiguousDemands(
+    { pool, blocks, unplaced, placedCountByCommitment },
+    demands,
+    reflectionMinutes,
+    placeDebrief,
+  );
+  if (input.reflectionForMeetings) placeExistingMeetingDebriefs(input, placeDebrief, unplaced);
+  placeInterstitialDemands(pool, blocks, placedCountByCommitment, demands);
+  backfill(pool, blocks, input.backfillShapes, input.maxUnplannedGapMinutes);
+  recordUnplacedCommitments(placeable, placedCountByCommitment, unplaced);
+
+  const { gaps, remainingMinutes, largestGapMinutes } = summarizeGaps(
+    pool,
+    input.maxUnplannedGapMinutes,
+  );
+  return {
+    blocks: blocks.sort((a, b) => a.start - b.start),
+    unplaced,
+    availableMinutes: totalAvailableMinutes,
+    scheduledMinutes: Math.max(0, totalAvailableMinutes - remainingMinutes),
+    protectedMinutes,
+    gaps,
+    largestGapMinutes,
+  };
+}
+
+/** The distinct shapes present in a set of blocks, in taxonomy order. */
+export function shapesPresent(blocks: readonly PlannedBlock[]): WorkShape[] {
+  const present = new Set(blocks.map((b) => b.shape));
+  return WORK_SHAPES.filter((s) => present.has(s));
+}
+
+/** A single session to place, expanded from a commitment. */
+interface Demand {
+  readonly commitment: SchedulingCommitment;
+  readonly index: number;
+  readonly minutes: number;
+  readonly durationSource: DurationSource;
+}
+
+interface DebriefAnchor {
+  readonly key: string | null;
+  readonly calendarItemId: string | null;
+  readonly title: string;
+  readonly end: number;
+  readonly date: string;
+  readonly organizationId: string | null;
+}
+
+interface PlacementState {
+  readonly pool: SpanPool;
+  readonly blocks: PlannedBlock[];
+  readonly unplaced: UnplacedDemandOut[];
+  readonly placedCountByCommitment: Map<string, number>;
+}
+
+/** Blocks whose presence in the week earns a debrief afterwards. */
+const MEETING_SHAPES: ReadonlySet<WorkShape> = new Set<WorkShape>([
+  'filming_session',
+  'community_meeting',
+]);
+
+function buildAvailabilityPool(input: PlanWeekInput) {
   const busyIntervals = input.busy.map((b) => ({ start: b.start, end: b.end }));
   const availability = expandAvailability({
     weekStartDate: input.weekStartDate,
@@ -155,7 +188,6 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
     windows: input.windows,
     busy: busyIntervals,
   });
-
   // Travel windows are discovered from the day's own located commitments, then held to the same
   // protection rules as any declared window.
   const inferredTransit = detectTransitGaps({
@@ -164,38 +196,36 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
     minMinutes: input.minTransitGapMinutes,
     maxMinutes: input.maxTransitGapMinutes,
   });
-  // Protection outranks discovery: a gap that lands in protected time is not travel time, and a
-  // gap overlapping something already booked is not free.
+  // Protection outranks discovery: a gap overlapping protected or booked time is not free.
   const transit = subtractDeclared(inferredTransit, [
     ...availability.protectedIntervals,
     ...busyIntervals,
   ]);
-  // Discovery *reclassifies* rather than adds: you cannot be at a desk while you are on the bus,
-  // so minutes an inferred gap shares with a declared desk window become transit, not a second
-  // copy of the same minute in two pools.
+  // Discovery reclassifies rather than adds, so shared desk minutes become transit instead of
+  // appearing in both pools.
   const nonTransitFree = subtractIntervals(
     availability.free,
     transit.map((s) => ({ start: s.start, end: s.end })),
   );
-
   const pool = new SpanPool([...nonTransitFree, ...transit]);
-  // What the week offered before anything was placed: everything allocatable, plus the minutes
-  // already spoken for by commitments that sit inside declared windows — those are scheduled
-  // time, not missing time.
+  // Minutes already booked inside declared windows count as scheduled time, not missing time.
   const busyInsideWindows = Math.max(
     0,
     availability.availableMinutes - availability.free.reduce((sum, s) => sum + spanMinutes(s), 0),
   );
-  const totalAvailableMinutes = pool.remainingMinutes() + busyInsideWindows;
+  return {
+    pool,
+    totalAvailableMinutes: pool.remainingMinutes() + busyInsideWindows,
+    protectedMinutes: availability.protectedMinutes,
+  };
+}
 
-  const blocks: PlannedBlock[] = [];
+function partitionPlaceableCommitments(commitments: readonly SchedulingCommitment[]) {
+  const active = commitments.filter((c) => c.active && c.sessionsPerWeek > 0);
+  const placeable: SchedulingCommitment[] = [];
   const unplaced: UnplacedDemandOut[] = [];
-
-  const active = input.commitments.filter((c) => c.active && c.sessionsPerWeek > 0);
-
   // Requirement failures are reported before any placement runs, so a missing location is never
   // reported as "the week was full".
-  const placeable: SchedulingCommitment[] = [];
   for (const commitment of active) {
     const unmet = unmetRequirement(commitment);
     if (unmet !== null) {
@@ -211,14 +241,20 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
     }
     placeable.push(commitment);
   }
+  return { placeable, unplaced };
+}
 
+function expandDemands(
+  placeable: readonly SchedulingCommitment[],
+  actuals: ActualsIndex,
+): Demand[] {
   const demands: Demand[] = [];
   for (const commitment of placeable) {
     const estimate = estimateSessionMinutes({
       shape: commitment.shape,
       taskId: commitment.taskId,
       requestedMinutes: commitment.minutesPerSession,
-      actuals: input.actuals,
+      actuals,
     });
     for (let i = 0; i < commitment.sessionsPerWeek; i += 1) {
       demands.push({
@@ -229,31 +265,17 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
       });
     }
   }
+  return demands;
+}
 
-  // First-fit-decreasing: the longest, least-movable sessions claim their windows first.
-  // Interstitial shapes are held back to their own pass; they only ever consume travel time,
-  // which nothing else competes for.
-  const scheduledDemands = demands
-    .filter((d) => workShapeProfile(d.commitment.shape).placement === 'contiguous')
-    .sort((a, b) => b.minutes - a.minutes);
-
-  const placedDatesByCommitment = new Map<string, Set<string>>();
-  const placedCountByCommitment = new Map<string, number>();
-
-  const reflectionProfile = workShapeProfile('reflection_debrief');
-  const reflectionMinutes = input.reflectionForMeetings ? reflectionProfile.defaultMinutes : 0;
-
-  /** Place a debrief immediately after `anchor`, on the same day; null when nothing fits. */
-  const placeDebrief = (anchor: {
-    readonly key: string | null;
-    readonly calendarItemId: string | null;
-    readonly title: string;
-    readonly end: number;
-    readonly date: string;
-    readonly organizationId: string | null;
-  }): PlannedBlock | null => {
+function createDebriefPlacer(
+  pool: SpanPool,
+  blocks: PlannedBlock[],
+  reflectionMinutes: number,
+): (anchor: DebriefAnchor) => PlannedBlock | null {
+  return (anchor) => {
     for (const kind of acceptableKinds('reflection_debrief')) {
-      const span = pool.take(reflectionProfile.defaultMinutes, {
+      const span = pool.take(reflectionMinutes, {
         kind,
         notBefore: anchor.end,
         date: anchor.date,
@@ -280,18 +302,63 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
     }
     return null;
   };
+}
+
+function placeContiguousDemands(
+  state: PlacementState,
+  demands: readonly Demand[],
+  reflectionMinutes: number,
+  placeDebrief: (anchor: DebriefAnchor) => PlannedBlock | null,
+): void {
+  // First-fit-decreasing: the longest, least-movable sessions claim their windows first.
+  // Interstitial shapes are held back to their own pass; they only ever consume travel time,
+  // which nothing else competes for.
+  const scheduledDemands = demands
+    .filter((d) => workShapeProfile(d.commitment.shape).placement === 'contiguous')
+    .sort((a, b) => b.minutes - a.minutes);
+  const placedDatesByCommitment = new Map<string, Set<string>>();
 
   for (const demand of scheduledDemands) {
-    const profile = workShapeProfile(demand.commitment.shape);
     const used = placedDatesByCommitment.get(demand.commitment.id) ?? new Set<string>();
-    // A meeting-shaped block that leaves no room to debrief has not really been scheduled, so
-    // the first attempts insist the debrief fits too; only if the week is genuinely that tight
-    // does the block land somewhere it cannot be followed.
     const needsDebrief = reflectionMinutes > 0 && MEETING_SHAPES.has(demand.commitment.shape);
-    const attempts: { trailing: number; spread: boolean }[] = needsDebrief
+    const span = takeContiguousSpan(state.pool, demand, used, needsDebrief ? reflectionMinutes : 0);
+    if (span === null) continue;
+    used.add(span.date);
+    placedDatesByCommitment.set(demand.commitment.id, used);
+    state.placedCountByCommitment.set(
+      demand.commitment.id,
+      (state.placedCountByCommitment.get(demand.commitment.id) ?? 0) + 1,
+    );
+    const block = toBlock(demand, span, state.blocks.length);
+    state.blocks.push(block);
+    if (!needsDebrief) continue;
+    const debrief = placeDebrief({
+      key: block.key,
+      calendarItemId: null,
+      title: block.title,
+      end: block.end,
+      date: block.date,
+      organizationId: block.organizationId,
+    });
+    if (debrief === null) state.unplaced.push(unplacedDebrief(block.title));
+  }
+}
+
+function takeContiguousSpan(
+  pool: SpanPool,
+  demand: Demand,
+  usedDates: ReadonlySet<string>,
+  trailingDebriefMinutes: number,
+): Span | null {
+  const profile = workShapeProfile(demand.commitment.shape);
+  // A meeting-shaped block that leaves no room to debrief has not really been scheduled, so the
+  // first attempts insist the debrief fits too; only if the week is genuinely that tight does the
+  // block land somewhere it cannot be followed.
+  const attempts =
+    trailingDebriefMinutes > 0
       ? [
-          { trailing: reflectionMinutes, spread: true },
-          { trailing: reflectionMinutes, spread: false },
+          { trailing: trailingDebriefMinutes, spread: true },
+          { trailing: trailingDebriefMinutes, spread: false },
           { trailing: 0, spread: true },
           { trailing: 0, spread: false },
         ]
@@ -300,86 +367,57 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
           { trailing: 0, spread: false },
         ];
 
-    let span: Span | null = null;
-    outer: for (const attempt of attempts) {
-      for (const kind of acceptableKinds(demand.commitment.shape)) {
-        span = pool.take(demand.minutes, {
-          kind,
-          reserveAfterMinutes: profile.bufferAfterMinutes,
-          ...(attempt.trailing > 0 ? { requireTrailingMinutes: attempt.trailing } : {}),
-          ...(attempt.spread ? { excludeDates: used } : {}),
-        });
-        if (span !== null) break outer;
-      }
-    }
-    if (span === null) continue;
-    used.add(span.date);
-    placedDatesByCommitment.set(demand.commitment.id, used);
-    placedCountByCommitment.set(
-      demand.commitment.id,
-      (placedCountByCommitment.get(demand.commitment.id) ?? 0) + 1,
-    );
-    const block = toBlock(demand, span, blocks.length);
-    blocks.push(block);
-    if (
-      needsDebrief &&
-      placeDebrief({
-        key: block.key,
-        calendarItemId: null,
-        title: block.title,
-        end: block.end,
-        date: block.date,
-        organizationId: block.organizationId,
-      }) === null
-    ) {
-      unplaced.push({
-        commitmentId: null,
-        shape: 'reflection_debrief',
-        title: `Debrief: ${block.title}`,
-        requestedSessions: 1,
-        placedSessions: 0,
-        reason: 'no_matching_window',
+  for (const attempt of attempts) {
+    for (const kind of acceptableKinds(demand.commitment.shape)) {
+      const span = pool.take(demand.minutes, {
+        kind,
+        reserveAfterMinutes: profile.bufferAfterMinutes,
+        ...(attempt.trailing > 0 ? { requireTrailingMinutes: attempt.trailing } : {}),
+        ...(attempt.spread ? { excludeDates: usedDates } : {}),
       });
+      if (span !== null) return span;
     }
   }
+  return null;
+}
 
+function placeExistingMeetingDebriefs(
+  input: PlanWeekInput,
+  placeDebrief: (anchor: DebriefAnchor) => PlannedBlock | null,
+  unplaced: UnplacedDemandOut[],
+): void {
   // Pre-existing calendar events with attendees earn a debrief too — the week is debriefed as it
   // actually is, not only as the planner built it.
-  if (input.reflectionForMeetings) {
-    const existingAnchors = input.busy
-      .filter((item) => item.attendees.length > 0)
-      .map((item) => ({
-        key: null,
-        calendarItemId: item.id,
-        title: item.title,
-        end: item.end,
-        date: localDateString(new Date(item.start), input.timezone),
-        organizationId: null,
-      }))
-      .sort((a, b) => a.end - b.end);
-    for (const anchor of existingAnchors) {
-      if (placeDebrief(anchor) !== null) continue;
-      unplaced.push({
-        commitmentId: null,
-        shape: 'reflection_debrief',
-        title: `Debrief: ${anchor.title}`,
-        requestedSessions: 1,
-        placedSessions: 0,
-        reason: 'no_matching_window',
-      });
-    }
+  const existingAnchors = input.busy
+    .filter((item) => item.attendees.length > 0)
+    .map((item) => ({
+      key: null,
+      calendarItemId: item.id,
+      title: item.title,
+      end: item.end,
+      date: localDateString(new Date(item.start), input.timezone),
+      organizationId: null,
+    }))
+    .sort((a, b) => a.end - b.end);
+  for (const anchor of existingAnchors) {
+    if (placeDebrief(anchor) === null) unplaced.push(unplacedDebrief(anchor.title));
   }
+}
 
-  // Interstitial: travel time only, and reported as unplaced when there is no travel that week.
+function placeInterstitialDemands(
+  pool: SpanPool,
+  blocks: PlannedBlock[],
+  placedCountByCommitment: Map<string, number>,
+  demands: readonly Demand[],
+): void {
   const interstitialDemands = demands.filter(
     (d) => workShapeProfile(d.commitment.shape).placement === 'interstitial',
   );
   for (const demand of interstitialDemands) {
     const profile = workShapeProfile(demand.commitment.shape);
     // Longest-first, not earliest-first: the value of interstitial time scales with how long the
-    // stretch is. A 60-minute bus ride is where a chapter actually gets read; a 10-minute walk to
-    // the stop is where a bookmark gets moved. Taking the longest remaining stretch each time also
-    // spreads reading across distinct rides rather than stacking it into one morning commute.
+    // stretch is. Taking the longest remaining stretch each time also spreads reading across
+    // distinct rides rather than stacking it into one morning commute.
     const span =
       pool.takeLongest(demand.minutes, Math.min(demand.minutes, profile.minMinutes), {
         kind: profile.windowKind,
@@ -391,36 +429,37 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
     );
     blocks.push(toBlock(demand, span, blocks.length));
   }
+}
 
-  // Backfill: attack the largest hole until none exceeds the threshold or nothing can absorb it.
-  backfill({
-    pool,
-    blocks,
-    backfillShapes: input.backfillShapes,
-    maxUnplannedGapMinutes: input.maxUnplannedGapMinutes,
-  });
-
+function recordUnplacedCommitments(
+  placeable: readonly SchedulingCommitment[],
+  placedCountByCommitment: ReadonlyMap<string, number>,
+  unplaced: UnplacedDemandOut[],
+): void {
   for (const commitment of placeable) {
     const placed = placedCountByCommitment.get(commitment.id) ?? 0;
     if (placed >= commitment.sessionsPerWeek) continue;
+    const reason =
+      workShapeProfile(commitment.shape).placement === 'interstitial'
+        ? 'no_matching_window'
+        : 'week_full';
     unplaced.push({
       commitmentId: commitment.id,
       shape: commitment.shape,
       title: commitment.title,
       requestedSessions: commitment.sessionsPerWeek,
       placedSessions: placed,
-      reason:
-        workShapeProfile(commitment.shape).placement === 'interstitial'
-          ? 'no_matching_window'
-          : 'week_full',
+      reason,
     });
   }
+}
 
+function summarizeGaps(pool: SpanPool, maxUnplannedGapMinutes: number) {
   const remaining = pool.spans;
   const remainingMinutes = remaining.reduce((sum, s) => sum + spanMinutes(s), 0);
   const largestGapMinutes = remaining.reduce((max, s) => Math.max(max, spanMinutes(s)), 0);
   const gaps: PlannedGap[] = remaining
-    .filter((s) => spanMinutes(s) > input.maxUnplannedGapMinutes)
+    .filter((s) => spanMinutes(s) > maxUnplannedGapMinutes)
     .map((s) => ({
       date: s.date,
       kind: s.kind,
@@ -428,16 +467,40 @@ export function planWeek(input: PlanWeekInput): PlanWeekResult {
       end: s.end,
       minutes: spanMinutes(s),
     }));
+  return { gaps, remainingMinutes, largestGapMinutes };
+}
 
+function unplacedDebrief(title: string): UnplacedDemandOut {
   return {
-    blocks: blocks.sort((a, b) => a.start - b.start),
-    unplaced,
-    availableMinutes: totalAvailableMinutes,
-    scheduledMinutes: Math.max(0, totalAvailableMinutes - remainingMinutes),
-    protectedMinutes: availability.protectedMinutes,
-    gaps,
-    largestGapMinutes,
+    commitmentId: null,
+    shape: 'reflection_debrief',
+    title: `Debrief: ${title}`,
+    requestedSessions: 1,
+    placedSessions: 0,
+    reason: 'no_matching_window',
   };
+}
+
+/**
+ * Check a commitment can produce a well-formed block of its shape.
+ *
+ * @returns the reason it cannot, or null when it can.
+ */
+function unmetRequirement(commitment: SchedulingCommitment): UnplacedDemandOut['reason'] | null {
+  const profile = workShapeProfile(commitment.shape);
+  for (const requirement of profile.requires) {
+    if (
+      requirement === 'location' &&
+      commitment.workPlaceId === null &&
+      (commitment.location ?? '').trim() === ''
+    ) {
+      return 'missing_location';
+    }
+    if (requirement === 'attendees' && commitment.attendees.length === 0) {
+      return 'missing_attendees';
+    }
+  }
+  return null;
 }
 
 /** Turn one satisfied demand into a block. */
@@ -458,110 +521,4 @@ function toBlock(demand: Demand, span: Span, ordinal: number): PlannedBlock {
     anchorCalendarItemId: null,
     durationSource: demand.durationSource,
   };
-}
-
-/**
- * Absorb the largest remaining holes with the shapes the person allowed to absorb slack.
- *
- * @remarks
- * Bounded by an iteration cap rather than trusting the pool to shrink: a shape whose minimum
- * exceeds every remaining hole would otherwise spin. Each pass takes the single longest hole of
- * a kind some eligible shape accepts; when no shape accepts the longest hole's kind, that kind
- * is retired and the pass moves on, so a field-only gap never blocks desk backfill.
- */
-function backfill(input: {
-  readonly pool: SpanPool;
-  readonly blocks: PlannedBlock[];
-  readonly backfillShapes: readonly WorkShape[];
-  readonly maxUnplannedGapMinutes: number;
-}): void {
-  const eligible = input.backfillShapes.filter((s) => workShapeProfile(s).backfillEligible);
-  if (eligible.length === 0) return;
-
-  const retiredKinds = new Set<AvailabilityWindowKind>();
-  let rotation = 0;
-  for (let guard = 0; guard < 500; guard += 1) {
-    const candidate = input.pool.spans
-      .filter((s) => !retiredKinds.has(s.kind))
-      .reduce<Span | null>(
-        (best, s) => (best === null || spanMinutes(s) > spanMinutes(best) ? s : best),
-        null,
-      );
-    if (candidate === null) return;
-    const candidateMinutes = spanMinutes(candidate);
-    if (candidateMinutes <= input.maxUnplannedGapMinutes) return;
-
-    const shapesForKind = eligible.filter((shape) =>
-      acceptableKinds(shape).includes(candidate.kind),
-    );
-    if (shapesForKind.length === 0) {
-      retiredKinds.add(candidate.kind);
-      continue;
-    }
-    // Rotate so a week of leftovers is not one enormous writing block.
-    const shape = shapesForKind[rotation % shapesForKind.length];
-    rotation += 1;
-    /* v8 ignore next -- @preserve defensive: the modulo index is always in range */
-    if (shape === undefined) return;
-    const profile = workShapeProfile(shape);
-    if (candidateMinutes < profile.minMinutes) {
-      retiredKinds.add(candidate.kind);
-      continue;
-    }
-    const span = input.pool.takeLongest(profile.maxMinutes, profile.minMinutes, {
-      kind: candidate.kind,
-    });
-    if (span === null) {
-      retiredKinds.add(candidate.kind);
-      continue;
-    }
-    input.blocks.push({
-      key: `plan-${String(input.blocks.length)}`,
-      shape,
-      title: profile.label,
-      date: span.date,
-      start: span.start,
-      end: span.end,
-      organizationId: null,
-      location: null,
-      workPlaceId: null,
-      attendees: [],
-      commitmentId: null,
-      anchorKey: null,
-      anchorCalendarItemId: null,
-      durationSource: 'fitted',
-    });
-  }
-}
-
-/**
- * Keep only the parts of inferred travel gaps that are not already declared availability.
- *
- * @remarks
- * Without this an inferred gap that happens to sit inside a declared desk window would be added
- * to the pool a second time, and the same minute could be handed out twice.
- */
-function subtractDeclared(inferred: readonly Span[], declared: readonly Interval[]): Span[] {
-  if (inferred.length === 0) return [];
-  const blockers = declared.map((s) => ({ start: s.start, end: s.end }));
-  const out: Span[] = [];
-  for (const span of inferred) {
-    let cursor = span.start;
-    const cuts = blockers
-      .filter((b) => b.start < span.end && b.end > span.start)
-      .sort((a, b) => a.start - b.start);
-    for (const cut of cuts) {
-      if (cut.start > cursor) out.push({ ...span, start: cursor, end: cut.start });
-      cursor = Math.max(cursor, cut.end);
-      if (cursor >= span.end) break;
-    }
-    if (cursor < span.end) out.push({ ...span, start: cursor, end: span.end });
-  }
-  return out.filter((s) => s.end > s.start);
-}
-
-/** The distinct shapes present in a set of blocks, in taxonomy order. */
-export function shapesPresent(blocks: readonly PlannedBlock[]): WorkShape[] {
-  const present = new Set(blocks.map((b) => b.shape));
-  return WORK_SHAPES.filter((s) => present.has(s));
 }

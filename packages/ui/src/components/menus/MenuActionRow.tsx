@@ -30,37 +30,6 @@ export interface MenuActionRowProps {
   readonly tooltip?: boolean;
 }
 
-/** Return a direct element from a transparent fragment when one is available for tooltip semantics. */
-function unwrapTooltipTrigger(node: React.ReactNode): React.ReactNode {
-  if (!React.isValidElement(node) || node.type !== React.Fragment) return node;
-  const fragment = node as React.ReactElement<{ children?: React.ReactNode }>;
-  const children = React.Children.toArray(fragment.props.children);
-  return children.length === 1 ? unwrapTooltipTrigger(children[0]) : node;
-}
-
-/** Props for {@link MenuActionRowContent}. */
-interface MenuActionRowContentProps {
-  readonly leading: React.ReactNode;
-  readonly label: string;
-}
-
-/** The leading glyph and truncating label the primary control wraps. */
-function MenuActionRowContent({ leading, label }: MenuActionRowContentProps): React.JSX.Element {
-  return (
-    <>
-      {leading ? (
-        <span
-          aria-hidden="true"
-          className="flex size-[18px] shrink-0 items-center justify-center opacity-70 [&_svg]:size-[18px]!"
-        >
-          {leading}
-        </span>
-      ) : null}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-    </>
-  );
-}
-
 /**
  * Render a menu row with a full-width primary control and a separate trailing action.
  *
@@ -107,94 +76,172 @@ export function MenuActionRow({
         'group/menu-action-row h-11 min-h-11 py-0',
       )}
     >
-      <Tooltip
+      <MenuPrimarySlot
+        label={label}
+        tooltip={tooltip}
         open={tooltip && titleTooltipOpen && !actionInteracting}
+        actionInteracting={actionInteracting}
+        titleTrigger={titleTrigger}
         onOpenChange={(nextOpen) => {
           setTitleTooltipOpen(nextOpen && !actionInteracting);
           if (nextOpen) setActionTooltipOpen(false);
         }}
-      >
-        <span
-          data-menu-action-primary=""
-          className="flex h-full min-w-0 flex-1 pr-10"
-          onPointerLeave={() => {
-            setTitleTooltipOpen(false);
-          }}
-          onMouseLeave={() => {
-            setTitleTooltipOpen(false);
-          }}
-        >
-          <TooltipTrigger
-            asChild
-            onClick={() => {
-              onPrimarySelect?.();
-            }}
-          >
-            {titleTrigger}
-          </TooltipTrigger>
-        </span>
-        {actionInteracting || !tooltip ? null : <TooltipContent>{label}</TooltipContent>}
-      </Tooltip>
-      <Tooltip
+        onPointerLeave={() => {
+          setTitleTooltipOpen(false);
+        }}
+        onPrimarySelect={onPrimarySelect}
+      />
+      <MenuTrailingAction
+        actionLabel={actionLabel}
+        actionIcon={actionIcon}
         open={actionTooltipOpen}
         onOpenChange={(nextOpen) => {
           setActionTooltipOpen(nextOpen);
           if (nextOpen) setTitleTooltipOpen(false);
         }}
+        onInteractionStart={() => {
+          setActionInteracting(true);
+          setTitleTooltipOpen(false);
+        }}
+        onInteractionEnd={() => {
+          setActionInteracting(false);
+        }}
+        onAction={onAction}
+      />
+    </div>
+  );
+}
+
+interface MenuActionRowContentProps {
+  readonly leading: React.ReactNode;
+  readonly label: string;
+}
+
+interface MenuPrimarySlotProps {
+  readonly label: string;
+  readonly tooltip: boolean;
+  readonly open: boolean;
+  readonly actionInteracting: boolean;
+  readonly titleTrigger: React.ReactElement;
+  readonly onOpenChange: (nextOpen: boolean) => void;
+  readonly onPointerLeave: () => void;
+  readonly onPrimarySelect?: (() => void) | undefined;
+}
+
+interface MenuTrailingActionProps {
+  readonly actionLabel: string;
+  readonly actionIcon: React.ReactNode;
+  readonly open: boolean;
+  readonly onOpenChange: (nextOpen: boolean) => void;
+  readonly onInteractionStart: () => void;
+  readonly onInteractionEnd: () => void;
+  readonly onAction: () => void;
+}
+
+/** Return a direct element from a transparent fragment when one is available for tooltip semantics. */
+function unwrapTooltipTrigger(node: React.ReactNode): React.ReactNode {
+  if (!React.isValidElement(node) || node.type !== React.Fragment) return node;
+  const fragment = node as React.ReactElement<{ children?: React.ReactNode }>;
+  const children = React.Children.toArray(fragment.props.children);
+  return children.length === 1 ? unwrapTooltipTrigger(children[0]) : node;
+}
+
+function MenuActionRowContent({ leading, label }: MenuActionRowContentProps): React.JSX.Element {
+  return (
+    <>
+      {leading ? (
+        <span
+          aria-hidden="true"
+          className="flex size-[18px] shrink-0 items-center justify-center opacity-70 [&_svg]:size-[18px]!"
+        >
+          {leading}
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </>
+  );
+}
+
+function MenuPrimarySlot({
+  label,
+  tooltip,
+  open,
+  actionInteracting,
+  titleTrigger,
+  onOpenChange,
+  onPointerLeave,
+  onPrimarySelect,
+}: MenuPrimarySlotProps): React.JSX.Element {
+  return (
+    <Tooltip open={open} onOpenChange={onOpenChange}>
+      <span
+        data-menu-action-primary=""
+        className="flex h-full min-w-0 flex-1 pr-10"
+        onPointerLeave={onPointerLeave}
+        onMouseLeave={onPointerLeave}
       >
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            aria-label={actionLabel}
-            onPointerEnter={() => {
-              setActionInteracting(true);
-              setTitleTooltipOpen(false);
-            }}
-            onMouseEnter={() => {
-              setActionInteracting(true);
-              setTitleTooltipOpen(false);
-            }}
-            onPointerLeave={() => {
-              setActionInteracting(false);
-            }}
-            onMouseLeave={() => {
-              setActionInteracting(false);
-            }}
-            onFocus={() => {
-              setActionInteracting(true);
-              setTitleTooltipOpen(false);
-            }}
-            onBlur={() => {
-              setActionInteracting(false);
-            }}
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              onAction();
-            }}
+        <TooltipTrigger
+          asChild
+          onClick={() => {
+            onPrimarySelect?.();
+          }}
+        >
+          {titleTrigger}
+        </TooltipTrigger>
+      </span>
+      {actionInteracting || !tooltip ? null : <TooltipContent>{label}</TooltipContent>}
+    </Tooltip>
+  );
+}
+
+function MenuTrailingAction({
+  actionLabel,
+  actionIcon,
+  open,
+  onOpenChange,
+  onInteractionStart,
+  onInteractionEnd,
+  onAction,
+}: MenuTrailingActionProps): React.JSX.Element {
+  return (
+    <Tooltip open={open} onOpenChange={onOpenChange}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={actionLabel}
+          onPointerEnter={onInteractionStart}
+          onMouseEnter={onInteractionStart}
+          onPointerLeave={onInteractionEnd}
+          onMouseLeave={onInteractionEnd}
+          onFocus={onInteractionStart}
+          onBlur={onInteractionEnd}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onAction();
+          }}
+          className={cn(
+            'group/action',
+            'absolute top-1/2 right-[5px] z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full',
+            'pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none',
+            'group-hover/menu-action-row:pointer-events-auto group-hover/menu-action-row:opacity-100',
+            'group-focus-within/menu-action-row:pointer-events-auto group-focus-within/menu-action-row:opacity-100',
+            'coarse:pointer-events-auto coarse:opacity-100',
+            menuFocusRing,
+          )}
+        >
+          <span
+            data-menu-action-layer=""
             className={cn(
-              'group/action',
-              'absolute top-1/2 right-[5px] z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full',
-              'pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none',
-              'group-hover/menu-action-row:pointer-events-auto group-hover/menu-action-row:opacity-100',
-              'group-focus-within/menu-action-row:pointer-events-auto group-focus-within/menu-action-row:opacity-100',
-              'coarse:pointer-events-auto coarse:opacity-100',
-              menuFocusRing,
+              'flex size-7 items-center justify-center rounded-full [&_svg]:size-4!',
+              'group-hover/action:bg-on-surface/8 group-focus-visible/action:bg-on-surface/10 group-active/action:bg-on-surface/10',
             )}
           >
-            <span
-              data-menu-action-layer=""
-              className={cn(
-                'flex size-7 items-center justify-center rounded-full [&_svg]:size-4!',
-                'group-hover/action:bg-on-surface/8 group-focus-visible/action:bg-on-surface/10 group-active/action:bg-on-surface/10',
-              )}
-            >
-              {actionIcon}
-            </span>
-          </button>
-        </TooltipTrigger>
-        <TooltipContent>{actionLabel}</TooltipContent>
-      </Tooltip>
-    </div>
+            {actionIcon}
+          </span>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{actionLabel}</TooltipContent>
+    </Tooltip>
   );
 }

@@ -122,57 +122,6 @@ export interface BillingLaunchAuditAttestations {
   readonly singleSubscriptionRedirectVerifiedAt?: string;
 }
 
-function sameInstant(providerValue: string, storedValue: Date | null): boolean {
-  return storedValue !== null && new Date(providerValue).getTime() === storedValue.getTime();
-}
-
-function buildComplimentaryAuditRow(
-  organizationId: string,
-  organizationName: string,
-  entitlement: typeof organizationProductEntitlement.$inferSelect | undefined,
-  exemption: typeof billingExemption.$inferSelect | undefined,
-): BillingLaunchAuditComplimentaryOrganization {
-  const problems: BillingLaunchAuditProblem[] = [];
-  if (entitlement && !exemption) {
-    problems.push({
-      code: 'complimentary_exemption_missing',
-      message: 'A complimentary entitlement has no active audited exemption.',
-    });
-  }
-  if (exemption && !entitlement) {
-    problems.push({
-      code: 'complimentary_entitlement_missing',
-      message: 'An active billing exemption has no complimentary entitlement mirror.',
-    });
-  }
-  if (entitlement && entitlement.status !== 'active') {
-    problems.push({
-      code: 'complimentary_entitlement_inactive',
-      message: `The complimentary Docket Pro entitlement is ${entitlement.status}.`,
-    });
-  }
-  if (entitlement && !isProductKey(entitlement.productKey)) {
-    problems.push({
-      code: 'complimentary_product_invalid',
-      message: `The complimentary entitlement grants ${entitlement.productKey} instead of a recognized Docket product.`,
-    });
-  }
-  const grantsPaidProduct =
-    entitlement?.status === 'active' && isProductKey(entitlement.productKey);
-  return {
-    organizationId,
-    organizationName,
-    status: entitlement?.status ?? null,
-    reason: exemption?.reason ?? null,
-    sharedWorkWritable: grantsPaidProduct,
-    capabilities:
-      grantsPaidProduct && isProductKey(entitlement.productKey)
-        ? PRODUCT_CAPABILITY_GRANTS[entitlement.productKey]
-        : [],
-    problems,
-  };
-}
-
 /**
  * Compare every billed organization with Stripe without mutating either system.
  *
@@ -188,19 +137,82 @@ export async function auditBillingLaunch(
   now: Date = new Date(),
   attestations: BillingLaunchAuditAttestations = {},
 ): Promise<BillingLaunchAuditReport> {
+  const singleSubscriptionRedirect = evaluateSingleSubscriptionRedirect(attestations, now);
+  const inputs = await loadBillingLaunchInputs(database);
+  const organizationIds = collectBilledOrganizationIds(inputs);
+  const rows: BillingLaunchAuditOrganization[] = [];
+  for (const organizationId of organizationIds) {
+    rows.push(await auditOrganization(organizationId, inputs, gateway));
+  }
+  const complimentaryRows = buildComplimentaryAuditRows(inputs);
+  const unresolvedCount =
+    rows.reduce((count, row) => count + row.problems.length, 0) +
+    complimentaryRows.reduce((count, row) => count + row.problems.length, 0) +
+    (singleSubscriptionRedirect.problem ? 1 : 0);
+  return {
+    schemaVersion: 2,
+    generatedAt: now.toISOString(),
+    passed: unresolvedCount === 0,
+    organizationCount: rows.length,
+    complimentaryOrganizationCount: complimentaryRows.length,
+    unresolvedCount,
+    providerControls: { singleSubscriptionRedirect },
+    organizations: rows,
+    complimentaryOrganizations: complimentaryRows,
+  };
+}
+
+interface BillingLaunchAuditInputs {
+  readonly accountByOrg: ReadonlyMap<string, typeof organizationBillingAccount.$inferSelect>;
+  readonly providerAccounts: readonly (typeof organizationBillingAccount.$inferSelect)[];
+  readonly entitlements: readonly (typeof organizationProductEntitlement.$inferSelect)[];
+  readonly entitlementByOrg: ReadonlyMap<
+    string,
+    typeof organizationProductEntitlement.$inferSelect
+  >;
+  readonly organizationNameById: ReadonlyMap<string, string>;
+  readonly complimentaryEntitlements: readonly (typeof organizationProductEntitlement.$inferSelect)[];
+  readonly complimentaryEntitlementByOrg: ReadonlyMap<
+    string,
+    typeof organizationProductEntitlement.$inferSelect
+  >;
+  readonly activeExemptions: readonly (typeof billingExemption.$inferSelect)[];
+  readonly activeExemptionByOrg: ReadonlyMap<string, typeof billingExemption.$inferSelect>;
+  readonly unresolvedSyncs: readonly (typeof billingProviderSync.$inferSelect)[];
+  readonly syncsByOrg: ReadonlyMap<string, readonly (typeof billingProviderSync.$inferSelect)[]>;
+}
+
+interface ProviderAuditObservation {
+  readonly providerCustomerCount: number | null;
+  readonly currentSubscriptionCount: number | null;
+  readonly problems: readonly BillingLaunchAuditProblem[];
+}
+
+type ProviderSubscription = Awaited<ReturnType<BillingGateway['listSubscriptions']>>[number];
+type EntitlementRow = typeof organizationProductEntitlement.$inferSelect;
+type BillingAccountRow = typeof organizationBillingAccount.$inferSelect;
+
+function evaluateSingleSubscriptionRedirect(
+  attestations: BillingLaunchAuditAttestations,
+  now: Date,
+): BillingLaunchSingleSubscriptionRedirectControl {
   const redirectVerifiedAt = attestations.singleSubscriptionRedirectVerifiedAt;
-  const parsedRedirectVerifiedAt = redirectVerifiedAt ? new Date(redirectVerifiedAt) : null;
-  const redirectVerified =
-    parsedRedirectVerifiedAt !== null &&
-    Number.isFinite(parsedRedirectVerifiedAt.getTime()) &&
-    parsedRedirectVerifiedAt <= now;
-  const redirectProblem: BillingLaunchAuditProblem | null = redirectVerified
-    ? null
-    : {
-        code: 'single_subscription_redirect_unverified',
-        message:
-          'Stripe Checkout is not attested to redirect existing subscribers to the customer portal.',
-      };
+  const parsed = redirectVerifiedAt ? new Date(redirectVerifiedAt) : null;
+  const verified = parsed !== null && Number.isFinite(parsed.getTime()) && parsed <= now;
+  return {
+    verified,
+    verifiedAt: verified ? parsed.toISOString() : null,
+    problem: verified
+      ? null
+      : {
+          code: 'single_subscription_redirect_unverified',
+          message:
+            'Stripe Checkout is not attested to redirect existing subscribers to the customer portal.',
+        },
+  };
+}
+
+async function loadBillingLaunchInputs(database: Database): Promise<BillingLaunchAuditInputs> {
   const [
     accounts,
     entitlements,
@@ -230,174 +242,287 @@ export async function auditBillingLaunch(
       ),
     database.select({ id: organization.id, name: organization.name }).from(organization),
   ]);
-  const accountByOrg = new Map(accounts.map((row) => [row.organizationId, row]));
-  const providerAccounts = accounts.filter((row) => row.stripeCustomerId !== null);
-  const entitlementByOrg = new Map(entitlements.map((row) => [row.organizationId, row]));
-  const organizationNameById = new Map(organizations.map((row) => [row.id, row.name]));
-  const complimentaryEntitlementByOrg = new Map(
-    complimentaryEntitlements.map((row) => [row.organizationId, row]),
-  );
-  const activeExemptionByOrg = new Map(activeExemptions.map((row) => [row.organizationId, row]));
-  const syncsByOrg = new Map<string, typeof unresolvedSyncs>();
-  for (const sync of unresolvedSyncs) {
-    syncsByOrg.set(sync.organizationId, [...(syncsByOrg.get(sync.organizationId) ?? []), sync]);
+  return {
+    accountByOrg: new Map(accounts.map((row) => [row.organizationId, row])),
+    providerAccounts: accounts.filter((row) => row.stripeCustomerId !== null),
+    entitlements,
+    entitlementByOrg: new Map(entitlements.map((row) => [row.organizationId, row])),
+    organizationNameById: new Map(organizations.map((row) => [row.id, row.name])),
+    complimentaryEntitlements,
+    complimentaryEntitlementByOrg: new Map(
+      complimentaryEntitlements.map((row) => [row.organizationId, row]),
+    ),
+    activeExemptions,
+    activeExemptionByOrg: new Map(activeExemptions.map((row) => [row.organizationId, row])),
+    unresolvedSyncs,
+    syncsByOrg: groupSyncsByOrganization(unresolvedSyncs),
+  };
+}
+
+function groupSyncsByOrganization(
+  syncs: readonly (typeof billingProviderSync.$inferSelect)[],
+): Map<string, (typeof billingProviderSync.$inferSelect)[]> {
+  const grouped = new Map<string, (typeof billingProviderSync.$inferSelect)[]>();
+  for (const sync of syncs) {
+    const existing = grouped.get(sync.organizationId);
+    if (existing) existing.push(sync);
+    else grouped.set(sync.organizationId, [sync]);
   }
-  const organizationIds = [
+  return grouped;
+}
+
+function collectBilledOrganizationIds(inputs: BillingLaunchAuditInputs): string[] {
+  return [
     ...new Set([
-      ...providerAccounts.map((row) => row.organizationId),
-      ...entitlements.map((row) => row.organizationId),
-      ...unresolvedSyncs.map((row) => row.organizationId),
+      ...inputs.providerAccounts.map((row) => row.organizationId),
+      ...inputs.entitlements.map((row) => row.organizationId),
+      ...inputs.unresolvedSyncs.map((row) => row.organizationId),
     ]),
   ].sort();
+}
 
-  const rows: BillingLaunchAuditOrganization[] = [];
-  for (const organizationId of organizationIds) {
-    const account = accountByOrg.get(organizationId);
-    const entitlement = entitlementByOrg.get(organizationId);
-    const problems: BillingLaunchAuditProblem[] = [];
-    let providerCustomerCount: number | null = null;
-    let currentSubscriptionCount: number | null = null;
-
-    if (entitlement && !account?.stripeCustomerId) {
-      problems.push({
-        code: 'billing_account_missing',
-        message: 'A Stripe-backed entitlement has no durable provider customer.',
-      });
-    }
-    for (const sync of syncsByOrg.get(organizationId) ?? []) {
-      problems.push({
-        code: 'provider_sync_unresolved',
-        message: `${sync.operation} is ${sync.status}${sync.lastError ? `: ${sync.lastError}` : '.'}`,
-      });
-    }
-
-    try {
-      const [customers, subscriptions] = await Promise.all([
-        gateway.listCustomers(organizationId),
-        gateway.listSubscriptions(organizationId),
-      ]);
-      const current = subscriptions.filter((subscription) => subscription.status !== 'canceled');
-      providerCustomerCount = customers.length;
-      currentSubscriptionCount = current.length;
-
-      if (customers.length !== 1) {
-        problems.push({
-          code: 'provider_customer_count',
-          message: `Stripe has ${String(customers.length)} customers carrying this organization reference; exactly one is required.`,
-        });
-      } else if (account?.stripeCustomerId && customers[0]?.id !== account.stripeCustomerId) {
-        problems.push({
-          code: 'billing_customer_mismatch',
-          message: 'The durable billing customer does not match the Stripe customer reference.',
-        });
-      }
-      if (current.length > 1) {
-        problems.push({
-          code: 'current_subscription_count',
-          message: `Stripe has ${String(current.length)} current Docket Pro subscriptions; finance must resolve the duplicate.`,
-        });
-      }
-      const subscription = current.length === 1 ? current[0] : undefined;
-      if (
-        subscription &&
-        account?.stripeCustomerId &&
-        subscription.customerId !== account.stripeCustomerId
-      ) {
-        problems.push({
-          code: 'subscription_customer_mismatch',
-          message: 'The current subscription belongs to a different Stripe customer.',
-        });
-      }
-      if (subscription && !entitlement) {
-        problems.push({
-          code: 'entitlement_missing',
-          message: 'Stripe has a current subscription but Docket has no Stripe entitlement mirror.',
-        });
-      } else if (!subscription && entitlement && entitlement.status !== 'canceled') {
-        problems.push({
-          code: 'subscription_missing',
-          message: 'Docket grants current Stripe access but Stripe has no current subscription.',
-        });
-      } else if (subscription && entitlement) {
-        if (entitlement.stripeSubscriptionId !== subscription.id) {
-          problems.push({
-            code: 'entitlement_subscription_mismatch',
-            message: 'The Docket entitlement points to a different Stripe subscription.',
-          });
-        }
-        if (entitlement.status !== subscription.status) {
-          problems.push({
-            code: 'entitlement_status_mismatch',
-            message: `Docket records ${entitlement.status} while Stripe records ${subscription.status}.`,
-          });
-        }
-        if (!sameInstant(subscription.currentPeriodEnd, entitlement.currentPeriodEnd)) {
-          problems.push({
-            code: 'entitlement_period_mismatch',
-            message: 'The Docket renewal boundary does not match the Stripe service period.',
-          });
-        }
-        if (entitlement.cancelAtPeriodEnd !== (subscription.cancelAtPeriodEnd ?? false)) {
-          problems.push({
-            code: 'entitlement_cancellation_mismatch',
-            message: 'The Docket cancellation mirror does not match Stripe.',
-          });
-        }
-      }
-    } catch (error) {
-      problems.push({
-        code: 'provider_query_failed',
-        message:
-          error instanceof Error
-            ? `Stripe audit failed: ${error.message}`
-            : 'Stripe audit failed with an unknown provider error.',
-      });
-    }
-
-    rows.push({
-      organizationId,
-      organizationName: organizationNameById.get(organizationId) ?? 'Unknown organization',
-      billingCustomerId: account?.stripeCustomerId ?? null,
-      providerCustomerCount,
-      currentSubscriptionCount,
-      problems,
+async function auditOrganization(
+  organizationId: string,
+  inputs: BillingLaunchAuditInputs,
+  gateway: BillingGateway,
+): Promise<BillingLaunchAuditOrganization> {
+  const account = inputs.accountByOrg.get(organizationId);
+  const entitlement = inputs.entitlementByOrg.get(organizationId);
+  const problems: BillingLaunchAuditProblem[] = [];
+  if (entitlement && !account?.stripeCustomerId) {
+    problems.push({
+      code: 'billing_account_missing',
+      message: 'A Stripe-backed entitlement has no durable provider customer.',
     });
   }
+  for (const sync of inputs.syncsByOrg.get(organizationId) ?? []) {
+    problems.push({
+      code: 'provider_sync_unresolved',
+      message: `${sync.operation} is ${sync.status}${sync.lastError ? `: ${sync.lastError}` : '.'}`,
+    });
+  }
+  const observation = await auditProviderState(organizationId, account, entitlement, gateway);
+  problems.push(...observation.problems);
+  return {
+    organizationId,
+    organizationName: inputs.organizationNameById.get(organizationId) ?? 'Unknown organization',
+    billingCustomerId: account?.stripeCustomerId ?? null,
+    providerCustomerCount: observation.providerCustomerCount,
+    currentSubscriptionCount: observation.currentSubscriptionCount,
+    problems,
+  };
+}
 
-  const complimentaryOrganizationIds = [
+async function auditProviderState(
+  organizationId: string,
+  account: BillingAccountRow | undefined,
+  entitlement: EntitlementRow | undefined,
+  gateway: BillingGateway,
+): Promise<ProviderAuditObservation> {
+  try {
+    const [customers, subscriptions] = await Promise.all([
+      gateway.listCustomers(organizationId),
+      gateway.listSubscriptions(organizationId),
+    ]);
+    const current = subscriptions.filter((subscription) => subscription.status !== 'canceled');
+    const problems = [
+      ...compareCustomerOwnership(customers, account),
+      ...compareSubscriptionOwnership(current, account, entitlement),
+    ];
+    return {
+      providerCustomerCount: customers.length,
+      currentSubscriptionCount: current.length,
+      problems,
+    };
+  } catch (error) {
+    return {
+      providerCustomerCount: null,
+      currentSubscriptionCount: null,
+      problems: [
+        {
+          code: 'provider_query_failed',
+          message:
+            error instanceof Error
+              ? `Stripe audit failed: ${error.message}`
+              : 'Stripe audit failed with an unknown provider error.',
+        },
+      ],
+    };
+  }
+}
+
+function compareCustomerOwnership(
+  customers: Awaited<ReturnType<BillingGateway['listCustomers']>>,
+  account: BillingAccountRow | undefined,
+): BillingLaunchAuditProblem[] {
+  if (customers.length !== 1) {
+    return [
+      {
+        code: 'provider_customer_count',
+        message: `Stripe has ${String(customers.length)} customers carrying this organization reference; exactly one is required.`,
+      },
+    ];
+  }
+  if (account?.stripeCustomerId && customers[0]?.id !== account.stripeCustomerId) {
+    return [
+      {
+        code: 'billing_customer_mismatch',
+        message: 'The durable billing customer does not match the Stripe customer reference.',
+      },
+    ];
+  }
+  return [];
+}
+
+function compareSubscriptionOwnership(
+  current: readonly ProviderSubscription[],
+  account: BillingAccountRow | undefined,
+  entitlement: EntitlementRow | undefined,
+): BillingLaunchAuditProblem[] {
+  const problems: BillingLaunchAuditProblem[] = [];
+  if (current.length > 1) {
+    problems.push({
+      code: 'current_subscription_count',
+      message: `Stripe has ${String(current.length)} current Docket Pro subscriptions; finance must resolve the duplicate.`,
+    });
+  }
+  const subscription = current.length === 1 ? current[0] : undefined;
+  if (
+    subscription &&
+    account?.stripeCustomerId &&
+    subscription.customerId !== account.stripeCustomerId
+  ) {
+    problems.push({
+      code: 'subscription_customer_mismatch',
+      message: 'The current subscription belongs to a different Stripe customer.',
+    });
+  }
+  problems.push(...compareSubscriptionMirror(subscription, entitlement));
+  return problems;
+}
+
+function compareSubscriptionMirror(
+  subscription: ProviderSubscription | undefined,
+  entitlement: EntitlementRow | undefined,
+): BillingLaunchAuditProblem[] {
+  if (subscription && !entitlement) {
+    return [
+      {
+        code: 'entitlement_missing',
+        message: 'Stripe has a current subscription but Docket has no Stripe entitlement mirror.',
+      },
+    ];
+  }
+  if (!subscription && entitlement && entitlement.status !== 'canceled') {
+    return [
+      {
+        code: 'subscription_missing',
+        message: 'Docket grants current Stripe access but Stripe has no current subscription.',
+      },
+    ];
+  }
+  if (!subscription || !entitlement) return [];
+  return compareMatchedSubscriptionFields(subscription, entitlement);
+}
+
+function compareMatchedSubscriptionFields(
+  subscription: ProviderSubscription,
+  entitlement: EntitlementRow,
+): BillingLaunchAuditProblem[] {
+  const problems: BillingLaunchAuditProblem[] = [];
+  if (entitlement.stripeSubscriptionId !== subscription.id) {
+    problems.push({
+      code: 'entitlement_subscription_mismatch',
+      message: 'The Docket entitlement points to a different Stripe subscription.',
+    });
+  }
+  if (entitlement.status !== subscription.status) {
+    problems.push({
+      code: 'entitlement_status_mismatch',
+      message: `Docket records ${entitlement.status} while Stripe records ${subscription.status}.`,
+    });
+  }
+  if (!sameInstant(subscription.currentPeriodEnd, entitlement.currentPeriodEnd)) {
+    problems.push({
+      code: 'entitlement_period_mismatch',
+      message: 'The Docket renewal boundary does not match the Stripe service period.',
+    });
+  }
+  if (entitlement.cancelAtPeriodEnd !== (subscription.cancelAtPeriodEnd ?? false)) {
+    problems.push({
+      code: 'entitlement_cancellation_mismatch',
+      message: 'The Docket cancellation mirror does not match Stripe.',
+    });
+  }
+  return problems;
+}
+
+function buildComplimentaryAuditRows(
+  inputs: BillingLaunchAuditInputs,
+): BillingLaunchAuditComplimentaryOrganization[] {
+  const organizationIds = [
     ...new Set([
-      ...complimentaryEntitlements.map((row) => row.organizationId),
-      ...activeExemptions.map((row) => row.organizationId),
+      ...inputs.complimentaryEntitlements.map((row) => row.organizationId),
+      ...inputs.activeExemptions.map((row) => row.organizationId),
     ]),
   ].sort();
-  const complimentaryRows: BillingLaunchAuditComplimentaryOrganization[] =
-    complimentaryOrganizationIds.map((organizationId) =>
-      buildComplimentaryAuditRow(
-        organizationId,
-        organizationNameById.get(organizationId) ?? 'Unknown organization',
-        complimentaryEntitlementByOrg.get(organizationId),
-        activeExemptionByOrg.get(organizationId),
-      ),
-    );
-  const unresolvedCount =
-    rows.reduce((count, row) => count + row.problems.length, 0) +
-    complimentaryRows.reduce((count, row) => count + row.problems.length, 0) +
-    (redirectProblem ? 1 : 0);
+  return organizationIds.map((organizationId) =>
+    buildComplimentaryAuditRow(
+      organizationId,
+      inputs.organizationNameById.get(organizationId) ?? 'Unknown organization',
+      inputs.complimentaryEntitlementByOrg.get(organizationId),
+      inputs.activeExemptionByOrg.get(organizationId),
+    ),
+  );
+}
+
+function sameInstant(providerValue: string, storedValue: Date | null): boolean {
+  return storedValue !== null && new Date(providerValue).getTime() === storedValue.getTime();
+}
+
+function buildComplimentaryAuditRow(
+  organizationId: string,
+  organizationName: string,
+  entitlement: EntitlementRow | undefined,
+  exemption: typeof billingExemption.$inferSelect | undefined,
+): BillingLaunchAuditComplimentaryOrganization {
+  const problems: BillingLaunchAuditProblem[] = [];
+  if (entitlement && !exemption) {
+    problems.push({
+      code: 'complimentary_exemption_missing',
+      message: 'A complimentary entitlement has no active audited exemption.',
+    });
+  }
+  if (exemption && !entitlement) {
+    problems.push({
+      code: 'complimentary_entitlement_missing',
+      message: 'An active billing exemption has no complimentary entitlement mirror.',
+    });
+  }
+  if (entitlement && entitlement.status !== 'active') {
+    problems.push({
+      code: 'complimentary_entitlement_inactive',
+      message: `The complimentary Docket Pro entitlement is ${entitlement.status}.`,
+    });
+  }
+  const validProductKey =
+    entitlement !== undefined && isProductKey(entitlement.productKey)
+      ? entitlement.productKey
+      : null;
+  if (entitlement && validProductKey === null) {
+    problems.push({
+      code: 'complimentary_product_invalid',
+      message: `The complimentary entitlement grants ${entitlement.productKey} instead of a recognized Docket product.`,
+    });
+  }
+  const grantsPaidProduct = validProductKey !== null && entitlement?.status === 'active';
   return {
-    schemaVersion: 2,
-    generatedAt: now.toISOString(),
-    passed: unresolvedCount === 0,
-    organizationCount: rows.length,
-    complimentaryOrganizationCount: complimentaryRows.length,
-    unresolvedCount,
-    providerControls: {
-      singleSubscriptionRedirect: {
-        verified: redirectVerified,
-        verifiedAt: redirectVerified ? parsedRedirectVerifiedAt.toISOString() : null,
-        problem: redirectProblem,
-      },
-    },
-    organizations: rows,
-    complimentaryOrganizations: complimentaryRows,
+    organizationId,
+    organizationName,
+    status: entitlement?.status ?? null,
+    reason: exemption?.reason ?? null,
+    sharedWorkWritable: grantsPaidProduct,
+    capabilities: grantsPaidProduct ? PRODUCT_CAPABILITY_GRANTS[validProductKey] : [],
+    problems,
   };
 }

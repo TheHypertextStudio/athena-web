@@ -388,6 +388,20 @@ describe('RealUnfurler', () => {
     if (outcome.status === 'ok') expect(outcome.metadata.siteName).toBe('example.com');
   });
 
+  it('skips icon link tags that have no href attribute', async () => {
+    const html = '<head><link rel="icon"><link rel="icon" href="/valid.png"></head>';
+    const fetchImpl = respondWith(html, {
+      status: 200,
+      headers: { 'content-type': 'text/html' },
+    });
+    const unfurler = new RealUnfurler(fetchImpl);
+    const outcome = await unfurler.unfurl('https://example.com/page');
+    expect(outcome.status).toBe('ok');
+    if (outcome.status === 'ok') {
+      expect(outcome.metadata.iconUrl).toBe('https://example.com/valid.png');
+    }
+  });
+
   it('constructs with a working default outbound fetch boundary when none is injected', () => {
     expect(() => new RealUnfurler()).not.toThrow();
   });

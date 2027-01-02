@@ -11,6 +11,7 @@
  * column, with a line above it, so an empty section does not float in blank space
  * (`docs/design/references/detail-page-layout.md`).
  */
+import { Separator } from '@docket/ui/primitives';
 import type { TaskDetail } from '@docket/work/task-model';
 import type { JSX } from 'react';
 
@@ -75,15 +76,18 @@ export function TaskOverviewPanel({
         />
       </MediaOriginProvider>
       <TaskRepeatingWorkBacklink orgId={orgId} entityId={taskId} />
-      <div className="border-outline-variant divide-outline-variant flex min-w-0 flex-col divide-y border-t *:pt-2 *:pb-3">
-        <Subtasks task={task} mutations={mutations} canEdit={canEdit} />
-        <TaskRelations task={task} projectName={projectName} canEdit={canEdit} />
-        <TaskActivityFeed
-          orgId={orgId}
-          taskId={taskId}
-          onComment={mutations.addComment}
-          canComment={canComment}
-        />
+      <div className="flex min-w-0 flex-col">
+        <Separator />
+        <div className="divide-outline-variant flex min-w-0 flex-col divide-y *:pt-2 *:pb-3">
+          <Subtasks task={task} mutations={mutations} canEdit={canEdit} />
+          <TaskRelations task={task} projectName={projectName} canEdit={canEdit} />
+          <TaskActivityFeed
+            orgId={orgId}
+            taskId={taskId}
+            onComment={mutations.addComment}
+            canComment={canComment}
+          />
+        </div>
       </div>
     </div>
   );

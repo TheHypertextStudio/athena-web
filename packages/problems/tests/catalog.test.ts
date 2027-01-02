@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { PROBLEM_CATALOG, PROBLEM_CODES, REFUSAL_CODES, REFUSALS } from '../src';
+import {
+  PROBLEM_CATALOG,
+  PROBLEM_CODES,
+  problemDefinition,
+  publicProblemTitle,
+  REFUSAL_CODES,
+  REFUSALS,
+} from '../src';
 
 /** Words that describe the software instead of what happened to the person's work. */
 const SYSTEM_WORDS = /\b(conflicts?|state|requests?|payload|invalid|null|undefined|exception)\b/i;
@@ -22,5 +29,15 @@ describe('problem catalog', () => {
       expect(REFUSALS[code], code).toMatch(/\.$/);
       expect(REFUSALS[code].length, code).toBeLessThanOrEqual(90);
     }
+  });
+
+  it('looks up a code by name', () => {
+    expect(publicProblemTitle('changed_elsewhere')).toBe(PROBLEM_CATALOG.changed_elsewhere.title);
+    expect(problemDefinition('changed_elsewhere')).toBe(PROBLEM_CATALOG.changed_elsewhere);
+  });
+
+  it('returns nothing for a code the catalog lacks', () => {
+    expect(problemDefinition('toString')).toBeUndefined();
+    expect(problemDefinition('a_newer_code')).toBeUndefined();
   });
 });

@@ -435,9 +435,7 @@ function renderLibraryEndAdornment({
     );
   }
   if (showError) {
-    return (
-      <PartialLoadNotice title="More resources could not load" onRetry={onRetry} />
-    );
+    return <PartialLoadNotice title="More resources could not load" onRetry={onRetry} />;
   }
   return undefined;
 }

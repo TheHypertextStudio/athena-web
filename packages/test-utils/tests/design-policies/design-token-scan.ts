@@ -123,6 +123,9 @@ export const RULE_ROOTS: Partial<Record<DesignTokenRule, readonly string[]>> = {
  *   `page` tone landing over content of the same tone, so the surface ramp separates nothing and
  *   the line is the only thing that can. `card.tsx` owns the outlined variant for independent
  *   movable objects whose boundaries must remain visible beside objects at the same tone.
+ *   `media-row.tsx` draws the one frame around a piece of media and the line between its name and
+ *   the picture or player, and `zoomable-image.tsx` draws a picture's own edge, so a white, dark
+ *   or see-through picture still shows where it ends.
  *
  * This is an allow-set, not a ledger: it does not shrink on a schedule and nothing is parked here
  * pending a migration. Adding a file means arguing it into one of those four cases.
@@ -143,6 +146,8 @@ export const SMALL_LABEL_FILES: readonly string[] = [
 ];
 
 export const BORDER_EARNED_FILES: readonly string[] = [
+  'apps/web/src/components/media/media-row.tsx',
+  'apps/web/src/components/media/zoomable-image.tsx',
   'packages/ui/src/components/shell/AppShell.tsx',
   'packages/ui/src/primitives/badge.tsx',
   'packages/ui/src/primitives/card.tsx',

@@ -18,7 +18,7 @@ import { MediaViewer } from './media-viewer';
  * A picture's own edge, over a checkerboard that only shows through see-through parts, so a white,
  * dark or see-through picture all show where they end.
  */
-export const PICTURE_EDGE = 'border-outline picture-backing rounded-sm border';
+export const PICTURE_EDGE = 'border-outline picture-backing rounded-corner-xs border';
 
 /** Props for {@link ImageViewer}. */
 export interface ImageViewerProps {

@@ -223,7 +223,7 @@ function MenuTrailingAction({
           className={cn(
             'group/action',
             'absolute top-1/2 right-[9px] z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full',
-              'coarse:right-[5px] coarse:size-10',
+            'coarse:right-[5px] coarse:size-10',
             'pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none',
             'group-hover/menu-action-row:pointer-events-auto group-hover/menu-action-row:opacity-100',
             'group-focus-within/menu-action-row:pointer-events-auto group-focus-within/menu-action-row:opacity-100',

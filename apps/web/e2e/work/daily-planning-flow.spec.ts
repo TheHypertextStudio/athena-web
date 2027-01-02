@@ -421,7 +421,7 @@ test('direct numeric editing resolves work that exceeds the remaining day', asyn
   ).toBe(30);
 });
 
-test('Retry saves the visible numeric edit after a draft save fails', async ({ page }) => {
+test('Try again saves the visible numeric edit after a draft save fails', async ({ page }) => {
   const context = await setupPlan(page, 'daily-retry', ['Keep this estimate'], 1);
   await openPlan(page, context.date);
   let failSave = true;
@@ -432,15 +432,12 @@ test('Retry saves the visible numeric edit after a draft save fails', async ({ p
   const planned = page.getByRole('spinbutton', { name: 'Planned time for Keep this estimate' });
   await planned.fill('35');
   await planned.press('Enter');
-  await expect(
-    page.getByText('Your edits are still here. Save failed.', { exact: true }),
-  ).toBeVisible();
+  const notSaved = page.getByText('Your plan wasn’t saved. Your edits are still here.');
+  await expect(notSaved).toBeVisible();
   await expect(planned).toHaveValue('35');
   failSave = false;
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(
-    page.getByText('Your edits are still here. Save failed.', { exact: true }),
-  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(notSaved).toHaveCount(0);
   const saved = await apiJson<DayRead>(page, `/v1/daily-plan/day/${context.date}`);
   expect(saved.draft?.tasks[0]?.plannedMinutes).toBe(35);
   await expect(planned).toHaveValue('35');

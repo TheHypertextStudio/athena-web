@@ -213,13 +213,24 @@ export async function dragTo(page: Page, source: Locator, target: Locator): Prom
   await page.mouse.up();
 }
 
-/** Verify the measured hitbox of a control on the touch planning surface. */
+/**
+ * Verify what a finger can hit on the touch planning surface. A control may be drawn smaller than
+ * its target, because `.touch-target` lays an invisible area over it.
+ */
 export async function assertPlanningTouchTarget(control: Locator): Promise<void> {
   // Menu entry transforms briefly shrink a valid hitbox during its opening frame.
   await expect
     .poll(async () => {
       const bounds = await control.boundingBox();
-      return Math.min(bounds?.width ?? 0, bounds?.height ?? 0);
+      const target = await control.evaluate((element) => {
+        const { content, width, height } = getComputedStyle(element, '::after');
+        if (!element.matches('.touch-target') || content === 'none') return { width: 0, height: 0 };
+        return { width: Number.parseFloat(width), height: Number.parseFloat(height) };
+      });
+      return Math.min(
+        Math.max(bounds?.width ?? 0, target.width),
+        Math.max(bounds?.height ?? 0, target.height),
+      );
     })
     .toBeGreaterThanOrEqual(40);
 }

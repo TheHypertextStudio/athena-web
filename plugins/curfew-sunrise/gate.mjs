@@ -1,24 +1,35 @@
-import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+#!/usr/bin/env node
+import { dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const DEFAULT_MCP_URL = 'https://mcp.clearthedocket.com/mcp';
-const DEFAULT_WEB_URL = 'https://app.clearthedocket.com';
+import {
+  installPlugin,
+  inspectInstallStatus,
+  resolveInstallTargets,
+  uninstallPlugin,
+} from './install.mjs';
+import {
+  DEFAULT_MCP_URL,
+  DEFAULT_WEB_URL,
+  defaultCredentialsPath,
+  defaultStatePath,
+  loginDocket,
+  logoutDocket,
+  readJsonIfPresent,
+  resolveAccessTokenSession,
+  writeSecureJson,
+} from './oauth.mjs';
+
 const MCP_PROTOCOL_VERSION = '2025-11-25';
 const MAX_ITEMS = 20;
+const SOURCE_DIR = dirname(fileURLToPath(import.meta.url));
 
-async function resolveAccessToken(env) {
-  const inline = typeof env.DOCKET_ACCESS_TOKEN === 'string' ? env.DOCKET_ACCESS_TOKEN.trim() : '';
-  if (inline) {
-    return inline;
+class McpHttpError extends Error {
+  constructor(status) {
+    super(`Docket MCP request failed with HTTP ${status}.`);
+    this.name = 'McpHttpError';
+    this.status = status;
   }
-  const tokenFile = typeof env.DOCKET_TOKEN_FILE === 'string' ? env.DOCKET_TOKEN_FILE.trim() : '';
-  if (tokenFile) {
-    const content = (await readFile(tokenFile, 'utf8')).trim();
-    if (content) {
-      return content;
-    }
-  }
-  throw new Error('Set DOCKET_ACCESS_TOKEN or DOCKET_TOKEN_FILE for the Docket Sunrise plugin.');
 }
 
 function parseMcpBody(rawText, contentType) {
@@ -48,6 +59,16 @@ function extractResourceJson(result) {
   return JSON.parse(text);
 }
 
+function toolResultText(result) {
+  if (!Array.isArray(result?.content)) {
+    return '';
+  }
+  return result.content
+    .map((entry) => (typeof entry?.text === 'string' ? entry.text : ''))
+    .filter(Boolean)
+    .join('\n');
+}
+
 export async function callDocketMcp({
   mcpUrl = DEFAULT_MCP_URL,
   accessToken,
@@ -75,7 +96,7 @@ export async function callDocketMcp({
     }),
   });
   if (!response.ok) {
-    throw new Error(`Docket MCP request failed with HTTP ${response.status}.`);
+    throw new McpHttpError(response.status);
   }
   const contentType = response.headers.get('content-type') ?? '';
   const body = parseMcpBody(await response.text(), contentType);
@@ -133,43 +154,7 @@ async function openMcpSession({ mcpUrl, accessToken, fetchImpl }) {
   return init.sessionId;
 }
 
-export async function runPlugin({ env = process.env, stdinText = '', fetchImpl = fetch } = {}) {
-  const action = (env.CURFEW_SUNRISE_ACTION || 'check').trim();
-  const mcpUrl = (env.DOCKET_MCP_URL || DEFAULT_MCP_URL).trim();
-  const webUrl = (env.DOCKET_WEB_URL || DEFAULT_WEB_URL).trim();
-  const accessToken = await resolveAccessToken(env);
-  const sessionId = await openMcpSession({ mcpUrl, accessToken, fetchImpl });
-
-  if (action === 'acknowledge') {
-    const ack = JSON.parse(stdinText);
-    if (!ack || ack.schemaVersion !== 'sunrise-gate-ack/1' || typeof ack.gateID !== 'string') {
-      throw new Error('Invalid sunrise-gate-ack/1 payload.');
-    }
-    const call = await callDocketMcp({
-      mcpUrl,
-      accessToken,
-      sessionId,
-      method: 'tools/call',
-      params: {
-        name: 'acknowledge_directive',
-        arguments: {
-          directiveId: ack.gateID,
-          appliedPosture: 'on_track',
-          enforced: true,
-          note:
-            typeof ack.note === 'string' && ack.note.trim()
-              ? ack.note.trim()
-              : 'Sunrise gate completed.',
-        },
-      },
-      fetchImpl,
-    });
-    if (call.result?.isError === true) {
-      throw new Error('Docket rejected acknowledge_directive.');
-    }
-    return null;
-  }
-
+async function readCurrentDirective({ mcpUrl, accessToken, sessionId, fetchImpl }) {
   const read = await callDocketMcp({
     mcpUrl,
     accessToken,
@@ -178,8 +163,156 @@ export async function runPlugin({ env = process.env, stdinText = '', fetchImpl =
     params: { uri: 'docket://hub/directive' },
     fetchImpl,
   });
-  const directive = extractResourceJson(read.result);
+  return extractResourceJson(read.result);
+}
+
+async function sendAcknowledge({
+  mcpUrl,
+  accessToken,
+  sessionId,
+  directiveId,
+  appliedPosture,
+  note,
+  fetchImpl,
+}) {
+  return callDocketMcp({
+    mcpUrl,
+    accessToken,
+    sessionId,
+    method: 'tools/call',
+    params: {
+      name: 'acknowledge_directive',
+      arguments: {
+        directiveId,
+        appliedPosture,
+        enforced: true,
+        note,
+      },
+    },
+    fetchImpl,
+  });
+}
+
+async function executeAction({
+  action,
+  mcpUrl,
+  webUrl,
+  env,
+  stdinText,
+  accessToken,
+  fetchImpl,
+  now,
+}) {
+  const sessionId = await openMcpSession({ mcpUrl, accessToken, fetchImpl });
+
+  if (action === 'acknowledge') {
+    const ack = JSON.parse(stdinText);
+    if (!ack || ack.schemaVersion !== 'sunrise-gate-ack/1' || typeof ack.gateID !== 'string') {
+      throw new Error('Invalid sunrise-gate-ack/1 payload.');
+    }
+    const note =
+      typeof ack.note === 'string' && ack.note.trim() ? ack.note.trim() : 'Sunrise gate completed.';
+    const statePath = defaultStatePath(env);
+    const cached = await readJsonIfPresent(statePath).catch(() => null);
+    let directiveId = ack.gateID;
+    let appliedPosture =
+      cached?.directiveId === ack.gateID && typeof cached?.posture === 'string'
+        ? cached.posture
+        : null;
+
+    if (!appliedPosture) {
+      const current = await readCurrentDirective({ mcpUrl, accessToken, sessionId, fetchImpl });
+      directiveId = current.directiveId;
+      appliedPosture = typeof current.posture === 'string' ? current.posture : 'on_track';
+    }
+
+    let call = await sendAcknowledge({
+      mcpUrl,
+      accessToken,
+      sessionId,
+      directiveId,
+      appliedPosture,
+      note,
+      fetchImpl,
+    });
+    if (call.result?.isError === true) {
+      const detail = toolResultText(call.result).toLowerCase();
+      if (detail.includes('not_found')) {
+        const refreshedDirective = await readCurrentDirective({
+          mcpUrl,
+          accessToken,
+          sessionId,
+          fetchImpl,
+        });
+        const refreshedPosture =
+          typeof refreshedDirective.posture === 'string' ? refreshedDirective.posture : 'on_track';
+        call = await sendAcknowledge({
+          mcpUrl,
+          accessToken,
+          sessionId,
+          directiveId: refreshedDirective.directiveId,
+          appliedPosture: refreshedPosture,
+          note,
+          fetchImpl,
+        });
+      }
+    }
+    if (call.result?.isError === true) {
+      throw new Error('Docket rejected acknowledge_directive.');
+    }
+    return null;
+  }
+
+  const directive = await readCurrentDirective({ mcpUrl, accessToken, sessionId, fetchImpl });
+  const posture = typeof directive.posture === 'string' ? directive.posture : null;
+  if (posture && typeof directive.directiveId === 'string') {
+    await writeSecureJson(defaultStatePath(env), {
+      directiveId: directive.directiveId,
+      posture,
+      observedAt: new Date(now()).toISOString(),
+    }).catch(() => {});
+  }
   return translateDirectiveToSunriseGate(directive, { webUrl });
+}
+
+export async function runPlugin({
+  env = process.env,
+  stdinText = '',
+  fetchImpl = fetch,
+  now = () => Date.now(),
+} = {}) {
+  const action = (env.CURFEW_SUNRISE_ACTION || 'check').trim();
+  const mcpUrl = (env.DOCKET_MCP_URL || DEFAULT_MCP_URL).trim();
+  const webUrl = (env.DOCKET_WEB_URL || DEFAULT_WEB_URL).trim();
+  const tokenSession = await resolveAccessTokenSession({ env, mcpUrl, fetchImpl, now });
+
+  try {
+    return await executeAction({
+      action,
+      mcpUrl,
+      webUrl,
+      env,
+      stdinText,
+      accessToken: tokenSession.accessToken,
+      fetchImpl,
+      now,
+    });
+  } catch (error) {
+    if (error instanceof McpHttpError && error.status === 401 && tokenSession.refresh) {
+      const refreshedToken = await tokenSession.refresh();
+      return executeAction({
+        action,
+        mcpUrl,
+        webUrl,
+        env,
+        stdinText,
+        accessToken: refreshedToken,
+        fetchImpl,
+        now,
+      });
+    }
+    throw error;
+  }
 }
 
 async function readStdin() {
@@ -190,7 +323,154 @@ async function readStdin() {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+function parseTargetFlags(args) {
+  let targetDir = null;
+  let devOnly = false;
+  let prodOnly = false;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === '--dev-only') {
+      devOnly = true;
+    } else if (arg === '--prod-only') {
+      prodOnly = true;
+    } else if (arg === '--target' && args[index + 1]) {
+      targetDir = args[index + 1];
+      index += 1;
+    }
+  }
+  return { targetDir, devOnly, prodOnly };
+}
+
+function printHelp() {
+  process.stdout.write(`Docket Sunrise plugin for Curfew
+
+Usage:
+  node gate.mjs install [--dev-only | --prod-only | --target <dir>]
+  node gate.mjs uninstall [--dev-only | --prod-only | --target <dir>]
+  node gate.mjs login
+  node gate.mjs logout
+  node gate.mjs status
+  node gate.mjs check
+
+When called with no arguments, gate.mjs runs in Curfew plugin mode using CURFEW_SUNRISE_ACTION.
+`);
+}
+
+async function runCli(args) {
+  const [command, ...rest] = args;
+  const mcpUrl = (process.env.DOCKET_MCP_URL || DEFAULT_MCP_URL).trim();
+
+  if (command === 'help' || command === '--help' || command === '-h') {
+    printHelp();
+    return;
+  }
+
+  if (command === 'install') {
+    const targets = resolveInstallTargets(parseTargetFlags(rest));
+    const { installed, nodeCommand } = await installPlugin({ sourceDir: SOURCE_DIR, targets });
+    process.stdout.write(`Installed Docket Sunrise plugin using ${nodeCommand}:\n`);
+    for (const destination of installed) {
+      process.stdout.write(`  - ${destination}\n`);
+    }
+    return;
+  }
+
+  if (command === 'uninstall') {
+    const targets = resolveInstallTargets(parseTargetFlags(rest));
+    const { removed } = await uninstallPlugin({ targets });
+    if (removed.length === 0) {
+      process.stdout.write('Docket Sunrise plugin is not installed.\n');
+      return;
+    }
+    process.stdout.write('Removed Docket Sunrise plugin:\n');
+    for (const destination of removed) {
+      process.stdout.write(`  - ${destination}\n`);
+    }
+    return;
+  }
+
+  if (command === 'login') {
+    const result = await loginDocket({
+      mcpUrl,
+      env: process.env,
+      onAuthUrl: (url) => {
+        process.stdout.write(`Opening your browser to sign in to Docket:\n${url}\n`);
+      },
+    });
+    process.stdout.write(`Signed in to Docket.\nCredentials saved to ${result.credentialsPath}\n`);
+    process.stdout.write(`Access token expires at ${result.expiresAt}\n`);
+    return;
+  }
+
+  if (command === 'logout') {
+    const result = await logoutDocket({ env: process.env });
+    process.stdout.write(`Removed local Docket credentials at ${result.credentialsPath}\n`);
+    return;
+  }
+
+  if (command === 'status') {
+    const targets = resolveInstallTargets(parseTargetFlags(rest));
+    const installs = await inspectInstallStatus({ targets });
+    process.stdout.write('Plugin installations:\n');
+    for (const entry of installs) {
+      const label = entry.installed ? `installed (${entry.command})` : 'not installed';
+      process.stdout.write(`  - ${entry.destination}: ${label}\n`);
+    }
+    const credsPath = defaultCredentialsPath(process.env);
+    const hasEnvToken = Boolean(process.env.DOCKET_ACCESS_TOKEN?.trim());
+    const hasTokenFile = Boolean(process.env.DOCKET_TOKEN_FILE?.trim());
+    const stored = await readJsonIfPresent(credsPath).catch(() => null);
+    if (hasEnvToken) {
+      process.stdout.write('Credentials: DOCKET_ACCESS_TOKEN environment variable\n');
+    } else if (hasTokenFile) {
+      process.stdout.write(`Credentials: DOCKET_TOKEN_FILE (${process.env.DOCKET_TOKEN_FILE})\n`);
+    } else if (stored?.schemaVersion === 'docket-sunrise-credentials/1') {
+      process.stdout.write(
+        `Credentials: signed in at ${credsPath} (expires ${stored.expiresAt || 'unknown'})\n`,
+      );
+    } else {
+      process.stdout.write(
+        'Credentials: not signed in (run "node gate.mjs login" to connect Docket)\n',
+      );
+      return;
+    }
+    try {
+      const gate = await runPlugin({ env: { ...process.env, CURFEW_SUNRISE_ACTION: 'check' } });
+      process.stdout.write(`Gate state: ${gate.state}\n`);
+      if (gate.summary) {
+        process.stdout.write(`Summary: ${gate.summary}\n`);
+      }
+      process.stdout.write(`Items: ${gate.items.length}\n`);
+    } catch (error) {
+      process.stdout.write(
+        `Gate check failed: ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (command === 'check') {
+    const output = await runPlugin({ env: { ...process.env, CURFEW_SUNRISE_ACTION: 'check' } });
+    process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);
+    return;
+  }
+
+  throw new Error(`Unknown command "${command}". Run "node gate.mjs help" for usage.`);
+}
+
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.length > 0) {
+    try {
+      await runCli(args);
+    } catch (error) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   const action = (process.env.CURFEW_SUNRISE_ACTION || 'check').trim();
   const stdinText = action === 'acknowledge' ? await readStdin() : '';
   try {

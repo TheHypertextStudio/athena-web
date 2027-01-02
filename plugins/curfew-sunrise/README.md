@@ -1,38 +1,47 @@
 # Docket Sunrise plugin for Curfew
 
-This standalone plugin connects Docket's `docket://hub/directive` (`directive/1`) feed to Curfew's open `sunrise-gate/1` daily-plan plugin contract. It lives completely outside Curfew's codebase and imports no internal modules from either Curfew or Docket.
+This standalone plugin connects Docket's `docket://hub/directive` feed to Curfew's open `sunrise-gate/1` daily-plan plugin contract. It lives outside Curfew's codebase and uses only Node.js 20+ built-in APIs with zero external npm dependencies.
 
-## Requirements
+## Quick start
 
-- Node.js 20 or newer (uses built-in `fetch`; zero npm dependencies).
-- A Docket OAuth access token with read access to `docket://hub/directive` (and optionally write access for `acknowledge_directive`).
-
-## Install
-
-Copy this folder into Curfew's plugins directory so the folder name matches `id` in `plugin.json`:
+Install the plugin into Curfew's plugins folder, sign in to Docket with OAuth PKCE, and verify the connection:
 
 ```sh
-mkdir -p "$HOME/Library/Application Support/Curfew/Plugins/docket-sunrise"
-cp plugin.json gate.mjs "$HOME/Library/Application Support/Curfew/Plugins/docket-sunrise/"
+node plugins/curfew-sunrise/gate.mjs install
+node "$HOME/Library/Application Support/Curfew/Plugins/docket-sunrise/gate.mjs" login
+node "$HOME/Library/Application Support/Curfew/Plugins/docket-sunrise/gate.mjs" status
 ```
 
-Then enable **Hold until today's plan is ready** in Curfew → Settings → Sunrise.
+Then turn on **Hold until today's plan is ready** in Curfew under **Settings → Sunrise**. Curfew lists **Docket** under **Plan source**.
 
-## Configuration
+## Commands
 
-Supply credentials through environment variables visible to Curfew when it invokes the plugin:
+- `install [--dev-only | --prod-only | --target <dir>]`: Copies `gate.mjs`, `oauth.mjs`, and `install.mjs` into Curfew's `Plugins/docket-sunrise/` folder and writes `plugin.json` with a stable path to `node`.
+- `uninstall [--dev-only | --prod-only | --target <dir>]`: Removes the installed plugin folder.
+- `login`: Discovers Docket's OAuth endpoints from `https://api.clearthedocket.com/mcp`, registers a loopback PKCE client, opens your browser for consent, and writes refreshable credentials to `~/.config/docket-sunrise/credentials.json` with mode `0600`.
+- `logout`: Revokes the stored refresh token when supported and deletes local credentials and cached directive state.
+- `status`: Shows installed locations, credential state, and a live gate check.
+- `check`: Prints the translated `sunrise-gate/1` payload to stdout.
 
-- `DOCKET_ACCESS_TOKEN`: Bearer token sent to Docket's MCP endpoint.
-- `DOCKET_TOKEN_FILE`: Path to a file containing the Bearer token (used if `DOCKET_ACCESS_TOKEN` is unset).
-- `DOCKET_MCP_URL`: Optional MCP endpoint override (defaults to `https://mcp.clearthedocket.com/mcp`).
-- `DOCKET_WEB_URL`: Optional link target for the plugin's `actionURL` button (defaults to `https://app.clearthedocket.com`).
+## Credentials and environment overrides
 
-## Behavior
+Because macOS GUI apps do not inherit shell environment variables from `.zshrc`, normal desktop use reads `~/.config/docket-sunrise/credentials.json` and refreshes access tokens automatically before expiry or after HTTP `401`. You can override defaults for testing or headless setups:
 
-- When `CURFEW_SUNRISE_ACTION` is `check` (the default), the plugin initializes an MCP session, reads `docket://hub/directive`, maps the `day_start` gate to `sunrise-gate/1` (`open` or `holding`), and prints the validated JSON payload to stdout.
-- When `CURFEW_SUNRISE_ACTION` is `acknowledge`, the plugin reads a `sunrise-gate-ack/1` payload from stdin and sends a best-effort `acknowledge_directive` tool call. Errors are logged to stderr without blocking Sunrise completion.
+- `DOCKET_SUNRISE_CONFIG_DIR`: Overrides `~/.config/docket-sunrise`.
+- `DOCKET_CREDENTIALS_FILE`: Overrides the credentials JSON path.
+- `DOCKET_ACCESS_TOKEN`: Sends a static Bearer token instead of stored credentials.
+- `DOCKET_TOKEN_FILE`: Reads a Bearer token or `docket-sunrise-credentials/1` JSON file.
+- `DOCKET_MCP_URL`: Overrides `https://api.clearthedocket.com/mcp`.
+- `DOCKET_WEB_URL`: Overrides `https://app.clearthedocket.com` for the gate button.
 
-## Test
+## Plugin mode
+
+When invoked without subcommands, `gate.mjs` implements Curfew's `sunrise-gate-plugin/1` contract:
+
+- `CURFEW_SUNRISE_ACTION=check` (default): reads `docket://hub/directive`, caches the latest `directiveId` and `posture` locally, and prints a `sunrise-gate/1` JSON object (`open` or `holding`) to stdout.
+- `CURFEW_SUNRISE_ACTION=acknowledge`: reads `sunrise-gate-ack/1` JSON from stdin and calls `acknowledge_directive`. If the directive was superseded, it rereads `docket://hub/directive` once and retries.
+
+## Tests
 
 ```sh
 node --test plugins/curfew-sunrise/gate.test.mjs

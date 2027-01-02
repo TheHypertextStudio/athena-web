@@ -362,7 +362,7 @@
   display: grid;
   grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
   gap: 24px 48px;
-  padding-block: 96px;
+  padding: 96px 24px;
 }
 
 .questions-section > h2 {
@@ -881,6 +881,12 @@
   }
   .questions-section > h2 {
     margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 820px) {
+  .questions-section {
+    padding-inline: 0;
   }
 }
 

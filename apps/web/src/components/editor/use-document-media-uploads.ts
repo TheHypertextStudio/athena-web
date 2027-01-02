@@ -1,6 +1,7 @@
 'use client';
 
 /** Upload controller for inline video, audio, and downloadable file-card blocks in prose. */
+import { notifyFailure } from '@docket/ui/components';
 import type { Editor } from '@tiptap/core';
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -10,6 +11,10 @@ import {
   pendingDocumentMedia,
   readDocumentMediaAttributes,
 } from './document-media-extension';
+
+/** The server's limit for one uploaded file. */
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+const MAX_MEDIA_COPY = 'Files can be up to 50 MB.';
 
 /** Options passed to {@link useDocumentMediaUploads}. */
 export interface UseDocumentMediaUploadsOptions {
@@ -86,6 +91,15 @@ export function useDocumentMediaUploads({
   return { actions, announcement, insertFiles };
 }
 
+/** Drop files the server would refuse, naming each one so the person knows what is missing. */
+function withinLimit(files: readonly File[]): readonly File[] {
+  return files.filter((file) => {
+    if (file.size <= MAX_MEDIA_BYTES) return true;
+    notifyFailure({ title: `${file.name} wasn't added`, detail: MAX_MEDIA_COPY });
+    return false;
+  });
+}
+
 interface RunMediaUploadArgs {
   readonly orgId: string | undefined;
   readonly editorRef: RefObject<Editor | null>;
@@ -144,7 +158,9 @@ function insertPendingMedia({
   performUpload,
 }: InsertPendingMediaArgs): boolean {
   if (!editor || files.length === 0) return false;
-  const items = files.map((file) => {
+  const accepted = withinLimit(files);
+  if (accepted.length === 0) return true;
+  const items = accepted.map((file) => {
     const uploadId = crypto.randomUUID();
     pendingRef.current.set(uploadId, file);
     return { uploadId, file, node: pendingDocumentMedia(file, uploadId) };
@@ -177,7 +193,7 @@ function replacePendingMedia({
   pendingRef,
   performUpload,
 }: ReplacePendingMediaArgs): void {
-  if (!editor) return;
+  if (!editor || withinLimit([file]).length === 0) return;
   const uploadId = crypto.randomUUID();
   pendingRef.current.set(uploadId, file);
   editor

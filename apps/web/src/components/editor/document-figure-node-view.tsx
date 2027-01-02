@@ -2,8 +2,8 @@
 
 import type { NodeViewProps } from '@tiptap/core';
 import { NodeViewWrapper } from '@tiptap/react';
-import { InlineBanner } from '@docket/ui/components';
 import { FileImage, Info, MoreHorizontal, Trash2 } from '@docket/ui/icons';
+import { cn } from '@docket/ui/lib/utils';
 import {
   Button,
   Checkbox,
@@ -38,6 +38,8 @@ import {
   readDocumentFigureAttributes,
   type DocumentFigureAttributes,
 } from './document-figure-extension';
+import { FigureMedia } from './document-figure-media';
+import { figureNodeCommands } from './figure-node-commands';
 
 /** Actions the editor host performs for a figure node view. */
 export interface DocumentFigureActions {
@@ -62,6 +64,7 @@ interface FigureToolbarProps {
   readonly visible: boolean;
   readonly replaceInputRef: RefObject<HTMLInputElement | null>;
   readonly onOpenDetails: () => void;
+  readonly onView: () => void;
   readonly onRemove: () => void;
   readonly onReplace: (file: File | undefined) => void;
   readonly onEscape: () => void;
@@ -72,6 +75,7 @@ function FigureToolbar({
   visible,
   replaceInputRef,
   onOpenDetails,
+  onView,
   onRemove,
   onReplace,
   onEscape,
@@ -84,7 +88,8 @@ function FigureToolbar({
       aria-keyshortcuts="Alt+F10"
       data-figure-toolbar=""
       contentEditable={false}
-      className="border-outline-variant bg-surface-container-high absolute top-2 right-2 z-10 flex max-w-[calc(100%-1rem)] flex-nowrap items-center gap-0.5 rounded-xl border p-1 whitespace-nowrap"
+      // Above the card, so it never covers the card's own name and buttons.
+      className="border-outline-variant bg-surface-container-high absolute right-0 bottom-full z-10 mb-1 flex max-w-full flex-nowrap items-center gap-0.5 rounded-xl border p-1 whitespace-nowrap [.ProseMirror:not(:focus-within)_&]:hidden"
       onKeyDownCapture={(event) => {
         if (event.key !== 'Escape') return;
         event.preventDefault();
@@ -121,6 +126,7 @@ function FigureToolbar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={onView}>View full size</DropdownMenuItem>
           <DropdownMenuItem className="min-[391px]:hidden" onSelect={onOpenDetails}>
             Details
           </DropdownMenuItem>
@@ -142,59 +148,6 @@ function FigureToolbar({
           event.currentTarget.value = '';
         }}
       />
-    </div>
-  );
-}
-
-interface FigureMediaProps {
-  readonly attrs: DocumentFigureAttributes;
-  readonly onRetry: () => void;
-  readonly onRemove: () => void;
-}
-
-/** Render image bytes, pending progress, or recoverable upload failure. */
-function FigureMedia({ attrs, onRetry, onRemove }: FigureMediaProps): JSX.Element {
-  const imageSource = attrs.previewSrc || attrs.src;
-  return (
-    <div
-      className="bg-surface-container relative overflow-hidden rounded-xl"
-      contentEditable={false}
-    >
-      {imageSource ? (
-        <img
-          src={imageSource}
-          alt={attrs.decorative ? '' : attrs.alt}
-          itemProp="contentUrl"
-          className="mx-auto block h-auto max-h-[70vh] max-w-full object-contain"
-        />
-      ) : (
-        <div className="text-on-surface-variant flex min-h-36 items-center justify-center">
-          <FileImage aria-hidden="true" className="size-8" />
-        </div>
-      )}
-      {/* placeholder: the image itself, which exists only once its upload completes. */}
-      {attrs.status === 'uploading' ? (
-        <div
-          role="status"
-          className="bg-scrim/60 text-inverse-on-surface text-body-small absolute inset-0 flex items-center justify-center"
-        >
-          Uploading image…
-        </div>
-      ) : null}
-      {attrs.status === 'failed' ? (
-        <div className="absolute inset-x-2 bottom-2">
-          <InlineBanner
-            tone="critical"
-            density="compact"
-            title="Could not upload this image."
-            action={{ label: 'Retry', onSelect: onRetry }}
-          >
-            <Button type="button" variant="ghost-destructive" size="sm" onClick={onRemove}>
-              Remove
-            </Button>
-          </InlineBanner>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -238,16 +191,30 @@ interface FigureCaptionProps {
   readonly attrs: DocumentFigureAttributes;
   readonly editable: boolean;
   readonly onChange: (caption: string) => void;
+  readonly selected: boolean;
 }
 
 /** Render the editable caption for authors and plain figure phrasing for readers. */
-function FigureCaption({ attrs, editable, onChange }: FigureCaptionProps): JSX.Element | null {
+function FigureCaption({
+  attrs,
+  editable,
+  selected,
+  onChange,
+}: FigureCaptionProps): JSX.Element | null {
   const hasAttribution = Boolean(
     attrs.creditText || attrs.sourceUrl || attrs.licenseText || attrs.licenseUrl,
   );
-  if (!editable && !attrs.caption && !hasAttribution) return null;
+  // An empty caption box takes room only while its picture is the thing being worked on.
+  if (!attrs.caption && !hasAttribution && !(editable && selected)) return null;
   return (
-    <figcaption className="text-on-surface-variant text-body-medium flex flex-col gap-1 px-1 pt-2">
+    <figcaption
+      // The selection can rest on a block nobody is editing; an empty caption stays away until
+      // the writer is actually in the document.
+      className={cn(
+        'text-on-surface-variant text-body-medium flex flex-col gap-1 px-1 pt-2',
+        !(attrs.caption || hasAttribution) && '[.ProseMirror:not(:focus-within)_&]:hidden',
+      )}
+    >
       {editable ? (
         <Textarea
           variant="plain"
@@ -256,7 +223,7 @@ function FigureCaption({ attrs, editable, onChange }: FigureCaptionProps): JSX.E
           placeholder="Add a caption"
           value={attrs.caption}
           itemProp="caption"
-          className="text-body-medium min-h-8 resize-y rounded-none border-transparent bg-transparent px-0 py-1"
+          className="text-body-medium field-sizing-content min-h-8 resize-none rounded-none border-transparent bg-transparent px-0 py-1"
           onChange={(event) => {
             onChange(event.target.value);
           }}
@@ -442,24 +409,15 @@ export function DocumentFigureNodeView({
   const figureRef = useRef<HTMLElement | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const position = (): number | null => {
-    const value = getPos();
-    return typeof value === 'number' ? value : null;
-  };
-  const focusFigure = (): void => {
-    const at = position();
-    if (at !== null) editor.commands.setNodeSelection(at);
-    figureRef.current?.focus();
-  };
-  const remove = (): void => {
-    actions?.forget(attrs.uploadId);
-    deleteNode();
-  };
-  const replace = (file: File | undefined): void => {
-    const at = position();
-    if (file === undefined || at === null) return;
-    actions?.replace(at, file);
-  };
+  const [expanded, setExpanded] = useState(false);
+  const { focusFigure, remove, retry, replace } = figureNodeCommands({
+    editor,
+    getPos,
+    deleteNode,
+    actions,
+    uploadId: attrs.uploadId,
+    figureRef,
+  });
 
   return (
     <NodeViewWrapper
@@ -471,7 +429,7 @@ export function DocumentFigureNodeView({
       data-upload-status={attrs.status}
       itemScope
       itemType="https://schema.org/ImageObject"
-      className="border-outline-variant focus-visible:ring-primary relative my-4 max-w-full rounded-xl border border-transparent outline-none focus-visible:ring-2 focus-visible:ring-offset-2 data-[selected=true]:border-current"
+      className="focus-visible:ring-primary data-[selected=true]:ring-primary relative my-4 max-w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [.ProseMirror-focused_&]:data-[selected=true]:ring-2"
       onClick={(event: ReactMouseEvent<HTMLElement>) => {
         if (editor.isEditable && !isFigureControl(event.target)) focusFigure();
       }}
@@ -482,20 +440,26 @@ export function DocumentFigureNodeView({
         onOpenDetails={() => {
           setDetailsOpen(true);
         }}
+        onView={() => {
+          setExpanded(true);
+        }}
         onRemove={remove}
         onReplace={replace}
         onEscape={focusFigure}
       />
       <FigureMedia
         attrs={attrs}
-        onRetry={() => {
-          actions?.retry(attrs.uploadId);
-        }}
+        editable={editor.isEditable}
+        selected={selected}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+        onRetry={retry}
         onRemove={remove}
       />
       <FigureCaption
         attrs={attrs}
         editable={editor.isEditable}
+        selected={selected}
         onChange={(caption) => {
           updateAttributes({ caption });
         }}

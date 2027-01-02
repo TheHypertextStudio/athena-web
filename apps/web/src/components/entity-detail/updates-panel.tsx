@@ -37,6 +37,7 @@ import {
 import type { JSX } from 'react';
 import { useRef, useState } from 'react';
 
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import { useActiveOrgIdOptional } from '@/components/active-org';
 import { HEALTH_FILL_CLASS, HEALTH_LABEL } from '@/components/entity-display/health';
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
@@ -388,8 +389,10 @@ function UpdateHistory({
                       </span>
                     ) : null}
                   </div>
-                  <StaticMarkdown value={update.body} className="max-w-none" />
-                  <DeliverableList files={update.attachments} />
+                  <MediaOriginProvider value={`In an update by ${author.name}`}>
+                    <StaticMarkdown value={update.body} className="max-w-none" />
+                    <DeliverableList files={update.attachments} />
+                  </MediaOriginProvider>
                 </div>
               </li>
             );

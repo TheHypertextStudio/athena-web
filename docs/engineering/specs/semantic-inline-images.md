@@ -43,6 +43,11 @@ dropping, retrying, and replacing all pass through one upload controller. A pend
 its intended document position. It announces progress politely. A failed upload exposes retry and
 remove actions and uses an alert without changing persisted prose.
 
+A picture up to 10 MB is drawn inline. A larger picture, or one in another format, is added as a
+file card instead, and a notice says so. Videos, audio, and other files up to 50 MB go in through
+the same paste and drop paths. A reader can open any drawn picture at full size, preview a PDF file
+card, and play a video linked alone on its line.
+
 The caption remains directly editable below the image. A Details panel edits alt text, the
 decorative state, credit, source, license text, and license URL. A selected figure toolbar exposes
 Replace and Details. Narrow widths move lower-priority actions into an overflow menu. The toolbar
@@ -80,7 +85,10 @@ its slug, or moving it across workspaces revokes the prior URL on the next reque
 
 The public brief uses the server-safe Markdown renderer. That renderer emits semantic figures and
 rewrites private image sources to the matching shared-host or custom-domain public route. The
-publish dialog states that inline images and their attribution become public.
+publish dialog states that inline images, video, audio, and attribution become public.
+
+Video and audio in the description play on the public brief, from routes that follow the same rules
+as the image routes and accept byte ranges. File cards stay private and show only their name.
 
 ## Rejected scope
 

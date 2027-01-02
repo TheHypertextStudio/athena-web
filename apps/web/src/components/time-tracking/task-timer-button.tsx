@@ -131,9 +131,9 @@ function TimerText({
   resumeLabel,
 }: TimerTextProps): JSX.Element | null {
   if (!withLabel) return tracking ? <TrackedElapsed /> : null;
-  if (active) return <>Tracking</>;
-  if (tracking) return <>{resumeLabel}</>;
-  return <>{idleLabel}</>;
+  // Wrapped so a narrow header can keep the glyph and drop the word.
+  const word = active ? 'Tracking' : tracking ? resumeLabel : idleLabel;
+  return <span data-timer-word="">{word}</span>;
 }
 
 /**

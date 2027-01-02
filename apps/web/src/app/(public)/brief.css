@@ -120,7 +120,8 @@
     margin-block: 1.5rem;
   }
 
-  .brief-prose figure img {
+  /* A decorative picture. Every other piece of media is a card that styles itself. */
+  .brief-prose figure > img {
     border-radius: 0.75rem;
     display: block;
     height: auto;
@@ -233,6 +234,12 @@
   .brief-prose figure img {
     height: auto;
     max-width: 100%;
+  }
+
+  /* Paper cannot play anything, so the caption stands for the file. */
+  .brief-prose figure video,
+  .brief-prose figure audio {
+    display: none;
   }
 
   /* On paper the page box is the measure: `@page`'s 16mm side margins leave ~180mm of text on

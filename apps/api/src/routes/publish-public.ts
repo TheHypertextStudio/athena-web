@@ -23,12 +23,14 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { attachmentStream } from '../content/attachment-stream';
+import { documentMediaResponse } from '../content/document-media-stream';
 import type { AppEnv } from '../context';
 import { getContainer } from '../container';
 import { NotFoundError } from '../error';
 import { ok } from '../lib/ok';
 import { zParam, zQuery } from '../lib/validate';
-import { loadPublicBrief, loadPublicBriefImage, resolvePublication } from './publish-brief';
+import { loadPublicBrief, resolvePublication } from './publish-brief';
+import { loadPublicBriefImage, loadPublicBriefMedia } from './publish-brief-media';
 import { requireOptedBriefAttachment } from './publish-resources';
 
 /** The workspace's own identity slug and the brief slug that identify one brief. */
@@ -42,6 +44,12 @@ const domainBriefParam = z.object({ slug: z.string() });
 
 /** A custom-domain brief plus one image referenced by its current description. */
 const domainBriefImageParam = domainBriefParam.extend({ imageId: z.string() });
+
+/** A shared-host brief plus one video or audio file in its current description. */
+const briefMediaParam = briefParam.extend({ mediaId: z.string() });
+
+/** A custom-domain brief plus one video or audio file in its current description. */
+const domainBriefMediaParam = domainBriefParam.extend({ mediaId: z.string() });
 
 /** A shared-host brief plus one explicitly opted-in attached file. */
 const briefResourceParam = briefParam.extend({ attachmentId: z.string() });
@@ -96,6 +104,16 @@ async function publicImageResponse(
   });
 }
 
+/** Stream one video or audio file a live brief shows, with ranges so a reader can seek. */
+async function publicMediaResponse(
+  locator: { host: string | undefined; workspaceSlug: string | undefined; slug: string },
+  mediaId: string,
+  rangeHeader: string | undefined,
+): Promise<Response> {
+  const media = await loadPublicBriefMedia(locator, mediaId);
+  return documentMediaResponse(media, rangeHeader, 'no-store');
+}
+
 async function publicResourceResponse(
   locator: { host: string | undefined; workspaceSlug: string | undefined; slug: string },
   attachmentId: string,
@@ -117,7 +135,7 @@ async function publicResourceResponse(
   }
 }
 
-/** The public brief router: document, image, and opted-in resource reads on two host shapes. */
+/** The public brief router: document, image, media, and opted-in resource reads. */
 const publicBriefs = new Hono<AppEnv>()
   .get(
     '/briefs/domain/:slug/resources/:attachmentId',
@@ -165,6 +183,28 @@ const publicBriefs = new Hono<AppEnv>()
       const { workspaceSlug, slug, imageId } = c.req.valid('param');
       const { host } = c.req.valid('query');
       return publicImageResponse({ host, workspaceSlug, slug }, imageId);
+    },
+  )
+  .get(
+    '/briefs/domain/:slug/media/:mediaId',
+    zParam(domainBriefMediaParam),
+    zQuery(briefQuery),
+    async (c) => {
+      const { slug, mediaId } = c.req.valid('param');
+      const { host } = c.req.valid('query');
+      const locator = { host, workspaceSlug: undefined, slug };
+      return publicMediaResponse(locator, mediaId, c.req.header('Range'));
+    },
+  )
+  .get(
+    '/briefs/:workspaceSlug/:slug/media/:mediaId',
+    zParam(briefMediaParam),
+    zQuery(briefQuery),
+    async (c) => {
+      const { workspaceSlug, slug, mediaId } = c.req.valid('param');
+      const { host } = c.req.valid('query');
+      const locator = { host, workspaceSlug, slug };
+      return publicMediaResponse(locator, mediaId, c.req.header('Range'));
     },
   )
   .get('/briefs/domain/:slug', zParam(domainBriefParam), zQuery(briefQuery), async (c) => {

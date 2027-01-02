@@ -25,6 +25,7 @@ import { useMemo, useState } from 'react';
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
 import { QueryLoadFailure } from '@/components/feedback';
 import { COMPOSER_LINE_FIELD, ComposerSubmit } from '@/components/entity-detail/composer-line';
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import { DeliverableList, DeliverablePicker } from '@/components/entity-detail/deliverables';
 import { api } from '@/lib/api';
 import { apiInfiniteQueryOptions, queryKeys, useInfiniteApiQuery } from '@/lib/query';
@@ -138,10 +139,10 @@ function ActivityIdentity({
 function ActivityRow({ entry, compact = false }: ActivityRowProps): JSX.Element {
   const performer = activityPerformer(entry, null);
   const content = (
-    <>
+    <MediaOriginProvider value={`In a comment by ${performer.name}`}>
       <TaskActivityContent entry={entry} showPerformer={!compact} />
       <DeliverableList files={entry.attachments} />
-    </>
+    </MediaOriginProvider>
   );
   if (compact) return <li className="min-w-0">{content}</li>;
   return (

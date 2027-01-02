@@ -186,6 +186,8 @@ function dialogPresentationClass(presentation: DialogPresentation): string {
   const height = DIALOG_HEIGHT[presentation.height ?? 'content'];
   if (presentation.kind === 'fullscreen')
     return 'inset-0 h-[100dvh] w-[100vw] rounded-none border-0';
+  if (presentation.kind === 'media')
+    return 'over-media bg-scrim inset-0 h-[100dvh] w-[100vw] rounded-none border-0';
   if (presentation.kind === 'bottom-sheet')
     return `inset-x-0 bottom-0 ${height} w-full rounded-t-xl border-x-0 border-b-0`;
   // Content height must come from the body rather than the phone layout's bottom inset.

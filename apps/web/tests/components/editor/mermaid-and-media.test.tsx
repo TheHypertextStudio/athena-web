@@ -162,7 +162,8 @@ describe('StaticMarkdown document media blocks', () => {
     expect(screen.getByText('UI tour')).toBeInTheDocument();
     expect(screen.getByLabelText('voice.wav').tagName).toBe('AUDIO');
     expect(screen.getByText('archive.zip')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Download/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Download voice.wav' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download archive.zip' })).toHaveAttribute(
       'href',
       '/v1/orgs/org1/document-media/f1',
     );

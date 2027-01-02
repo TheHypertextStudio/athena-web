@@ -2,17 +2,17 @@
 
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import { InlineBanner } from '@docket/ui/components';
-import { FileText, OpenInNew, Paperclip, X } from '@docket/ui/icons';
-import {
-  Button,
-  Surface,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  focusRing,
-} from '@docket/ui/primitives';
+import { formatBytes } from '@docket/ui';
+import { type LucideIcon, Paperclip, RefreshCw, X } from '@docket/ui/icons';
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import { useRef, type JSX, type ReactNode } from 'react';
+import { fileFormatIcon } from '@/components/library/resource-icon';
+import { FileCard } from '@/components/media/file-card';
+import { AudioCard } from '@/components/media/media-player';
+import { MediaRow } from '@/components/media/media-row';
+import { PictureCard } from '@/components/media/picture-card';
+import { VideoCard } from '@/components/media/video-card';
 import { useDeliverableDraft, type DeliverableDraftState } from '@/lib/use-deliverable-draft';
 
 /** Props shared by the comment and update attachment picker. */
@@ -45,77 +45,50 @@ export function DeliverableList({
   return (
     <ul aria-label="Attached files" className="mt-2 flex min-w-0 flex-col gap-2">
       {files.map((file) => (
-        <Surface
-          as="li"
-          tone="card"
-          shape="small"
-          pad="tight"
-          key={file.id}
-          className="flex min-w-0 flex-col gap-2"
-        >
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('image/') ? (
-            <img
-              src={file.previewUrl}
-              alt={file.title}
-              loading="lazy"
-              className="max-h-80 max-w-full self-start rounded-md object-contain"
-            />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('audio/') ? (
-            <audio
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-w-full"
-            />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('video/') ? (
-            <video
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-h-80 max-w-full self-start rounded-md"
-            />
-          ) : null}
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-            <FileText
-              aria-hidden="true"
-              className="text-on-surface-variant size-4 shrink-0 self-center"
-            />
-            <a
-              href={file.downloadUrl}
-              download={file.fileName}
-              className={`text-primary text-body-medium coarse:min-h-10 coarse:min-w-10 coarse:py-2.5 min-w-0 break-words underline underline-offset-2 ${focusRing}`}
-            >
-              {file.title}
-            </a>
-            <span className="text-on-surface-variant text-body-medium shrink-0 tabular-nums">
-              {fileSize(file.byteSize)}
-            </span>
-            {file.previewUrl && file.mimeType.toLowerCase() === 'application/pdf' ? (
-              <a
-                href={file.previewUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-primary text-label-medium inline-flex shrink-0 items-center gap-1 underline-offset-2 hover:underline ${focusRing}`}
-              >
-                <OpenInNew aria-hidden="true" className="size-3.5" />
-                Open
-              </a>
-            ) : null}
-          </div>
-        </Surface>
+        <li key={file.id} className="flex min-w-0 flex-col gap-1">
+          <Deliverable file={file} />
+        </li>
       ))}
     </ul>
   );
 }
 
-function fileSize(bytes: number): string {
-  return bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
+interface DeliverableProps {
+  readonly file: DeliverableOut;
+  /** Set while the file is still in a draft: nothing to download yet, and a way to take it out. */
+  readonly draftAction?: ReactNode;
+}
+
+/** One attached file, in the same card as media anywhere else. */
+function Deliverable({ file, draftAction }: DeliverableProps): JSX.Element {
+  const type = file.mimeType.toLowerCase();
+  const { previewUrl, title } = file;
+  const drafted = draftAction !== undefined;
+  const shared = {
+    name: title,
+    fileName: file.fileName,
+    mimeType: file.mimeType,
+    byteSize: file.byteSize,
+    downloadHref: drafted ? undefined : file.downloadUrl,
+    trailing: draftAction,
+  };
+  if (previewUrl && type.startsWith('image/')) {
+    return (
+      <PictureCard
+        src={previewUrl}
+        alt={title}
+        fileName={file.fileName}
+        byteSize={file.byteSize}
+        downloadHref={shared.downloadHref}
+        downloadable={!drafted}
+        compact={drafted}
+        trailing={draftAction}
+      />
+    );
+  }
+  if (previewUrl && type.startsWith('video/')) return <VideoCard {...shared} src={previewUrl} />;
+  if (previewUrl && type.startsWith('audio/')) return <AudioCard {...shared} src={previewUrl} />;
+  return <FileCard {...shared} previewSrc={previewUrl} />;
 }
 
 /** Upload and remove private draft files, retaining successful uploads through post failures. */
@@ -236,64 +209,28 @@ function SelectedDeliverables({
   readonly onRemove: (id: string) => Promise<void>;
 }): JSX.Element | null {
   return files.length > 0 ? (
-    <ul aria-label="Selected files" className="flex flex-col gap-1">
+    <ul aria-label="Selected files" className="flex flex-col gap-2">
       {files.map((file) => (
-        <Surface
-          as="li"
-          tone="card"
-          shape="small"
-          pad="tight"
-          key={file.id}
-          className="flex min-w-0 flex-col gap-2"
-        >
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('image/') ? (
-            <img
-              src={file.previewUrl}
-              alt={file.title}
-              className="max-h-28 max-w-full self-start rounded-md object-contain"
-            />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('audio/') ? (
-            <audio
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-w-full"
-            />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('video/') ? (
-            <video
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-h-28 max-w-full self-start rounded-md"
-            />
-          ) : null}
-          <div className="text-body-medium flex min-w-0 items-center gap-2">
-            <FileText aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate" title={file.title}>
-              {file.title}
-            </span>
-            <span className="text-on-surface-variant text-body-medium shrink-0">
-              {fileSize(file.byteSize)}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              controlSize="sm"
-              iconOnly
-              aria-label={`Remove ${file.title}`}
-              disabled={disabled}
-              onClick={() => {
-                void onRemove(file.id);
-              }}
-            >
-              <X aria-hidden="true" className="size-4" />
-            </Button>
-          </div>
-        </Surface>
+        <li key={file.id} className="min-w-0">
+          <Deliverable
+            file={file}
+            draftAction={
+              <Button
+                type="button"
+                variant="ghost"
+                controlSize="sm"
+                iconOnly
+                aria-label={`Remove ${file.title}`}
+                disabled={disabled}
+                onClick={() => {
+                  void onRemove(file.id);
+                }}
+              >
+                <X aria-hidden="true" className="size-5" />
+              </Button>
+            }
+          />
+        </li>
       ))}
     </ul>
   ) : null;
@@ -311,91 +248,91 @@ function PendingDeliverables({
   return pending.length > 0 ? (
     <ul aria-label="Uploads in progress" className="flex flex-col gap-2">
       {pending.map((item) => (
-        <Surface
-          as="li"
-          tone="card"
-          shape="small"
-          pad="tight"
-          key={item.key}
-          className="flex min-w-0 flex-col gap-2"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <FileText aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate" title={item.file.name}>
-              {item.file.name}
-            </span>
-            <span className="text-on-surface-variant text-body-medium shrink-0">
-              {fileSize(item.file.size)}
-            </span>
-          </div>
-          <div className="flex items-center justify-end gap-1">
-            {item.state === 'uploading' || item.state === 'queued' ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Cancel upload of ${item.file.name}`}
-                onClick={() => {
-                  cancel(item.key);
-                }}
-              >
-                Cancel
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Retry upload of ${item.file.name}`}
-                disabled={disabled}
-                onClick={() => void retry(item.key)}
-              >
-                Retry
-              </Button>
-            )}
-            {item.state !== 'uploading' ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Remove ${item.file.name} from this upload`}
-                disabled={disabled}
-                onClick={() => {
-                  removePending(item.key);
-                }}
-              >
-                Remove
-              </Button>
+        <li key={item.key} aria-live="polite" className="min-w-0">
+          <MediaRow
+            icon={fileFormatIcon(item.file.type, item.file.name)}
+            title={item.file.name}
+            meta={pendingStatus(item)}
+            onOpen={null}
+            actions={
+              item.state === 'uploading' || item.state === 'queued' ? (
+                <PendingAction
+                  label={`Cancel upload of ${item.file.name}`}
+                  icon={X}
+                  onPress={() => {
+                    cancel(item.key);
+                  }}
+                />
+              ) : (
+                <>
+                  <PendingAction
+                    label={`Retry upload of ${item.file.name}`}
+                    icon={RefreshCw}
+                    disabled={disabled}
+                    onPress={() => void retry(item.key)}
+                  />
+                  <PendingAction
+                    label={`Remove ${item.file.name} from this upload`}
+                    icon={X}
+                    disabled={disabled}
+                    onPress={() => {
+                      removePending(item.key);
+                    }}
+                  />
+                </>
+              )
+            }
+          >
+            {item.state === 'uploading' ? (
+              <progress
+                aria-label={`Uploading ${item.file.name}`}
+                max={100}
+                value={item.progress}
+                className="[&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-container-highest [&::-webkit-progress-value]:bg-primary bg-surface-container-highest block h-1 w-full appearance-none border-0"
+              />
             ) : null}
-          </div>
-          <PendingUploadStatus item={item} />
-        </Surface>
+          </MediaRow>
+        </li>
       ))}
     </ul>
   ) : null;
 }
 
-function PendingUploadStatus({
-  item,
-}: {
-  readonly item: DeliverableDraftState['pending'][number];
-}): JSX.Element {
-  return item.state === 'uploading' ? (
-    <progress
-      aria-label={`Uploading ${item.file.name}`}
-      max={100}
-      value={item.progress}
-      className="w-full"
-    />
-  ) : item.state === 'queued' ? (
-    <span className="text-on-surface-variant text-body-medium" role="status">
-      Waiting to upload…
-    </span>
-  ) : (
-    <span className="text-on-surface-variant text-body-medium" role="status">
-      {item.state === 'cancelled'
-        ? 'Upload cancelled. Retry or remove this file.'
-        : 'Upload failed. Retry or remove this file.'}
-    </span>
+interface PendingActionProps {
+  readonly label: string;
+  readonly icon: LucideIcon;
+  readonly disabled?: boolean | undefined;
+  readonly onPress: () => void;
+}
+
+/** One icon button on a file that has not finished uploading. */
+function PendingAction({
+  label,
+  icon: Icon,
+  disabled = false,
+  onPress,
+}: PendingActionProps): JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      controlSize="sm"
+      iconOnly
+      aria-label={label}
+      disabled={disabled}
+      onClick={onPress}
+    >
+      <Icon aria-hidden="true" className="size-5" />
+    </Button>
   );
+}
+
+/** What is happening to the file, and how big it is while it is on its way. */
+function pendingStatus(item: DeliverableDraftState['pending'][number]): string {
+  const size = formatBytes(item.file.size);
+  if (item.state === 'uploading') return `Uploading · ${size}`;
+  if (item.state === 'queued') return `Waiting to upload · ${size}`;
+  return item.state === 'cancelled'
+    ? 'Upload cancelled. Retry or remove this file.'
+    : 'Upload failed. Retry or remove this file.';
 }

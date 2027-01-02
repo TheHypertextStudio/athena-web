@@ -3,11 +3,18 @@ import {
   attachment,
   db,
   documentImage,
+  documentMedia,
   externalResource,
   publication,
   publicationResource,
 } from '@docket/db';
-import { documentImageIdFromSource, extractDocumentFigures } from '@docket/markdown-tree';
+import {
+  documentImageIdFromSource,
+  documentMediaIdFromSource,
+  extractDocumentFigures,
+  extractDocumentMedia,
+  mediaKindForMimeType,
+} from '@docket/markdown-tree';
 import type {
   PublicationResourceRef,
   PublicationSubjectKind,
@@ -96,6 +103,35 @@ export async function requireLiveBriefImage(
   const image = rows[0];
   if (!image) throw new NotFoundError('Brief not found');
   return image;
+}
+
+/**
+ * Verify a video or audio file is still in a live brief and return its stored row.
+ *
+ * @remarks
+ * Only playable types pass. A file card in the description stays private, because publishing a
+ * brief publishes what a reader sees in it, not the files it links to.
+ *
+ * @throws {NotFoundError} When the brief no longer shows this file or it is not playable.
+ */
+export async function requireLiveBriefMedia(
+  organizationId: string,
+  description: string | null,
+  mediaId: string,
+): Promise<typeof documentMedia.$inferSelect> {
+  const referenced = extractDocumentMedia(description ?? '').some(
+    (media) => documentMediaIdFromSource(media.src) === mediaId,
+  );
+  if (!referenced) throw new NotFoundError('Brief not found');
+  const [row] = await db
+    .select()
+    .from(documentMedia)
+    .where(and(eq(documentMedia.id, mediaId), eq(documentMedia.organizationId, organizationId)))
+    .limit(1);
+  if (!row || mediaKindForMimeType(row.mimeType) === 'file') {
+    throw new NotFoundError('Brief not found');
+  }
+  return row;
 }
 
 /** Load only the resources explicitly opted into this live publication. */

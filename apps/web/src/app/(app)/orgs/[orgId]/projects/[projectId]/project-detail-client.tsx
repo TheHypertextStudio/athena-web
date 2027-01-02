@@ -11,7 +11,6 @@ import { postUpdateRequest } from '@/lib/update-post';
 import { updateActorResolver } from '@/lib/update-author';
 import type { UpdateOut, UpdatePostInput } from '@docket/work/update-contract';
 import { ProjectSubjectRef } from '@docket/work/subject-ref-contract';
-import type { PickerOption } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { FileText, Library, ListChecks, MessagesSquare, RefreshCw, Undo } from '@docket/ui/icons';
 
@@ -23,10 +22,11 @@ import {
 } from '@tanstack/react-query';
 import { type JSX, useCallback, useEffect, useMemo, useState } from 'react';
 
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import { useHighlightedIds } from '@/components/athena/proposal-highlight';
 import { useProposedTaskChanges } from '@/lib/athena/proposed-changes';
 import { labelsDef, useCreateLabel } from '@/components/labels/queries';
-import { ConfirmDestructiveDialog, InlineBanner } from '@docket/ui/components';
+import { ConfirmDestructiveDialog, InlineBanner, type PickerOption } from '@docket/ui/components';
 import { TemplateAwareEntityDocument } from '@/components/editor/apply-description-template';
 import { ProjectRepeatingWorkBacklink } from '@/components/recurrence/repeating-work-backlink';
 import { EditableSubtitle } from '@/components/editor/editable-subtitle';
@@ -737,21 +737,23 @@ export default function ProjectDetailPage(): JSX.Element {
           <>
             <section aria-label="Description" className="min-w-0 space-y-3">
               <h2 className="text-title-medium text-on-surface">Description</h2>
-              <TemplateAwareEntityDocument
-                presentation="writing"
-                orgId={orgId}
-                kind="project"
-                currentActorId={aggregate?.viewer.actorId ?? null}
-                teamId={project.teamId ?? null}
-                value={project.description}
-                canEdit={canEdit}
-                onSave={(description) => {
-                  mutations.patchProject({ description });
-                }}
-                placeholder={
-                  canEdit ? 'Describe this work and why it matters…' : 'No description yet.'
-                }
-              />
+              <MediaOriginProvider value={`In the description of ${project.name}`}>
+                <TemplateAwareEntityDocument
+                  presentation="writing"
+                  orgId={orgId}
+                  kind="project"
+                  currentActorId={aggregate?.viewer.actorId ?? null}
+                  teamId={project.teamId ?? null}
+                  value={project.description}
+                  canEdit={canEdit}
+                  onSave={(description) => {
+                    mutations.patchProject({ description });
+                  }}
+                  placeholder={
+                    canEdit ? 'Describe this work and why it matters…' : 'No description yet.'
+                  }
+                />
+              </MediaOriginProvider>
             </section>
             <ProjectRepeatingWorkBacklink orgId={orgId} entityId={projectId} />
             <LatestUpdateSummary

@@ -1,4 +1,6 @@
 /** Semantic Markdown codec for uploaded inline video, audio, and file-card blocks. */
+import { Lexer, marked } from 'marked';
+
 import { decodeEditorEntities } from './text';
 
 /** The only Docket document-media representation currently accepted in saved Markdown. */
@@ -63,6 +65,17 @@ export function parseDocumentMediaHtml(html: string): DocumentMedia | null {
   } catch {
     return null;
   }
+}
+
+/** Every Docket media block in a Markdown document, in source order. */
+export function extractDocumentMedia(markdown: string): readonly DocumentMedia[] {
+  const found: DocumentMedia[] = [];
+  void marked.walkTokens(new Lexer().lex(markdown), (token) => {
+    if (token.type !== 'html') return;
+    const media = parseDocumentMediaHtml(token.raw);
+    if (media) found.push(media);
+  });
+  return found;
 }
 
 /** Flatten one media block into plain text for search, digests, exports, and MCP reads. */

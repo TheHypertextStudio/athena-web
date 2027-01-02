@@ -32,7 +32,7 @@ import { formatBytes } from '@docket/ui';
 import { Text } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
-import { documentImageIdFromSource } from '@docket/markdown-tree';
+import { documentImageIdFromSource, documentMediaIdFromSource } from '@docket/markdown-tree';
 
 import { parsePersistedMarkdown } from '@/components/editor/parse-markdown';
 import { renderBlocks } from '@/components/editor/render-markdown-tokens';
@@ -87,6 +87,22 @@ function resolveBriefImageSource(
       return `/v1/public/briefs/${encodeURIComponent(brief.workspaceSlug)}/${encodedSlug}/images/${encodedImageId}`;
     }
     return `/v1/public/briefs/domain/${encodedSlug}/images/${encodedImageId}?host=${encodeURIComponent(imageRoute.host)}`;
+  };
+}
+
+/** Point a video or audio file at the public route, which serves it while the brief shows it. */
+function resolveBriefMediaSource(
+  brief: PublicBriefOut,
+  imageRoute: BriefImageRoute,
+): (src: string) => string | undefined {
+  return (src: string): string | undefined => {
+    const mediaId = documentMediaIdFromSource(src);
+    if (!mediaId) return undefined;
+    const path = `${encodeURIComponent(brief.slug)}/media/${encodeURIComponent(mediaId)}`;
+    if (imageRoute.kind === 'shared') {
+      return `/v1/public/briefs/${encodeURIComponent(brief.workspaceSlug)}/${path}`;
+    }
+    return `/v1/public/briefs/domain/${path}?host=${encodeURIComponent(imageRoute.host)}`;
   };
 }
 
@@ -149,7 +165,9 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
         <div className="brief-prose">
           {renderBlocks(parsePersistedMarkdown(brief.description), 'brief', {
             nativeLinks: true,
+            zoomableImages: true,
             resolveImageSource,
+            resolveMediaSource: resolveBriefMediaSource(brief, imageRoute),
           })}
         </div>
       ) : null}

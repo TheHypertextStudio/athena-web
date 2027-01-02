@@ -148,7 +148,12 @@ function TaskTimeEstimate({ task, canEdit, onPatch }: TaskTimeEstimateProps): JS
       readOnly={!canEdit}
       placeholder="Estimate"
       triggerControlSize="sm"
-      triggerClassName="rounded-corner-full"
+      // An unset estimate is its glyph alone on a narrow pane; a set one still shows its time.
+      triggerClassName={
+        value === null
+          ? 'rounded-corner-full @max-[36rem]:[&>span:last-child]:sr-only'
+          : 'rounded-corner-full'
+      }
     />
   );
 }
@@ -176,7 +181,7 @@ export function TaskActions({
   };
   return (
     <>
-      <ControlGroup controlSize="sm">
+      <ControlGroup controlSize="sm" className="@max-[36rem]:[&_[data-timer-word]]:hidden">
         <TaskTimeEstimate task={task} canEdit={canEdit} onPatch={mutations.patchTask} />
         <TaskTimerButton taskId={task.id} title={task.title} emphasis="prominent" />
         <WorkTemplateHeader

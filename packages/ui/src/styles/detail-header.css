@@ -219,6 +219,17 @@
 }
 
 /*
+ * On a narrow pane the header sits directly under the app bar and reads as one bar with it. Lifting
+ * only the lower half splits that bar into two colours, so it stays at rest and the rule under the
+ * tabs separates it from the content.
+ */
+@container (max-width: 35.999rem) {
+  .detail-header {
+    animation-name: none;
+  }
+}
+
+/*
  * An anchor target has to clear the sticky header, which is opaque and paints over the top of the
  * scrollport. Without this every in-page jump — the contents rail's own links included — lands its
  * heading underneath the tab bar, so the one thing you asked to read is the one thing hidden.

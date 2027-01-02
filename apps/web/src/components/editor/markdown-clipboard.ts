@@ -43,6 +43,8 @@ export type PastedImageUploader = (file: File) => Promise<string | null>;
 export interface MarkdownClipboardOptions {
   /** Route every image-only paste through the semantic figure upload controller. */
   readonly handleImageFiles?: (files: readonly File[], position: number) => boolean;
+  /** Route a pasted video, audio clip, or other file through the media upload controller. */
+  readonly handleMediaFiles?: (files: readonly File[], position: number) => boolean;
 }
 
 /**
@@ -232,18 +234,30 @@ function tableContent(rows: readonly (readonly string[])[]): JSONContent {
 }
 
 /**
- * The single image on the clipboard, when the clipboard is carrying an image and nothing else.
+ * Hand the files of a paste that carries no text to the upload controllers.
  *
  * @remarks
- * A screenshot, or a browser's "Copy image", puts bytes on the clipboard and no text. A rich
- * document containing an image carries its text too, and takes the HTML path with its prose intact.
+ * A screenshot, a browser's "Copy image", or a file copied from the desktop puts bytes on the
+ * clipboard and no text. A rich document containing an image carries its text too, and takes the
+ * HTML path with its prose intact.
  *
  * @param clipboardData - The paste event's data.
- * @returns The image file, or `null` when this is not an image-only paste.
+ * @param at - Where the files go.
+ * @param options - The controllers for pictures and for other files.
+ * @returns Whether a controller took any of them.
  */
-function imageOnlyFiles(clipboardData: DataTransfer): readonly File[] {
-  if (clipboardData.getData('text/plain').trim() !== '') return [];
-  return Array.from(clipboardData.files).filter((file) => file.type.startsWith('image/'));
+function takePastedFiles(
+  clipboardData: DataTransfer,
+  at: number,
+  options: MarkdownClipboardOptions,
+): boolean {
+  if (clipboardData.getData('text/plain').trim() !== '') return false;
+  const files = Array.from(clipboardData.files);
+  const images = files.filter((file) => file.type.startsWith('image/'));
+  const others = files.filter((file) => !file.type.startsWith('image/'));
+  const tookImages = images.length > 0 && options.handleImageFiles?.(images, at) === true;
+  const tookOthers = others.length > 0 && options.handleMediaFiles?.(others, at) === true;
+  return tookImages || tookOthers;
 }
 
 /**
@@ -269,7 +283,7 @@ export function createMarkdownClipboardExtension(
 
     addProseMirrorPlugins() {
       const { editor } = this;
-      const handleImageFiles = this.options.handleImageFiles;
+      const options = this.options;
 
       return [
         new Plugin({
@@ -284,9 +298,7 @@ export function createMarkdownClipboardExtension(
               // Inside a fence, Markdown syntax is content.
               if (inCodeBlock(view.state)) return false;
 
-              const images = imageOnlyFiles(clipboardData);
-              const at = view.state.selection.from;
-              if (images.length > 0 && handleImageFiles?.(images, at)) {
+              if (takePastedFiles(clipboardData, view.state.selection.from, options)) {
                 event.preventDefault();
                 return true;
               }

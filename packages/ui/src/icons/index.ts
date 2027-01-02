@@ -180,3 +180,7 @@ export {
   STRATEGIC_WORK_ROUNDED_ICON_OPTIONS,
   type StrategicWorkRoundedIconOption,
 } from './strategic-work-rounded';
+export { default as VolumeOff } from '@mui/icons-material/VolumeOffOutlined';
+export { default as VolumeOn } from '@mui/icons-material/VolumeUpOutlined';
+export { default as Eye } from '@mui/icons-material/VisibilityOutlined';
+export { default as EyeOff } from '@mui/icons-material/VisibilityOffOutlined';

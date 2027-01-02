@@ -3,6 +3,6 @@
   "id": "docket-sunrise",
   "name": "Docket",
   "command": "node",
-  "arguments": ["./gate.mjs"],
+  "arguments": ["./gate.ts"],
   "supportsAcknowledge": true
 }

@@ -75,9 +75,9 @@ const styleOf = (frame: LabelFrame): CSSProperties => ({
 
 const LABEL = 'absolute top-0 left-0 flex overflow-hidden text-left focus-visible:outline-2';
 
-/** How much of a box is finished. Nothing is drawn for a box without Tasks. */
+/** How much of a box is finished. Nothing is drawn until something in it is. */
 export function ProgressBar({ box }: ProgressBarProps): JSX.Element | null {
-  if (box.total === 0) return null;
+  if (box.completed === 0) return null;
   return (
     <span className="bg-outline-variant my-1 h-1 w-40 max-w-full shrink-0 overflow-hidden rounded-full">
       <span
@@ -108,11 +108,15 @@ const BoxLabel = memo(function BoxLabel({
   large,
   whole,
   inside,
+  inset,
   onSelect,
   ...frame
 }: BoxLabelProps): JSX.Element {
   const progress = progressText(box);
-  const { bar, names, titleLines, suffix, below } = fitBox({ box, large, whole, inside }, frame);
+  const { bar, names, titleLines, suffix, below } = fitBox(
+    { box, large, whole, inside, inset },
+    frame,
+  );
   const backing = cn('max-w-full self-start shrink-0', behindWords(frame.opacity, large));
   return (
     <button
@@ -121,7 +125,7 @@ const BoxLabel = memo(function BoxLabel({
       onClick={() => {
         onSelect(box.id);
       }}
-      style={styleOf(frame)}
+      style={{ ...styleOf(frame), paddingInline: inset }}
       className={cn(LABEL, 'flex-col items-stretch', large ? 'px-4 pt-3' : 'px-3 pt-2')}
     >
       <span

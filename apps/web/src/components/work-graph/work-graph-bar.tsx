@@ -107,7 +107,8 @@ export function WorkGraphBar({ orgId, state, narrow = false }: WorkGraphBarProps
           }}
         />
       }
-      controls={<GraphFilters orgId={orgId} state={state} />}
+      // A narrow screen has room for the filters beside the title, so the bar takes one row.
+      {...{ [narrow ? 'actions' : 'controls']: <GraphFilters orgId={orgId} state={state} /> }}
     />
   );
 }

@@ -108,7 +108,7 @@ function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): Ro
   const { titleLines } = fitTitle(title, { width: room, height: 68 });
   const all = task ? taskFacts(task, book, model.outside.has(row.id)) : [];
   const facts = factRows(task ? factsUnder(model, task, all) : [], room, FACT_LINES);
-  const bar = box !== undefined && box.total > 0 ? BAR_HEIGHT : 0;
+  const bar = box !== undefined && box.completed > 0 ? BAR_HEIGHT : 0;
   // A line that names other work wraps once, so that the names can be read.
   const under = lines.reduce(
     (sum, line) => sum + fitTitle(line, { width: room, height: 2 * LINE.body + 8 }).titleLines,

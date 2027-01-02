@@ -12,7 +12,7 @@ import type { MapItem, WorkGraphMap } from '@docket/work/work-graph-map';
 export const GROUP_HEADER = { compact: 100, roomy: 360 } as const;
 
 /** The most of a group's header ever drawn, in screen pixels. */
-export const GROUP_KEPT = 68;
+export const GROUP_KEPT = 80;
 
 /**
  * How many pixels to take off the top of a box at a zoom.

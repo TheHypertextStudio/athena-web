@@ -236,7 +236,7 @@ export function WorkGraphColumn(props: WorkGraphColumnProps): JSX.Element {
       aria-label={label}
       data-testid="work-graph"
       className={cn(
-        'absolute inset-x-0 top-25 bottom-0 overflow-y-auto overscroll-contain',
+        'absolute inset-x-0 top-16 bottom-0 overflow-y-auto overscroll-contain',
         // Room to bring the last rows above the details, or above the zoom control.
         selectedId === null ? 'pb-24' : 'pb-[60vh]',
       )}

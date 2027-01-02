@@ -7,7 +7,7 @@
  */
 import type { WorkGraphTask } from '@docket/work/work-graph-contract';
 import { headerPixels } from '@docket/work/work-graph-header';
-import type { MapItem, WorkGraphMap } from '@docket/work/work-graph-map';
+import { GROUP_SIDE, type MapItem, type WorkGraphMap } from '@docket/work/work-graph-map';
 
 import { GROUP_HEADER, GROUP_KEPT, hugged } from './hug';
 import type { Camera, Detail, Insets, ZoomLevel } from './camera';
@@ -137,6 +137,8 @@ export interface BoxWords {
   readonly whole: boolean;
   /** Names of what is inside, shown while it is too small to draw. */
   readonly inside: readonly string[];
+  /** The space at each side of the words, in pixels. */
+  readonly inset?: number | undefined;
 }
 
 /** How a box's height is divided. */
@@ -154,12 +156,25 @@ export interface BoxFit {
 /** What the progress bar takes, with the space around it. */
 export const BAR_HEIGHT = 12;
 
-/** Whether a box that holds work has room for the bar under its words. */
+/** Whether a box with finished work has room for the bar under its words. */
 const barFits = (box: GraphBoxInfo, words: number, height: number) =>
-  box.total > 0 && words + BAR_HEIGHT <= height;
+  box.completed > 0 && words + BAR_HEIGHT <= height;
+
+/** The space at each side of a box's words, where the caller gives none. */
+const SIDE = { large: 16, small: 12 } as const;
+
+/** The least space at a side, where the box is drawn very small. */
+const LEAST_SIDE = 8;
 
 /** A group's name is set in larger type than the one the width is measured in. */
-const nameWidth = (width: number, large: boolean) => (large ? (width - 32) / 1.15 : width - 24);
+const nameWidth = (width: number, large: boolean, side: number = large ? SIDE.large : SIDE.small) =>
+  (width - side * 2) / (large ? 1.15 : 1);
+
+/** Where a box's words start, so they share a left edge with what the box holds. */
+function sideOf({ map, camera }: LabelView, large: boolean): number {
+  const group = map.compact ? GROUP_SIDE.compact : GROUP_SIDE.roomy;
+  return Math.max(LEAST_SIDE, (large ? group : map.containerInset) * camera.zoom);
+}
 
 /** The space above a box's words. */
 const BOX_TOP = { large: 12, small: 8 } as const;
@@ -172,22 +187,23 @@ const BOX_TOP = { large: 12, small: 8 } as const;
  * name wraps into as many of the other lines as it needs, up to four. Only a box one line tall puts
  * the count on the name's line, and only if both fit whole.
  */
-export function fitBox({ box, large, whole, inside }: BoxWords, frame: TextBox): BoxFit {
+export function fitBox(words: BoxWords, frame: TextBox): BoxFit {
+  const { box, large, whole, inside } = words;
   const titleLine = large ? LINE.heading : LINE.body;
   const total = 1 + Math.max(0, Math.floor((frame.height - 6 - titleLine) / LINE.body));
-  const width = nameWidth(frame.width, large);
+  const width = nameWidth(frame.width, large, words.inset);
   const space = { width, height: total * LINE.body + 8 };
   const progress = progressText(box);
   const below = progress !== null && total > 1;
   const titleLines = Math.min(fitTitle(box.title, space, 4).titleLines, total - (below ? 1 : 0));
   const joined =
     progress !== null && total === 1 && titleWidth(`${box.title} · ${progress}`) <= width;
-  const used = box.total === 0 ? 0 : 1 + BAR_HEIGHT / LINE.body;
+  const used = box.completed === 0 ? 0 : 1 + BAR_HEIGHT / LINE.body;
   const room = whole ? Math.max(0, Math.floor(total - titleLines - used)) : 0;
   const top = large ? BOX_TOP.large : BOX_TOP.small;
-  const words = titleLines * titleLine + (below ? LINE.body : 0);
+  const lines = titleLines * titleLine + (below ? LINE.body : 0);
   return {
-    bar: barFits(box, top + words, frame.height),
+    bar: barFits(box, top + lines, frame.height),
     names: inside.slice(0, room),
     titleLines,
     suffix: joined ? progress : null,
@@ -234,6 +250,7 @@ export function placeBox(view: LabelView, item: MapItem): PlacedBox | null {
     box,
     large,
     whole,
+    inset: sideOf(view, large),
     inside: held.map((other) => model.boxes.get(other.id)?.title ?? ''),
     frame: whole ? frame : headerFrame(view, item, frame),
   };

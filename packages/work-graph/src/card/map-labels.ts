@@ -34,7 +34,7 @@ export function clampedTitle(host: CardHost, title: string, lines: number): HTML
 
 /** How much of a box is finished, or null when it holds no Tasks. */
 export function progressBar(host: CardHost, box: GraphBoxInfo): HTMLElement | null {
-  if (box.total === 0) return null;
+  if (box.completed === 0) return null;
   const bar = host.el('span', 'wg-progress');
   const done = host.el('span', 'wg-progress-done');
   done.style.width = `${String((box.completed / box.total) * 100)}%`;
@@ -63,10 +63,21 @@ function boxContent(host: CardHost, placed: PlacedBox): LabelContent {
   const said = below ? progress : null;
   const solid = frame.opacity === 1 ? ' wg-solid' : '';
   return {
-    key: JSON.stringify([title, said, hasBar, names, titleLines, solid, whole, large]),
+    key: JSON.stringify([
+      title,
+      said,
+      hasBar,
+      names,
+      titleLines,
+      solid,
+      whole,
+      large,
+      placed.inset,
+    ]),
     className: `wg-label wg-box${large ? ' wg-large' : ''}${solid}`,
     spoken: [box.title, progress].filter(Boolean).join('. '),
     fill: (label) => {
+      label.style.paddingInline = placed.inset === undefined ? '' : `${String(placed.inset)}px`;
       label.append(clampedTitle(host, title, titleLines));
       if (said !== null) label.append(host.el('span', 'wg-line', said));
       const bar = hasBar ? progressBar(host, box) : null;

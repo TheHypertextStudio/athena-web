@@ -1,7 +1,7 @@
 /** The work graph as a card in an assistant's conversation. */
 import { layoutWorkGraph, type WorkGraphMap } from '@docket/work/work-graph-map';
 
-import { homeCamera, levelsOf, type Viewport, type ZoomLevel } from '../camera';
+import { levelsOf, type Viewport, type ZoomLevel } from '../camera';
 import type { WorkGraphCardData } from '../card-data';
 import { type ColumnLevel, columnLevels, columnSections } from '../column';
 import type { WorkGraphModel } from '../model';
@@ -12,7 +12,14 @@ import { drawDetails } from './details';
 import { drawHeader, drawNothing } from './frame';
 import type { CardHost, ToolResult } from './host';
 import { offerRest } from './offer-rest';
-import { CHROME_HEIGHT, coveredEdges, INSETS, placeParts, wholeRows } from './layout';
+import {
+  CHROME_HEIGHT,
+  coveredEdges,
+  INLINE_HEIGHT,
+  inlineViewport,
+  INSETS,
+  placeParts,
+} from './layout';
 import { MapView } from './map-view';
 import {
   cardDataIn,
@@ -46,9 +53,6 @@ const INLINE_ROWS = 8;
 
 /** A list with this many Tasks or fewer opens on them. */
 const FEW_TASKS = 30;
-
-/** The map's height in a conversation, and the least it can be used at. */
-const INLINE_HEIGHT = { least: 200, most: 520 } as const;
 
 /** What another graph can be about. */
 export interface CardScope {
@@ -413,20 +417,12 @@ export class WorkGraphCard {
       const height = Math.max(320, window.innerHeight);
       return { width, height, insets: coveredEdges(this.root, this.place?.selectedId != null) };
     }
-    const most = this.mostHeight();
-    const map = this.layoutOf(model);
-    const inline = { width, insets: INSETS, rowsOnly: this.host.canDisplay('fullscreen') };
-    const fitted = homeCamera(map, { ...inline, height: most });
-    const needed = Math.ceil(map.height * fitted.zoom) + INSETS.top + INSETS.bottom;
-    const rows = needed > most && inline.rowsOnly ? wholeRows(map, fitted, most) : null;
-    const tall = rows ?? Math.min(most, needed);
-    return { ...inline, height: Math.max(INLINE_HEIGHT.least, tall) };
-  }
-
-  private mostHeight(): number {
-    const limit = this.host.hostContext.containerDimensions?.maxHeight ?? Infinity;
-    const others = this.place?.selectedId == null ? 160 : 340;
-    return Math.max(INLINE_HEIGHT.least, Math.min(INLINE_HEIGHT.most, limit - others));
+    return inlineViewport(this.layoutOf(model), {
+      width,
+      limit: this.host.hostContext.containerDimensions?.maxHeight,
+      detailsOpen: this.place?.selectedId != null,
+      canExpand: this.host.canDisplay('fullscreen'),
+    });
   }
 
   private drawMap(stage: HTMLElement, place: Place, scene: CardScene): void {

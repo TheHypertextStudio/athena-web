@@ -66,7 +66,7 @@ describe('where labels go', () => {
   it('lists what a closed box holds in the lines it has room for', () => {
     const inside = ['One', 'Two', 'Three'];
     const words = {
-      box: boxOf({ total: 3, title: 'Publish the app everywhere' }),
+      box: boxOf({ total: 3, completed: 1, title: 'Publish the app everywhere' }),
       large: true,
       whole: true,
       inside,
@@ -77,7 +77,7 @@ describe('where labels go', () => {
   });
 
   it('gives a name the lines it needs, and then a bar when there is room under the count', () => {
-    const box = boxOf({ title: 'A project with a name on two lines', total: 3 });
+    const box = boxOf({ title: 'A project with a name on two lines', total: 3, completed: 1 });
     const words = { box, large: false, whole: true, inside: [] };
 
     expect(fitBox(words, { width: 160, height: 90 })).toMatchObject({ titleLines: 2, bar: true });

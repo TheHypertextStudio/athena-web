@@ -105,6 +105,8 @@ export interface WorkGraphMap {
   readonly legibleZoom: number;
   /** The height of every container's header. Boxes in a row line up because they share it. */
   readonly containerHeader: number;
+  /** How far in from a container's side its Tasks start, which its name lines up with. */
+  readonly containerInset: number;
   /** How far below its top a group's name reaches, which lines stay out of. */
   readonly nameStrip: number;
   /** How long each container's name is, in characters. */
@@ -596,6 +598,7 @@ function assemble(
     nested: groups.length > 1 && !compact,
     legibleZoom: legible,
     containerHeader: spacing.containerPad.top,
+    containerInset: spacing.containerPad.x,
     nameStrip,
     nameLengths: new Map(input.containers.map(({ id, name = '' }) => [id, name.length])),
   };

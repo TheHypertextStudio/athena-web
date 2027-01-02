@@ -437,7 +437,7 @@ test('Retry saves the visible numeric edit after a draft save fails', async ({ p
   ).toBeVisible();
   await expect(planned).toHaveValue('35');
   failSave = false;
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(page.getByText(/Your plan wasn’t saved\. Your edits are still here\./)).toHaveCount(
     0,
   );

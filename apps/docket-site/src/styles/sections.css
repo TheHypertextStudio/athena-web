@@ -706,11 +706,6 @@
   gap: 24px 48px;
   align-items: start;
   background-color: var(--plane);
-  background-image:
-    linear-gradient(var(--grid-emphasis-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-emphasis-soft) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: 0 0;
   box-shadow: none;
   transition:
     box-shadow var(--dur-base) var(--ease-out),

@@ -5,11 +5,11 @@ const DOCKET_ORIGIN = 'http://127.0.0.1:4174';
 const SUBPAGES = [
   {
     path: '/features/',
-    heading: 'One connected system from long-range plans to today’s schedule.',
+    heading: 'One connected system from long-range plans to today’s schedule',
   },
   {
     path: '/solutions/',
-    heading: 'One planning structure across every team size and department.',
+    heading: 'One planning structure across every team size and department',
   },
   {
     path: '/for/individuals/',
@@ -27,13 +27,13 @@ const SUBPAGES = [
     path: '/for/marketing/',
     heading: 'Your campaigns belong on the same timeline as the product.',
   },
-  { path: '/pricing/', heading: 'Plans for individuals and teams.' },
-  { path: '/download/', heading: 'Download Docket.' },
+  { path: '/pricing/', heading: 'Plans for individuals and teams' },
+  { path: '/download/', heading: 'Download Docket' },
   { path: '/developers/', heading: 'Connect your assistants and tools to live plans.' },
-  { path: '/changelog/', heading: 'Changelog.' },
+  { path: '/changelog/', heading: 'Changelog' },
   {
     path: '/about/',
-    heading: 'Why we are building one shared record for plans, days, and time.',
+    heading: 'Why we are building one shared record for plans, days, and time',
   },
   { path: '/privacy/', heading: 'Privacy policy' },
   { path: '/terms/', heading: 'Terms of service' },

@@ -60,7 +60,10 @@ function toPlanTier(tier: PlanTierCard): PlanTier {
       ...base,
       summary: 'For individuals connecting GitHub, Linear, Notion, and coding assistants.',
       homeSummary: `Personal integrations and connected coding assistants, with a ${String(PRO_TRIAL_DAYS)}-day free trial.`,
-      features: tier.features.filter((feature) => !/\bathena\b/i.test(feature)),
+      features: [
+        ...tier.features.filter((feature) => !/\bathena\b/i.test(feature)),
+        `${String(PRO_TRIAL_DAYS)}-day free trial before monthly billing starts`,
+      ],
     };
   }
   if (tier.id === 'teams') {

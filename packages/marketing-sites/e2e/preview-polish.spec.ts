@@ -211,7 +211,7 @@ test('Docket gives Athena a complete companion-product section on phone and desk
       continue;
     }
     await expect(section.getByRole('heading', { level: 2 })).toContainText(
-      'Your digital chief of staff, working from the same plan.',
+      'Your digital chief of staff, working from the same plan',
     );
     const link = section.getByRole('link', { name: 'Explore Athena', exact: true });
     await expect(link).toHaveAttribute('href', 'http://127.0.0.1:4173/');

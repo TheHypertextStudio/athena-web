@@ -79,7 +79,7 @@ body::before {
     1px 100%,
     1px 100%;
   background-position:
-    var(--drawing-origin) 0,
+    calc(var(--drawing-origin) - 1px) 0,
     calc(var(--drawing-origin) + var(--content)) 0;
   background-repeat: no-repeat;
 }
@@ -96,7 +96,7 @@ body::before {
   --ext-y: 0px;
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-right) - 1px) calc(-1 * var(--ext-y) - 1px)
+  inset: calc(-1 * var(--ext-y) - 1px) calc(-1 * var(--ext-right)) calc(-1 * var(--ext-y) - 1px)
     calc(-1 * var(--ext-left));
   z-index: var(--z-behind);
   pointer-events: none;
@@ -104,21 +104,21 @@ body::before {
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom var(--ext-y) / 100% 1px
       no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-left) top 0 / 1px 100%
-      no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) right var(--ext-right) top 0 / 1px 100%
-      no-repeat;
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-left) - 1px) top 0 / 1px
+      100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-right) - 1px) top 0 /
+      1px 100% no-repeat;
 }
 
 .plan-capture::before,
 .feature-split .subpage-card-muted::before {
-  --ext-left: 0px;
+  --ext-left: 1px;
   --ext-right: var(--drawing-origin);
 }
 
 .task-capture::before {
   --ext-left: var(--drawing-origin);
-  --ext-right: 0px;
+  --ext-right: 1px;
 }
 
 .pricing-options::before,
@@ -129,7 +129,7 @@ body::before {
   --ext-y: 0px;
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-x) - 1px) calc(-1 * var(--ext-y) - 1px)
+  inset: calc(-1 * var(--ext-y) - 1px) calc(-1 * var(--ext-x)) calc(-1 * var(--ext-y) - 1px)
     calc(-1 * var(--ext-x));
   z-index: var(--z-behind);
   pointer-events: none;
@@ -137,17 +137,19 @@ body::before {
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom var(--ext-y) / 100% 1px
       no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100% no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) right var(--ext-x) top 0 / 1px 100%
-      no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) - 1px) top 0 / 1px
+      100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+      100% no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) + var(--grid-3-col))
       top 0 / 1px 100% no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left
-      calc(var(--ext-x) + var(--grid-3-col) + var(--grid-step)) top 0 / 1px 100% no-repeat,
+      calc(var(--ext-x) + var(--grid-3-col) + var(--grid-step) - 1px) top 0 / 1px 100% no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left
       calc(var(--ext-x) + 2 * var(--grid-3-col) + var(--grid-step)) top 0 / 1px 100% no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left
-      calc(var(--ext-x) + 2 * var(--grid-3-col) + 2 * var(--grid-step)) top 0 / 1px 100% no-repeat;
+      calc(var(--ext-x) + 2 * var(--grid-3-col) + 2 * var(--grid-step) - 1px) top 0 / 1px 100%
+      no-repeat;
 }
 
 .subpage-grid-2::before {
@@ -155,7 +157,7 @@ body::before {
   --ext-y: 0px;
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-x) - 1px) calc(-1 * var(--ext-y) - 1px)
+  inset: calc(-1 * var(--ext-y) - 1px) calc(-1 * var(--ext-x)) calc(-1 * var(--ext-y) - 1px)
     calc(-1 * var(--ext-x));
   z-index: var(--z-behind);
   pointer-events: none;
@@ -163,13 +165,14 @@ body::before {
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom var(--ext-y) / 100% 1px
       no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100% no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) right var(--ext-x) top 0 / 1px 100%
-      no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) - 1px) top 0 / 1px
+      100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+      100% no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) + var(--grid-2-col))
       top 0 / 1px 100% no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left
-      calc(var(--ext-x) + var(--grid-2-col) + 48px) top 0 / 1px 100% no-repeat;
+      calc(var(--ext-x) + var(--grid-2-col) + 47px) top 0 / 1px 100% no-repeat;
 }
 
 /* Pixel-centered 7x7 hollow square corner nodes on framed containers */
@@ -187,13 +190,13 @@ body::before {
   z-index: var(--z-layer);
   pointer-events: none;
   background:
-    linear-gradient(var(--page), var(--page)) left 2px top 2px / 5px 5px no-repeat,
-    linear-gradient(var(--page), var(--page)) right 1px top 2px / 5px 5px no-repeat,
-    linear-gradient(var(--page), var(--page)) left 2px bottom 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) left 1px top 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) right 1px top 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) left 1px bottom 1px / 5px 5px no-repeat,
     linear-gradient(var(--page), var(--page)) right 1px bottom 1px / 5px 5px no-repeat,
-    linear-gradient(var(--grid-node), var(--grid-node)) left 1px top 1px / 7px 7px no-repeat,
-    linear-gradient(var(--grid-node), var(--grid-node)) right 0 top 1px / 7px 7px no-repeat,
-    linear-gradient(var(--grid-node), var(--grid-node)) left 1px bottom 0 / 7px 7px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node)) left 0 top 0 / 7px 7px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node)) right 0 top 0 / 7px 7px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node)) left 0 bottom 0 / 7px 7px no-repeat,
     linear-gradient(var(--grid-node), var(--grid-node)) right 0 bottom 0 / 7px 7px no-repeat;
 }
 
@@ -210,15 +213,15 @@ body::before {
 .solution-callout:hover::after,
 .solution-callout:focus-within::after {
   background:
-    linear-gradient(var(--page), var(--page)) left 2px top 2px / 5px 5px no-repeat,
-    linear-gradient(var(--page), var(--page)) right 1px top 2px / 5px 5px no-repeat,
-    linear-gradient(var(--page), var(--page)) left 2px bottom 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) left 1px top 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) right 1px top 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) left 1px bottom 1px / 5px 5px no-repeat,
     linear-gradient(var(--page), var(--page)) right 1px bottom 1px / 5px 5px no-repeat,
-    linear-gradient(var(--grid-node-active), var(--grid-node-active)) left 1px top 1px / 7px 7px
+    linear-gradient(var(--grid-node-active), var(--grid-node-active)) left 0 top 0 / 7px 7px
       no-repeat,
-    linear-gradient(var(--grid-node-active), var(--grid-node-active)) right 0 top 1px / 7px 7px
+    linear-gradient(var(--grid-node-active), var(--grid-node-active)) right 0 top 0 / 7px 7px
       no-repeat,
-    linear-gradient(var(--grid-node-active), var(--grid-node-active)) left 1px bottom 0 / 7px 7px
+    linear-gradient(var(--grid-node-active), var(--grid-node-active)) left 0 bottom 0 / 7px 7px
       no-repeat,
     linear-gradient(var(--grid-node-active), var(--grid-node-active)) right 0 bottom 0 / 7px 7px
       no-repeat;
@@ -239,11 +242,11 @@ body::before {
   pointer-events: none;
   z-index: var(--z-layer);
   background:
-    linear-gradient(var(--page), var(--page)) calc(var(--drawing-origin) - 2px) 1px / 5px 5px
+    linear-gradient(var(--page), var(--page)) calc(var(--drawing-origin) - 3px) 1px / 5px 5px
       no-repeat,
     linear-gradient(var(--page), var(--page)) calc(var(--drawing-origin) + var(--content) - 2px)
       1px / 5px 5px no-repeat,
-    linear-gradient(var(--grid-node), var(--grid-node)) calc(var(--drawing-origin) - 3px) 0 / 7px
+    linear-gradient(var(--grid-node), var(--grid-node)) calc(var(--drawing-origin) - 4px) 0 / 7px
       7px no-repeat,
     linear-gradient(var(--grid-node), var(--grid-node))
       calc(var(--drawing-origin) + var(--content) - 3px) 0 / 7px 7px no-repeat,
@@ -266,14 +269,14 @@ body::before {
 .chapter:not(.wrap)::after,
 .subpage-band::after {
   inset-inline: 0;
-  top: -3px;
+  top: -4px;
 }
 
 .chapter.wrap::after,
 .questions-section::after {
   left: calc(-1 * var(--drawing-origin));
   right: calc(-1 * var(--drawing-origin));
-  top: -3px;
+  top: -4px;
 }
 
 .product-story > .product-chapter:first-child::after,
@@ -558,10 +561,10 @@ button {
         no-repeat,
       linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom var(--ext-y) / 100% 1px
         no-repeat,
-      linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100%
-        no-repeat,
-      linear-gradient(var(--grid-rail), var(--grid-rail)) right var(--ext-x) top 0 / 1px 100%
-        no-repeat;
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) - 1px) top 0 / 1px
+        100% no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+        100% no-repeat;
   }
 }
 
@@ -572,10 +575,10 @@ button {
         no-repeat,
       linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom var(--ext-y) / 100% 1px
         no-repeat,
-      linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100%
-        no-repeat,
-      linear-gradient(var(--grid-rail), var(--grid-rail)) right var(--ext-x) top 0 / 1px 100%
-        no-repeat;
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) - 1px) top 0 / 1px
+        100% no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+        100% no-repeat;
   }
 }
 

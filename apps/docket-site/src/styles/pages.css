@@ -97,10 +97,7 @@
 .subpage-card {
   position: relative;
   background: var(--sheet);
-  box-shadow:
-    inset 1px 0 0 var(--grid-rail),
-    inset 0 1px 0 var(--grid-rail),
-    var(--shadow-card-rest);
+  box-shadow: var(--shadow-card-rest);
   transition:
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-spring);
@@ -131,9 +128,7 @@
     linear-gradient(90deg, var(--grid-emphasis-soft) 1px, transparent 1px);
   background-size: 48px 48px;
   background-position: 0 0;
-  box-shadow:
-    inset 1px 0 0 var(--grid-rail),
-    inset 0 1px 0 var(--grid-rail);
+  box-shadow: none;
   transition:
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-spring);
@@ -327,10 +322,7 @@
   align-items: center;
   padding: 24px;
   background: var(--sheet);
-  box-shadow:
-    inset 1px 0 0 var(--grid-rail),
-    inset 0 1px 0 var(--grid-rail),
-    var(--shadow-card-rest);
+  box-shadow: var(--shadow-card-rest);
   transition:
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-spring);

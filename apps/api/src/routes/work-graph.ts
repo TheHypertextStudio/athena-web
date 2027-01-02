@@ -85,7 +85,7 @@ Archived work is left out. Completed and canceled Tasks are left out unless \`cl
     capabilityGuard('contribute'),
     apiDoc({
       tag: 'Projects',
-      summary: 'Choose a project’s main initiative',
+      summary: 'Choose which initiative the work graph shows a project in',
       capability: 'contribute',
       response: MainInitiativeOut,
       description: `Choose which of a Project's Initiatives the work graph shows it under. Its links do not change. The Project must already contribute to the Initiative.`,

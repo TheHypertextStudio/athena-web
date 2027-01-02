@@ -17,8 +17,6 @@ export interface GraphIndex {
   readonly containersIn: ReadonlyMap<string, readonly MapItem[]>;
   readonly groupLinks: readonly MapLink[];
   readonly containerLinks: readonly MapLink[];
-  /** Lines between Tasks of different containers. */
-  readonly crossingLinks: readonly MapLink[];
   /** The keys of lines whose boxes are also joined the other way. */
   readonly twoWay: ReadonlySet<string>;
 }
@@ -48,18 +46,17 @@ function sortItems(map: WorkGraphMap) {
 
 function sortLinks(map: WorkGraphMap) {
   const boxLinks: Record<'group' | 'container', MapLink[]> = { group: [], container: [] };
-  const crossingLinks: MapLink[] = [];
   const linksIn = new Map<string, MapLink[]>();
   for (const link of map.links) {
     if (link.level !== 'task') {
-      boxLinks[link.level].push(link);
+      if (!link.implied) boxLinks[link.level].push(link);
       continue;
     }
     const from = map.items.get(link.from)?.containerId ?? '';
+    // Lines between Tasks of different boxes are drawn only for a selected Task.
     if (from === (map.items.get(link.to)?.containerId ?? '')) push(linksIn, from, link);
-    else crossingLinks.push(link);
   }
-  return { groupLinks: boxLinks.group, containerLinks: boxLinks.container, crossingLinks, linksIn };
+  return { groupLinks: boxLinks.group, containerLinks: boxLinks.container, linksIn };
 }
 
 function build(map: WorkGraphMap): GraphIndex {

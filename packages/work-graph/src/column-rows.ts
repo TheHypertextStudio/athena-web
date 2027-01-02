@@ -8,7 +8,7 @@ import {
   type SideLine,
 } from './column';
 import { type FactBook, factRows, type TaskFact, taskFacts } from './facts';
-import { BAR_HEIGHT, factsUnder, nameList, progressText } from './labels';
+import { alsoInText, BAR_HEIGHT, factsUnder, nameList, progressText } from './labels';
 import type { WorkGraphModel } from './model';
 import { fitTitle, LINE } from './text';
 
@@ -85,9 +85,14 @@ export function sidePath(line: SideLine, width: number): string {
   ].join(' ');
 }
 
-/** The arrowhead at the end of a side line. */
+/** The arrowhead at the end of a side line, and at its start when the two block each other. */
 export const sideTip = (line: SideLine, width: number): string =>
-  `M ${String(width + 4)} ${String(line.endY)} l -6 -3.5 v 7 z`;
+  line.twoWay
+    ? `${arrowhead(line.endY, width)} ${arrowhead(line.startY, width)}`
+    : arrowhead(line.endY, width);
+
+const arrowhead = (y: number, width: number): string =>
+  `M ${String(width + 4)} ${String(y)} l -6 -3.5 v 7 z`;
 
 /** Write one row's words and measure them. */
 function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): RowText {
@@ -96,15 +101,20 @@ function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): Ro
   const title = task?.title ?? box?.title ?? '';
   const blockers = nameList(blockersWithoutLine(model, row.id, section));
   const lines = [
-    box ? progressText(box) : null,
+    ...(box ? [progressText(box), alsoInText(box)] : []),
     blockers === null ? null : `Blocked by ${blockers}`,
   ].filter((line): line is string => line !== null);
   const room = width - row.depth * COLUMN_INDENT - (task ? GLYPH : 0);
   const { titleLines } = fitTitle(title, { width: room, height: 68 });
   const all = task ? taskFacts(task, book, model.outside.has(row.id)) : [];
   const facts = factRows(task ? factsUnder(model, task, all) : [], room, FACT_LINES);
-  const bar = box !== undefined && box.total > 0 ? BAR_HEIGHT : 0;
-  const height = (titleLines + facts.length + lines.length) * LINE.body + ROW_PADDING + bar;
+  const bar = box !== undefined && box.completed > 0 ? BAR_HEIGHT : 0;
+  // A line that names other work wraps once, so that the names can be read.
+  const under = lines.reduce(
+    (sum, line) => sum + fitTitle(line, { width: room, height: 2 * LINE.body + 8 }).titleLines,
+    0,
+  );
+  const height = (titleLines + facts.length + under) * LINE.body + ROW_PADDING + bar;
   const spoken = [title, ...all.map((fact) => fact.spoken), ...lines].join('. ');
   return { title, facts, lines, spoken, titleLines, height };
 }

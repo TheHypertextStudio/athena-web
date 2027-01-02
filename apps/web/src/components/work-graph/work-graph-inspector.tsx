@@ -326,14 +326,23 @@ function MainInitiative({
   const [main, ...others] = initiativesOf(graph, project);
   if (main === undefined || others.length === 0) return null;
   return (
-    <Section
-      title="Main initiative"
-      action={
-        canEdit ? <MainInitiativePicker graph={graph} project={project} writes={writes} /> : null
-      }
-    >
-      <span className="text-on-surface text-body-medium py-1.5">{main.name}</span>
-    </Section>
+    <>
+      <Section
+        title="Shown in"
+        action={
+          canEdit ? <MainInitiativePicker graph={graph} project={project} writes={writes} /> : null
+        }
+      >
+        <span className="text-on-surface text-body-medium py-1.5">{main.name}</span>
+      </Section>
+      <Section title="Also in">
+        {others.map((initiative) => (
+          <span key={initiative.id} className="text-on-surface text-body-medium py-1.5">
+            {initiative.name}
+          </span>
+        ))}
+      </Section>
+    </>
   );
 }
 

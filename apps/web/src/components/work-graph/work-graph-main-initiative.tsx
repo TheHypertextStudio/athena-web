@@ -16,7 +16,7 @@ export interface MainInitiativePickerProps {
   readonly writes: DependencyWrites;
 }
 
-/** The Initiatives a Project contributes to, by name, its main one first. */
+/** The Initiatives a Project contributes to, by name, the one it is shown in first. */
 export function initiativesOf(graph: WorkGraphOut, project: WorkGraphProject) {
   return project.initiativeIds.flatMap(
     (id) => graph.initiatives.find((initiative) => initiative.id === id) ?? [],
@@ -31,7 +31,7 @@ export function MainInitiativePicker({
 }: MainInitiativePickerProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const initiatives = initiativesOf(graph, project);
-  const label = 'Change the main initiative';
+  const label = 'Change which initiative shows this project';
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

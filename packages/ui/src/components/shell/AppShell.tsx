@@ -365,7 +365,10 @@ export interface AppShellProps {
   railRequest?: AppShellRailRequest | undefined;
   /** Report the resolved panel and whether its desktop host is expanded to the host application. */
   onRailStateChange?: ((state: AppShellRailState) => void) | undefined;
-  /** Extra class names for the root shell element. */
+  /**
+   * Extra class names for the root shell element. `shell-chromeless` gives the page the whole
+   * window, without the sidebar or mobile top bar, for a page that carries its own way back.
+   */
   className?: string | undefined;
   /** The main-area content. */
   children: React.ReactNode;
@@ -584,7 +587,7 @@ export function AppShell({
           keeping a 48px box and hiding the menu button underneath it. The inset is `0px` in a
           browser tab, where this stays exactly the 48px bar it was. */}
         <ShellTopBar
-          className="lg:hidden"
+          className="lg:hidden [.shell-chromeless_&]:hidden"
           navigation={
             <ShellMobileTrigger
               label="Open navigation"
@@ -634,7 +637,7 @@ export function AppShell({
         </Sheet>
 
         {/* Static desktop rail — the canvas-blended sidebar, shown at `lg` and up. */}
-        <div className="hidden lg:block">
+        <div className="hidden lg:block [.shell-chromeless_&]:hidden">
           <ShellSidebarProvider value={sidebarState}>
             <ShellDrawerProvider dismiss={null}>{sidebar}</ShellDrawerProvider>
           </ShellSidebarProvider>
@@ -670,7 +673,7 @@ export function AppShell({
               // `isolate` keeps every in-page layer (canvas chrome, a covering inspector pane)
               // inside the panel's own stacking context, so nothing a page draws can climb above
               // the overlays that portal to `<body>`.
-              'lg:rounded-corner-lg @container isolate min-h-0 flex-1 outline-none',
+              'lg:rounded-corner-lg @container isolate min-h-0 flex-1 outline-none [.shell-chromeless_&]:rounded-none',
               // The default: `<main>` is the shell's one scroll container, with a stable gutter so
               // content does not shift when it grows past the viewport.
               pageScrollOwner === 'shell' &&

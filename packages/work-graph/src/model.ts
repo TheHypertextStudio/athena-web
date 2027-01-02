@@ -35,6 +35,8 @@ export interface GraphBoxInfo {
   readonly taskIds: readonly string[];
   readonly total: number;
   readonly completed: number;
+  /** The other Initiatives this Project belongs to. It is drawn once, and its box names them. */
+  readonly alsoIn?: readonly string[];
 }
 
 /** What blocks each Task, and what each Task blocks, among the Tasks drawn. */
@@ -133,6 +135,7 @@ interface Placement {
   readonly href: string | null;
   readonly project: WorkGraphProject | null;
   readonly group: Pick<GraphBoxInfo, 'id' | 'title' | 'href'> | null;
+  readonly alsoIn?: readonly string[];
 }
 
 function linksBetween(links: readonly GraphLink[]): GraphLinksOf {
@@ -215,8 +218,10 @@ export function buildWorkGraphModel({
   // Inside one Project, work from elsewhere keeps its own Project's box instead of joining a milestone.
   const isElsewhere = (row: WorkGraphRow) =>
     scope?.kind === 'project' && row.project?.id !== scope.id;
-  const place = (row: WorkGraphRow) =>
-    placeRow(row, isElsewhere(row) ? null : view.groupBy, orgId, prefer);
+  const place = (row: WorkGraphRow): Placement => {
+    const placement = placeRow(row, isElsewhere(row) ? null : view.groupBy, orgId, prefer);
+    return { ...placement, alsoIn: otherInitiatives(graph, placement, scope) };
+  };
   const boxOf = placeTasks(graph, tasks, builder, place);
   for (const row of rows) {
     const placement = row.task === null ? place(row) : boxOf.get(row.task.id);
@@ -242,6 +247,23 @@ export function buildWorkGraphModel({
     links: linksBetween(taskLinks),
     outside,
   };
+}
+
+/** The Initiatives of a Project other than the one it is being looked at in. */
+function otherInitiatives(
+  graph: WorkGraphOut,
+  { project, group }: Placement,
+  scope: WorkGraphScope | undefined,
+): readonly string[] {
+  const shown = group?.id.startsWith('initiative:')
+    ? group.id.slice('initiative:'.length)
+    : scope?.kind === 'initiative'
+      ? scope.id
+      : null;
+  if (project === null || shown === null) return [];
+  return project.initiativeIds
+    .filter((id) => id !== shown)
+    .flatMap((id) => graph.initiatives.find((initiative) => initiative.id === id)?.name ?? []);
 }
 
 /** Decide which box a row belongs in. */
@@ -356,14 +378,14 @@ class BoxBuilder {
       total: this.tasksIn.get(id)?.length ?? 0,
       completed: this.closedIn.get(id) ?? 0,
     });
-    for (const { id, title, href, project } of this.containers.values()) {
+    for (const { id, title, href, project, alsoIn = [] } of this.containers.values()) {
       // A box holding only work from outside this view says nothing about its own progress.
       const own = this.tasksIn.has(id) || !this.drawn.has(id);
       const progress =
         whole && own && project !== null
           ? { total: project.taskCount, completed: project.completedTaskCount }
           : {};
-      boxes.set(id, { id, title, href, project, ...totals(id), ...progress });
+      boxes.set(id, { id, title, href, project, alsoIn, ...totals(id), ...progress });
     }
     for (const group of this.groups.values()) {
       const inside = [...this.containers.values()].filter((item) => item.group?.id === group.id);
@@ -441,11 +463,15 @@ function placeTasks(
 function orderedContainers(builder: BoxBuilder, field: WorkGraphField | null) {
   const containers = [...builder.containers.values()];
   if (field?.divides === 'task') {
-    return inFieldOrder(containers, field).map(({ id }) => ({ id, groupId: null }));
+    return inFieldOrder(containers, field).map(({ id, title }) => ({
+      id,
+      groupId: null,
+      name: title,
+    }));
   }
   const groupOrder = inFieldOrder([...builder.groups.values()], field).map((group) => group.id);
   return containers
-    .map(({ id, group }) => ({ id, groupId: group?.id ?? null }))
+    .map(({ id, title, group }) => ({ id, groupId: group?.id ?? null, name: title }))
     .sort(
       (left, right) =>
         groupOrder.indexOf(left.groupId ?? '') - groupOrder.indexOf(right.groupId ?? ''),

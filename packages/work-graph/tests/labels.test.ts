@@ -65,13 +65,19 @@ describe('what labels say', () => {
 describe('where labels go', () => {
   it('lists what a closed box holds in the lines it has room for', () => {
     const inside = ['One', 'Two', 'Three'];
-    const words = { box: boxOf({ total: 3 }), large: true, whole: true, inside };
+    const words = {
+      box: boxOf({ total: 3, completed: 1, title: 'Publish the app everywhere' }),
+      large: true,
+      whole: true,
+      inside,
+    };
 
-    expect(fitBox(words, { width: 200, height: 24 + 12 + 80 }).names).toEqual(['One', 'Two']);
+    expect(fitBox(words, { width: 300, height: 24 + 12 + 80 }).names).toEqual(['One', 'Two']);
+    expect(fitBox({ ...words, inside: [] }, { width: 40, height: 200 }).titleLines).toBe(4);
   });
 
   it('gives a name the lines it needs, and then a bar when there is room under the count', () => {
-    const box = boxOf({ title: 'A project with a name on two lines', total: 3 });
+    const box = boxOf({ title: 'A project with a name on two lines', total: 3, completed: 1 });
     const words = { box, large: false, whole: true, inside: [] };
 
     expect(fitBox(words, { width: 160, height: 90 })).toMatchObject({ titleLines: 2, bar: true });
@@ -115,4 +121,16 @@ describe('where labels go', () => {
     expect(labelItems(view).boxes.every((item) => item.level === 'group')).toBe(true);
     expect(labelItems(view).tasks).toEqual([]);
   });
+});
+
+it('names the other groups a Project is in only where they fit whole', () => {
+  const box = boxOf({ total: 4, alsoIn: ['Retention'] });
+  const words = { box, large: false, whole: false, inside: [] };
+
+  expect(fitBox(words, { width: 360, height: 60 }).also).toBe('Also in Retention');
+  const two = boxOf({ total: 4, alsoIn: ['Retention of every customer', 'Trust'] });
+  expect(fitBox({ ...words, box: two }, { width: 300, height: 60 }).also).toBe(
+    'Also in 2 other initiatives',
+  );
+  expect(fitBox(words, { width: 120, height: 60 }).also).toBeNull();
 });

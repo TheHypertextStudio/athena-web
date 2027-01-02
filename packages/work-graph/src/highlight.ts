@@ -1,7 +1,7 @@
 /** What stays bright when something is selected: the work it depends on and the work it holds back. */
 import type { MapItem, WorkGraphMap } from '@docket/work/work-graph-map';
 
-import { linkedChain, type WorkGraphModel } from './model';
+import type { WorkGraphModel } from './model';
 
 /** The items and lines to keep bright. Everything else fades. */
 export interface Highlight {
@@ -24,7 +24,7 @@ export function highlightFor(
 ): Highlight | null {
   const selected = selectedId === null ? undefined : map.items.get(selectedId);
   if (selected === undefined) return null;
-  const items = new Set([selected.id, ...relatedTasks(model, selected)]);
+  const items = new Set([selected.id, ...directTasks(model, selected)]);
   if (selected.level !== 'task') {
     for (const link of map.links) {
       if (link.from === selected.id) items.add(link.to);
@@ -53,16 +53,10 @@ export function highlightFor(
   };
 }
 
-/** The Tasks connected to the selected item. */
-function relatedTasks(model: WorkGraphModel, selected: MapItem): ReadonlySet<string> {
-  if (selected.level === 'task') {
-    return new Set([
-      selected.id,
-      ...linkedChain(selected.id, model.links.before),
-      ...linkedChain(selected.id, model.links.after),
-    ]);
-  }
-  const inside = model.boxes.get(selected.id)?.taskIds ?? [];
+/** The Tasks the selected item directly waits on or holds back. */
+function directTasks(model: WorkGraphModel, selected: MapItem): ReadonlySet<string> {
+  const inside =
+    selected.level === 'task' ? [selected.id] : (model.boxes.get(selected.id)?.taskIds ?? []);
   return new Set(
     inside.flatMap((id) => [
       id,

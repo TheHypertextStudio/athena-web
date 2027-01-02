@@ -4,6 +4,7 @@ import type { MapItem } from '@docket/work/work-graph-map';
 
 import type { FactBook } from '../facts';
 import {
+  alsoInText,
   fitBox,
   fitTask,
   frameOf,
@@ -15,6 +16,7 @@ import {
   progressText,
 } from '../labels';
 import type { GraphBoxInfo } from '../model';
+import { type Stub, stubsFor } from '../stubs';
 import { factLine } from './fact-line';
 import type { CardHost } from './host';
 
@@ -33,7 +35,7 @@ export function clampedTitle(host: CardHost, title: string, lines: number): HTML
 
 /** How much of a box is finished, or null when it holds no Tasks. */
 export function progressBar(host: CardHost, box: GraphBoxInfo): HTMLElement | null {
-  if (box.total === 0) return null;
+  if (box.completed === 0) return null;
   const bar = host.el('span', 'wg-progress');
   const done = host.el('span', 'wg-progress-done');
   done.style.width = `${String((box.completed / box.total) * 100)}%`;
@@ -57,16 +59,30 @@ interface DrawnLabel {
 function boxContent(host: CardHost, placed: PlacedBox): LabelContent {
   const { box, large, whole, frame } = placed;
   const progress = progressText(box);
-  const { rows, bar: hasBar, names, titleLines } = fitBox(placed, frame);
-  const said = progress !== null && rows >= titleLines ? progress : null;
+  const { bar: hasBar, names, titleLines, suffix, below, also } = fitBox(placed, frame);
+  const title = suffix === null ? box.title : `${box.title}  ${suffix}`;
+  const said = below ? progress : null;
   const solid = frame.opacity === 1 ? ' wg-solid' : '';
   return {
-    key: JSON.stringify([box.title, said, hasBar, names, titleLines, solid, whole, large]),
+    key: JSON.stringify([
+      title,
+      said,
+      also,
+      hasBar,
+      names,
+      titleLines,
+      solid,
+      whole,
+      large,
+      placed.inset,
+    ]),
     className: `wg-label wg-box${large ? ' wg-large' : ''}${solid}`,
-    spoken: [box.title, progress].filter(Boolean).join('. '),
+    spoken: [box.title, progress, alsoInText(box)].filter(Boolean).join('. '),
     fill: (label) => {
-      label.append(clampedTitle(host, box.title, titleLines));
+      label.style.paddingInline = placed.inset === undefined ? '' : `${String(placed.inset)}px`;
+      label.append(clampedTitle(host, title, titleLines));
       if (said !== null) label.append(host.el('span', 'wg-line', said));
+      if (also !== null) label.append(host.el('span', 'wg-line', also));
       const bar = hasBar ? progressBar(host, box) : null;
       if (bar !== null) label.append(bar);
       for (const name of names) label.append(host.el('span', 'wg-line', name));
@@ -76,6 +92,18 @@ function boxContent(host: CardHost, placed: PlacedBox): LabelContent {
 
 const isQuiet = (task: WorkGraphTask) =>
   task.blocked || task.category === 'completed' || task.category === 'canceled';
+
+/** What leads the id of a name at the edge, which goes to its Task. */
+export const STUB = 'stub:';
+
+const stubContent = ({ text, spoken }: Stub): LabelContent => ({
+  key: text,
+  className: 'wg-label wg-stub',
+  spoken,
+  fill: (label) => {
+    label.textContent = text;
+  },
+});
 
 /** Keeps one element for each label in view, and changes only what moved or changed. */
 export class LabelLayer {
@@ -99,6 +127,11 @@ export class LabelLayer {
     const { boxes, tasks } = labelItems(scene);
     for (const item of boxes) this.box(scene, item, seen);
     for (const item of tasks) this.task(scene, item, seen);
+    for (const stub of stubsFor(scene, scene.selectedId)) {
+      const id = `${STUB}${stub.id}`;
+      seen.add(id);
+      this.put(id, { ...stub, opacity: 1 }, stubContent(stub));
+    }
     for (const [id, { node }] of this.drawn) {
       if (seen.has(id)) continue;
       node.remove();
@@ -145,6 +178,12 @@ export class LabelLayer {
     node.addEventListener('click', () => {
       this.onChoose(id);
     });
+    // A name at the edge is pressed itself. Every other label lets the press through to the map.
+    if (id.startsWith(STUB)) {
+      node.addEventListener('pointerdown', (event) => {
+        event.stopPropagation();
+      });
+    }
     this.element.append(node);
     const label = { node, key: '' };
     this.drawn.set(id, label);
@@ -161,7 +200,7 @@ function taskContent(
   const { model, book } = scene;
   const selected = scene.selectedId === task.id;
   const room = { width: frame.width - 44, height: frame.height };
-  const { titleLines, blocker, facts, padding, spoken } = fitTask(
+  const { titleLines, blocker, blockerLines, facts, padding, spoken } = fitTask(
     { model, book, task, selected },
     room,
   );
@@ -172,7 +211,15 @@ function taskContent(
     selected ? 'wg-selected' : '',
   ];
   return {
-    key: JSON.stringify([task.title, task.category, blocker, facts, titleLines, padding]),
+    key: JSON.stringify([
+      task.title,
+      task.category,
+      blocker,
+      blockerLines,
+      facts,
+      titleLines,
+      padding,
+    ]),
     className: classes.filter(Boolean).join(' '),
     spoken,
     fill: (label) => {
@@ -181,7 +228,9 @@ function taskContent(
       if (glyph !== null) label.append(glyph);
       const words = host.el('span', 'wg-words');
       words.append(clampedTitle(host, task.title, titleLines));
-      if (blocker !== null) words.append(host.el('span', 'wg-line', blocker));
+      if (blocker !== null) {
+        words.append(host.el('span', blockerLines > 1 ? 'wg-line wg-wrap' : 'wg-line', blocker));
+      }
       words.append(...facts.map((row) => factLine(host, task, row)));
       label.append(words);
     },

@@ -8,6 +8,7 @@ import {
   cameraForLevel,
   cameraInto,
   cameraPicking,
+  cameraShowing,
   detailAt,
   homeCamera,
   itemAt,
@@ -24,7 +25,7 @@ import { animateFor, easeCamera, easeSlide, GLIDE_MS, placeBetween, SLIDE_MS } f
 import type { WorkGraphModel } from '../model';
 import { type GraphColors, paintWorkGraph } from '../paint';
 import type { CardHost } from './host';
-import { LabelLayer } from './map-labels';
+import { LabelLayer, STUB } from './map-labels';
 import { readCardColors } from './style';
 
 /** What the map draws. */
@@ -151,6 +152,15 @@ export class MapView {
     this.glideTo(cameraPicking(this.scene.map, item, this.camera, this.scene.view));
   }
 
+  /** Select the Task a name at the edge stands for, and move to it. */
+  private goTo(id: string): void {
+    const item = this.scene?.map.items.get(id);
+    if (this.scene === null || item === undefined) return;
+    this.events.onSelect(id);
+    this.atHome = false;
+    this.glideTo(cameraShowing(item, this.camera, this.scene.view));
+  }
+
   /** Stop everything that is still moving. */
   rest(): void {
     this.stopGlide?.();
@@ -160,6 +170,10 @@ export class MapView {
   /** Select an item, or go all the way into a Task that is selected already. */
   private choose(id: string | null): void {
     if (this.scene === null) return;
+    if (id?.startsWith(STUB) === true) {
+      this.goTo(id.slice(STUB.length));
+      return;
+    }
     const { map, selectedId } = this.scene;
     const item = id !== null && id === selectedId ? map.items.get(id) : undefined;
     if (item === undefined) this.events.onSelect(id);
@@ -293,7 +307,9 @@ export class MapView {
         height: rect.height * zoom,
       };
     };
-    const frame = { model, map, camera, highlight, selectedId, width, height };
+    const { insets } = view;
+    const whole = !this.host.fullscreen;
+    const frame = { model, map, camera, highlight, selectedId, width, height, insets, whole };
     paintWorkGraph(this.canvas, { ...frame, place, moving: this.moving }, this.colors);
     const { book } = scene;
     const detail = detailAt(map, zoom);

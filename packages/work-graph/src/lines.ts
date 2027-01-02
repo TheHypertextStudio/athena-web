@@ -42,6 +42,31 @@ export function lineCurve(input: LineInput): LineCurve {
   const sameColumn = Math.abs(from.x - to.x) < from.width * 0.35;
   return gap >= NEAR[level] && sameColumn ? aroundRight(input, gap) : upOrDown(input, below);
 }
+/**
+ * Pin the ends of a line that runs in straight runs to the sides of its boxes it leaves and enters.
+ * The run at each end stays straight when the box on screen is not quite where the layout put it.
+ * A box is drawn shorter than its place when it hugs what it holds, so a run that would meet empty
+ * space beside it moves to where the box is.
+ */
+export function squareLine(
+  points: readonly GraphPoint[],
+  from: ScreenRect,
+  to: ScreenRect,
+): readonly GraphPoint[] {
+  const path = withTurn(
+    points.map((point) => ({ ...point })),
+    from,
+    to,
+  );
+  pin(path, from);
+  path.reverse();
+  pin(path, to);
+  return path.reverse();
+}
+
+/** How far from a box's corner a line meets its side. */
+const FROM_CORNER = 14;
+
 /** Pin a routed line's two ends to its boxes, which keep their exact sides at any zoom. */
 export function routedLine(
   route: readonly GraphPoint[],
@@ -54,6 +79,7 @@ export function routedLine(
     { x: to.x, y: down(to, 0.5) },
   ];
 }
+
 /** Whether any part of a rectangle, or the space between two, can be seen. */
 export function onScreen(
   rects: readonly ScreenRect[],
@@ -66,6 +92,41 @@ export function onScreen(
     Math.max(...rects.map(right)) > -margin &&
     Math.max(...rects.map(bottom)) > -margin
   );
+}
+
+/** The height nearest to `y` at which a line meets the side of a box as it is drawn. */
+function alongSide(y: number, box: ScreenRect): number {
+  const inset = Math.min(FROM_CORNER, box.height / 2);
+  return Math.min(Math.max(y, box.y + inset), bottom(box) - inset);
+}
+/** Give a single level run a step halfway when its two boxes are no longer level with each other. */
+function withTurn(path: MovablePoint[], from: ScreenRect, to: ScreenRect): MovablePoint[] {
+  const [first, last] = path;
+  if (path.length !== 2 || first === undefined || last === undefined) return path;
+  if (Math.abs(last.y - first.y) >= Math.abs(last.x - first.x)) return path;
+  const [start, end] = [alongSide(first.y, from), alongSide(last.y, to)];
+  if (start === end) return path;
+  const x = (first.x + last.x) / 2;
+  return [first, { x, y: start }, { x, y: end }, last];
+}
+
+/** A point whose place is still being settled. */
+interface MovablePoint {
+  x: number;
+  y: number;
+}
+
+/** Move the first point of a path onto a side of a box, keeping the first run straight. */
+function pin(path: MovablePoint[], box: ScreenRect): void {
+  const [first, next] = path;
+  if (first === undefined || next === undefined) return;
+  if (Math.abs(next.y - first.y) < Math.abs(next.x - first.x)) {
+    const level = path.length > 2 || alongSide(first.y, box) === first.y;
+    if (level) first.y = next.y = alongSide(first.y, box);
+    first.x = next.x > first.x ? right(box) : box.x;
+  } else {
+    first.y = next.y > first.y ? bottom(box) : box.y;
+  }
 }
 
 const right = (rect: ScreenRect) => rect.x + rect.width;

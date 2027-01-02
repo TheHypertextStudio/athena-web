@@ -133,7 +133,7 @@ function Row({ row, text, inset, selected, quiet, task, ...rest }: RowProps): JS
               <WorkGraphFacts key={facts[0]?.key} task={task} facts={facts} />
             ))}
         {text.lines.map((line) => (
-          <span key={line} className="text-on-surface-variant text-body-medium truncate">
+          <span key={line} className="text-on-surface-variant text-body-medium line-clamp-2">
             {line}
           </span>
         ))}
@@ -236,7 +236,7 @@ export function WorkGraphColumn(props: WorkGraphColumnProps): JSX.Element {
       aria-label={label}
       data-testid="work-graph"
       className={cn(
-        'absolute inset-x-0 top-15 bottom-0 overflow-y-auto overscroll-contain',
+        'absolute inset-x-0 top-16 bottom-0 overflow-y-auto overscroll-contain',
         // Room to bring the last rows above the details, or above the zoom control.
         selectedId === null ? 'pb-24' : 'pb-[60vh]',
       )}

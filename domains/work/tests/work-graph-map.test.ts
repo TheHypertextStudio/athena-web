@@ -92,19 +92,43 @@ describe('layoutWorkGraph', () => {
     expect(new Set(lanes.map((lane) => lane.x))).toEqual(new Set([0]));
   });
 
-  it('gives projects of about the same size one size, and keeps a clear difference', () => {
+  it('gives projects one width, and a height that follows their tasks', () => {
     const sized = (id: string, count: number) =>
       Array.from({ length: count }, (_, index) => task(`${id}-${String(index)}`, id));
     const map = layoutWorkGraph({
       ...empty,
-      containers: ['small', 'medium', 'huge'].map((id) => ({ id, groupId: 'team' })),
+      containers: ['small', 'medium', 'huge'].map((id) => ({ id, groupId: `team-${id}` })),
       tasks: [...sized('small', 5), ...sized('medium', 8), ...sized('huge', 400)],
     });
     const [small, medium, huge] = ['small', 'medium', 'huge'].map((id) => get(map.items, id));
 
-    expect(small).toMatchObject({ width: medium?.width, height: medium?.height });
-    expect(huge?.height).toBeGreaterThan(medium?.height ?? Infinity);
+    expect(new Set([small, medium, huge].map((box) => box?.width)).size).toBe(1);
+    expect(huge?.height).toBeGreaterThan(small?.height ?? Infinity);
     expectTidy(map.items);
+  });
+
+  it.each([1, 2, 3, 4, 6, 9])('fills the whole width of a project with %i tasks', (count) => {
+    // Enough other work that tasks are spread out and not stacked.
+    const input = company(3, 4);
+    const map = layoutWorkGraph({
+      ...input,
+      containers: [...input.containers, { id: 'filled', groupId: 'alone' }],
+      tasks: [
+        ...input.tasks,
+        ...Array.from({ length: 31 }, (_, index) => task(`other-${String(index)}`, 'other')),
+        ...Array.from({ length: count }, (_, index) => task(`f${String(index)}`, 'filled')),
+      ],
+    });
+    const box = get(map.items, 'filled');
+    const inside = [...map.items.values()].filter(
+      (item) => item.level === 'task' && item.containerId === 'filled',
+    );
+    const left = Math.min(...inside.map((item) => item.x)) - box.x;
+    const right = box.x + box.width - Math.max(...inside.map((item) => item.x + item.width));
+    const bottom = box.y + box.height - Math.max(...inside.map((item) => item.y + item.height));
+    expect(left).toBeCloseTo(right);
+    expect(left).toBe(map.containerInset);
+    expect(bottom).toBeLessThanOrEqual(map.containerInset);
   });
 
   it('puts what comes first to the left when tasks are spread out', () => {

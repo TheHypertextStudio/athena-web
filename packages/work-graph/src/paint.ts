@@ -6,18 +6,30 @@
  * zoom smoothly. Words are ordinary elements placed on top, so they can be read, focused and
  * selected like the rest of the app.
  */
+import type { GraphPoint } from '@docket/work/work-graph-arrange';
+import { focusLinks } from '@docket/work/work-graph-around';
 import {
   GROUP_SIDE,
   type MapItem,
+  type MapLevel,
   type MapLink,
   type WorkGraphMap,
 } from '@docket/work/work-graph-map';
 
-import { type Camera, type Detail, detailAt, mix } from './camera';
+import { hugged } from './hug';
+import { type Camera, type Detail, detailAt, type Insets, mix } from './camera';
 import type { Highlight } from './highlight';
 import { type ContainerContents, type GraphIndex, indexOf } from './graph-index';
-import { type LineCurve, lineCurve, onScreen, routedLine, type ScreenRect } from './lines';
+import {
+  type LineCurve,
+  lineCurve,
+  onScreen,
+  routedLine,
+  type ScreenRect,
+  squareLine,
+} from './lines';
 import type { WorkGraphModel } from './model';
+import { freeArea, outOfView } from './stubs';
 
 /** Resolved colours. A canvas cannot read CSS variables, so the caller looks them up. */
 export interface GraphColors {
@@ -37,7 +49,7 @@ export const GRAPH_COLOR_TOKENS: Readonly<Record<keyof GraphColors, string>> = {
   open: '--color-state-started',
   blocked: '--color-outline',
   completed: '--color-state-completed',
-  line: '--color-outline',
+  line: '--color-on-surface-variant',
   bright: '--color-primary',
 };
 
@@ -53,11 +65,20 @@ export interface GraphFrame {
   /** Where each item is right now, which differs from the layout while items slide. */
   readonly place: (item: MapItem) => ScreenRect;
   /** True while items slide, when routed lines would point at the wrong places. */
+  /** What toolbars and panels cover at each edge. */
+  readonly insets?: Insets | undefined;
+  /** True where only part of a graph is on show, so a line is drawn only when both ends are. */
+  readonly whole?: boolean | undefined;
   readonly moving: boolean;
 }
 
 /** How faint an item or line becomes when something unrelated is selected. */
 const FADED = { item: 0.38, line: 0.14 } as const;
+
+const apart = (from: GraphPoint, to: GraphPoint) => Math.hypot(to.x - from.x, to.y - from.y);
+
+/** How round the corners of a line that turns squarely are, in screen pixels. */
+const CORNER = 10;
 
 /**
  * Paint one frame.
@@ -101,7 +122,7 @@ export function readGraphColors(host: Element): GraphColors {
 }
 
 /** How round boxes are, in pixels. */
-const CORNER = { container: 12, largest: 32 } as const;
+const BOX_CORNER = { container: 12, largest: 32 } as const;
 
 /**
  * How round a group is. Its corner runs parallel to the corner of the container inside it, which
@@ -109,13 +130,21 @@ const CORNER = { container: 12, largest: 32 } as const;
  */
 export function groupCorner(map: Pick<WorkGraphMap, 'compact'>, zoom: number): number {
   const side = map.compact ? GROUP_SIDE.compact : GROUP_SIDE.roomy;
-  return Math.min(CORNER.largest, CORNER.container + side * zoom);
+  return Math.min(BOX_CORNER.largest, BOX_CORNER.container + side * zoom);
+}
+
+function focusOf({ map, selectedId }: GraphFrame) {
+  const item = selectedId === null ? undefined : map.items.get(selectedId);
+  if (item === undefined) return null;
+  return { level: item.level, links: focusLinks(map, item.id) ?? [] };
 }
 
 /** Draws one frame. A class only so that the many small steps can share the frame. */
 class Painter {
   private readonly detail: Detail;
   private readonly index: GraphIndex;
+  /** The lines of what is selected, which replace the others at its level. */
+  private readonly focus: { level: MapLevel; links: readonly MapLink[] } | null;
 
   constructor(
     private readonly context: CanvasRenderingContext2D,
@@ -124,20 +153,34 @@ class Painter {
   ) {
     this.detail = detailAt(frame.map, frame.camera.zoom);
     this.index = indexOf(frame.map);
+    this.focus = focusOf(frame);
+  }
+
+  /** The lines to draw at a level: those of the selection when it is at that level. */
+  private at(level: MapLevel, otherwise: readonly MapLink[]): readonly MapLink[] {
+    return this.focus?.level === level ? this.focus.links : otherwise;
   }
 
   paint(): void {
     const { map } = this.frame;
     const { index } = this;
-    const { containers, containerLinks, blocks, tasks } = this.detail;
+    const { containers, blocks, tasks } = this.detail;
     // Lines between boxes go behind them, so that they never cross a title or a Task.
-    for (const link of index.groupLinks) this.link(link, map.hasGroups ? 1 - containerLinks : 0);
+    // Lines between groups stand for the ones between containers only until those can be seen.
+    const groups = map.hasGroups ? 1 - containers : 0;
+    for (const link of this.at('group', index.groupLinks)) this.link(link, groups);
     const around = groupCorner(map, this.frame.camera.zoom);
-    for (const item of index.groups) this.box(item, around, this.colors.group, 1);
-    for (const link of index.containerLinks) this.link(link, containerLinks * (1 - tasks));
+    // A group fills the screen once its Tasks can be read, and then its edge reads as the end of
+    // the canvas, so its fill fades away as they appear.
+    for (const item of index.groups) this.box(item, around, this.colors.group, 1 - tasks);
+    // A selected Task shows its own lines to other Projects in place of these.
+    const between = this.focus?.level === 'task' ? 1 - tasks : 1;
+    for (const link of this.at('container', index.containerLinks)) {
+      this.link(link, containers * between);
+    }
     if (containers < 0.02) return;
     for (const item of index.containers)
-      this.box(item, CORNER.container, this.colors.container, containers);
+      this.box(item, BOX_CORNER.container, this.colors.container, containers);
     if (blocks >= 0.02) this.contents(this.visibleContents());
   }
 
@@ -154,16 +197,23 @@ class Painter {
     const { outside } = this.frame.model;
     const items = seen.flatMap((inside) => inside.tasks);
     for (const item of items) if (!outside.has(item.id)) this.block(item, blocks * (1 - tasks));
-    // Between containers, one thicker line stands for these until Tasks can be read.
-    const crossing = tasks * (this.frame.map.compact ? 0.6 : 0.8);
-    if (crossing >= 0.02) for (const link of this.index.crossingLinks) this.link(link, crossing);
-    for (const inside of seen) {
-      for (const link of inside.links) this.link(link, mix(0.45, 1, tasks) * blocks);
-      for (const item of inside.tasks) this.branch(item);
-    }
+    this.taskLines(seen);
     // Work from outside the view keeps its dashed edge when its words appear, and it comes after the
     // lines so that none of them crosses those words.
     for (const item of items) if (outside.has(item.id)) this.block(item, blocks);
+  }
+
+  /** Lines within each box, or only those of a selected Task, with the branches to subtasks. */
+  private taskLines(seen: readonly ContainerContents[]): void {
+    const { blocks } = this.detail;
+    const picked = this.focus?.level === 'task' ? this.focus.links : null;
+    for (const inside of seen) {
+      for (const link of picked === null ? inside.links : []) {
+        this.link(link, blocks);
+      }
+      for (const item of inside.tasks) this.branch(item);
+    }
+    for (const link of picked ?? []) this.link(link, blocks);
   }
 
   private strength(id: string): number {
@@ -179,7 +229,8 @@ class Painter {
   }
 
   private box(item: MapItem, radius: number, fill: string, alpha: number): void {
-    const rect = this.frame.place(item);
+    const { map, camera, place } = this.frame;
+    const rect = hugged(place.call(this.frame, item), map, item, camera.zoom);
     if (!onScreen([rect], this.frame)) return;
     const { context } = this;
     context.globalAlpha = alpha * this.strength(item.id);
@@ -229,21 +280,52 @@ class Painter {
     const from = map.items.get(link.from);
     const to = map.items.get(link.to);
     if (alpha < 0.02 || from === undefined || to === undefined) return;
-    const ends = [this.frame.place(from), this.frame.place(to)] as const;
-    if (!onScreen(ends, this.frame)) return;
+    // A box's top edge is drawn lower when it hugs what it holds, and a line ends on the drawn edge.
+    const drawn = (item: MapItem) => hugged(this.frame.place(item), map, item, camera.zoom);
+    const ends = [drawn(from), drawn(to)] as const;
+    if (!onScreen(ends, this.frame) || this.stubbed(link, ends)) return;
     this.ink(link, alpha, highlight === null ? null : highlight.links.has(link.key));
-    const head = link.level === 'task' ? mix(3, 7, this.detail.tasks) : 8;
-    const route = this.frame.moving ? undefined : link.route;
-    if (route !== undefined && route.length > 3) {
-      const points = route.map(({ x, y }) => ({
-        x: x * camera.zoom + camera.x,
-        y: y * camera.zoom + camera.y,
-      }));
+    const head = link.level === 'task' ? mix(5, 7, this.detail.tasks) : 8;
+    this.stroke(link, ends, head);
+    this.context.globalAlpha = 1;
+  }
+
+  /** Whether a selected Task's line leads out of view, where a name at the edge stands for it. */
+  private stubbed(link: MapLink, ends: readonly ScreenRect[]): boolean {
+    const picked = link.level === 'task' && this.focus?.level === 'task';
+    if (!picked && this.frame.whole !== true) return false;
+    const area = freeArea(this.frame, this.frame.insets);
+    return ends.some((end) => outOfView(end, area));
+  }
+
+  /** Draw a line along its route, or straight between its boxes while the view is moving. */
+  private stroke(link: MapLink, ends: readonly [ScreenRect, ScreenRect], head: number): void {
+    const { camera, moving } = this.frame;
+    const points = (moving ? undefined : link.route)?.map(({ x, y }) => ({
+      x: x * camera.zoom + camera.x,
+      y: y * camera.zoom + camera.y,
+    }));
+    if (points !== undefined && link.square) {
+      const path = squareLine(points, ...ends);
+      this.squared(path, head);
+      this.back(link, path[1], path[0], head);
+    } else if (points !== undefined && points.length > 3) {
       this.routed(routedLine(points, ...ends), head);
     } else {
-      this.direct(lineCurve(this.lineEnds(link, ends)), head);
+      const curve = lineCurve(this.lineEnds(link, ends));
+      this.direct(curve, head);
+      this.back(link, curve.bendStart, curve.start, head);
     }
-    this.context.globalAlpha = 1;
+  }
+
+  /** The arrowhead at the start of a line whose ends block each other. */
+  private back(
+    link: MapLink,
+    from: GraphPoint | undefined,
+    tip: GraphPoint | undefined,
+    head: number,
+  ): void {
+    if (link.twoWay && from !== undefined && tip !== undefined) this.arrow(from, tip, head);
   }
 
   /** Set the pen for a line. `bright` is null when nothing is selected. */
@@ -252,7 +334,7 @@ class Painter {
     context.globalAlpha = alpha * (bright === false ? FADED.line : 1);
     context.strokeStyle = context.fillStyle = bright ? this.colors.bright : this.colors.line;
     const many = Math.min(3.8, 1.4 + Math.log2(link.count) * 0.6);
-    const width = link.level === 'task' ? mix(1, 1.5, this.detail.tasks) : many;
+    const width = link.level === 'task' ? 1.5 : many;
     context.lineWidth = width + (bright ? 0.6 : 0);
   }
 
@@ -286,6 +368,26 @@ class Painter {
     });
     context.stroke();
     this.arrow(before, last, head);
+  }
+
+  /** Straight runs with rounded corners. */
+  private squared(points: readonly GraphPoint[], head: number): void {
+    const { context } = this;
+    const [first] = points;
+    const last = points.at(-1);
+    const inward = points.at(-2);
+    if (first === undefined || last === undefined || inward === undefined) return;
+    context.beginPath();
+    context.moveTo(first.x, first.y);
+    points.slice(1, -1).forEach((corner, index) => {
+      const next = points[index + 2] ?? last;
+      const before = points[index] ?? first;
+      const room = Math.min(apart(before, corner), apart(corner, next)) / 2;
+      context.arcTo(corner.x, corner.y, next.x, next.y, Math.min(CORNER, room));
+    });
+    context.lineTo(last.x, last.y);
+    context.stroke();
+    this.arrow(inward, last, head);
   }
 
   private arrow(from: LineCurve['start'], tip: LineCurve['end'], size: number): void {

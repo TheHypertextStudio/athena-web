@@ -1,7 +1,7 @@
 /** The work graph as a card in an assistant's conversation. */
 import { layoutWorkGraph, type WorkGraphMap } from '@docket/work/work-graph-map';
 
-import { homeCamera, levelsOf, type Viewport, type ZoomLevel } from '../camera';
+import { levelsOf, type Viewport, type ZoomLevel } from '../camera';
 import type { WorkGraphCardData } from '../card-data';
 import { type ColumnLevel, columnLevels, columnSections } from '../column';
 import type { WorkGraphModel } from '../model';
@@ -11,6 +11,15 @@ import { drawColumn } from './column-view';
 import { drawDetails } from './details';
 import { drawHeader, drawNothing } from './frame';
 import type { CardHost, ToolResult } from './host';
+import { offerRest } from './offer-rest';
+import {
+  CHROME_HEIGHT,
+  coveredEdges,
+  INLINE_HEIGHT,
+  inlineViewport,
+  INSETS,
+  placeParts,
+} from './layout';
 import { MapView } from './map-view';
 import {
   cardDataIn,
@@ -44,12 +53,6 @@ const INLINE_ROWS = 8;
 
 /** A list with this many Tasks or fewer opens on them. */
 const FEW_TASKS = 30;
-
-/** The map's height in a conversation, and the least it can be used at. */
-const INLINE_HEIGHT = { least: 200, most: 520 } as const;
-
-/** Space around the graph inside its frame. */
-const INSETS = { top: 12, right: 12, bottom: 12, left: 12 } as const;
 
 /** What another graph can be about. */
 export interface CardScope {
@@ -233,11 +236,8 @@ export class WorkGraphCard {
     this.levels = drawLevels(input, list ? this.shownLevel(scene.model) : this.map.level);
     parts.push(drawTools(input, this.levels));
     for (const part of [drawFilters(input), drawPanel(input)]) if (part !== null) parts.push(part);
-    if (details !== null) {
-      body.classList.add('wg-docked');
-      body.append(details);
-    }
-    root.replaceChildren(...parts, body);
+    if (details !== null) body.append(details);
+    placeParts(host, root, { parts, body, full: host.fullscreen && !list });
     this.drawWork(stage, place, scene);
   }
 
@@ -398,9 +398,11 @@ export class WorkGraphCard {
   /** The layout, kept while the work and the width stay the same, so selecting moves nothing. */
   private layoutOf(model: WorkGraphModel): WorkGraphMap {
     const step = 200;
-    const width = Math.max(step, Math.round(this.width() / step) * step);
+    const inner = this.width() - INSETS.left - INSETS.right;
+    const width = Math.max(step, Math.round(inner / step) * step);
+    // On a full screen the graph is shaped for the height left under the tools, not the whole window.
     const height = this.host.fullscreen
-      ? Math.max(step, Math.round(window.innerHeight / step) * step)
+      ? Math.max(step, Math.round((window.innerHeight - CHROME_HEIGHT) / 50) * 50)
       : INLINE_HEIGHT.most;
     const key = `${String(width)}x${String(height)}`;
     if (this.layout?.model !== model || this.layout.key !== key) {
@@ -409,32 +411,23 @@ export class WorkGraphCard {
     return this.layout.map;
   }
 
-  /** The space for the map: the rest of a full screen, or just enough of a conversation. */
-  private viewport(model: WorkGraphModel, width = this.width(), top = 0): Viewport {
+  /** The space for the map: a whole full screen, or just enough of a conversation. */
+  private viewport(model: WorkGraphModel, width = this.width()): Viewport {
     if (this.host.fullscreen) {
-      const height = Math.max(320, window.innerHeight - top - 16);
-      return { width, height, insets: INSETS };
+      const height = Math.max(320, window.innerHeight);
+      return { width, height, insets: coveredEdges(this.root, this.place?.selectedId != null) };
     }
-    const most = this.mostHeight();
-    const map = this.layoutOf(model);
-    const fitted = homeCamera(map, { width, height: most, insets: INSETS });
-    const needed = Math.ceil(map.height * fitted.zoom) + INSETS.top + INSETS.bottom;
-    const height = Math.max(INLINE_HEIGHT.least, Math.min(most, needed));
-    return { width, height, insets: INSETS };
-  }
-
-  /** The assistant may allow a card less height than the map would like. */
-  private mostHeight(): number {
-    const limit = this.host.hostContext.containerDimensions?.maxHeight;
-    if (limit === undefined) return INLINE_HEIGHT.most;
-    const others = this.place?.selectedId == null ? 160 : 340;
-    return Math.max(INLINE_HEIGHT.least, Math.min(INLINE_HEIGHT.most, limit - others));
+    return inlineViewport(this.layoutOf(model), {
+      width,
+      limit: this.host.hostContext.containerDimensions?.maxHeight,
+      detailsOpen: this.place?.selectedId != null,
+      canExpand: this.host.canDisplay('fullscreen'),
+    });
   }
 
   private drawMap(stage: HTMLElement, place: Place, scene: CardScene): void {
     stage.append(this.map.element);
-    const top = stage.getBoundingClientRect().top + window.scrollY;
-    const view = this.viewport(scene.model, stage.clientWidth || this.width(), top);
+    const view = this.viewport(scene.model, stage.clientWidth || this.width());
     this.map.show(
       {
         label: place.data.about?.title ?? place.data.workspace,
@@ -447,6 +440,7 @@ export class WorkGraphCard {
       this.fresh,
     );
     this.fresh = false;
+    offerRest(this.host, stage, this.layoutOf(scene.model), view);
     this.levelChanged();
   }
 

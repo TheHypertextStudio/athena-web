@@ -275,7 +275,7 @@ describe('the work graph on a computer', () => {
     );
   });
 
-  it('moves a Project under the main initiative a person chooses for it', async () => {
+  it('moves a Project under the initiative a person chooses for it', async () => {
     initiativePut.mockReturnValue(new Promise(() => undefined));
     const [first] = GRAPH.initiatives;
     graphGet.mockResolvedValue(
@@ -291,7 +291,9 @@ describe('the work graph on a computer', () => {
     );
     open();
     fireEvent.click(await item('Website'));
-    clickFirst(await screen.findByRole('button', { name: 'Change the main initiative' }));
+    clickFirst(
+      await screen.findByRole('button', { name: 'Change which initiative shows this project' }),
+    );
     fireEvent.click(await screen.findByText('Growth', { selector: '[role=option] *' }));
 
     await waitFor(() => {
@@ -300,7 +302,7 @@ describe('the work graph on a computer', () => {
         json: { initiativeId: id('N', 9) },
       });
     });
-    expect(await section('Main initiative')).toHaveTextContent('Growth');
+    expect(await section('Shown in')).toHaveTextContent('Growth');
   });
 
   it('keeps the search and the zoom level in the link', async () => {

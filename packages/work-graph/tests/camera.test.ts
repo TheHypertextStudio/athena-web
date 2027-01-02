@@ -1,3 +1,4 @@
+import { headerPixels } from '@docket/work/work-graph-header';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -60,9 +61,11 @@ describe('zoom levels', () => {
   });
 
   it('draws Task blocks only once a Project has room for its name above them', () => {
-    expect(detailAt(map, 0.2)).toMatchObject({ containers: 1, blocks: 0 });
+    const words = headerPixels(map, 0.12) / map.containerHeader;
+    expect(detailAt(map, words * 0.6).blocks).toBe(0);
+    expect(detailAt(map, words).blocks).toBe(1);
     expect(detailAt(map, 0.34)).toMatchObject({ blocks: 1, tasks: 0 });
-    expect(detailAt(map, 0.05)).toMatchObject({ containers: 0, containerLinks: 0 });
+    expect(detailAt(map, 0.05)).toMatchObject({ containers: 0 });
   });
 
   it('goes to the level a person picks', () => {

@@ -96,12 +96,12 @@ export function useDependencyWrites(orgId: string, closed: boolean): DependencyW
             param: { orgId, projectId: ProjectId.parse(projectId) },
             json: { initiativeId: InitiativeId.parse(initiativeId) },
           }),
-        'Could not change the main initiative.',
+        'Could not change which initiative shows this project.',
       ),
     onMutate: (choice) => patch((graph) => withMainInitiative(graph, choice)),
     onError: (_error, _choice, context) => context?.rollback(),
     invalidateKeys,
-    failureTitle: 'Could not change the main initiative.',
+    failureTitle: 'Could not change which initiative shows this project.',
   });
   return { add: add.mutate, remove: remove.mutate, chooseInitiative: choose.mutate };
 }

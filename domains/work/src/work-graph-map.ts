@@ -16,9 +16,14 @@ import {
   type GraphLink,
   type GraphPoint,
   arrangeEachWay,
-  LinkIndex,
   linkKey,
 } from './work-graph-arrange';
+import { betterFit, fitScale, SHAPE_FACTORS, shapedLikeView, shapedWidth } from './work-graph-fit';
+import { aroundBoxes } from './work-graph-around';
+import { type Columns, CONTAINER_WIDTH, fillColumns, TASK_GAPS } from './work-graph-columns';
+import { headerFor } from './work-graph-header';
+import { quieted } from './work-graph-quiet';
+import { GraphRelations } from './work-graph-relations';
 
 /** A Task to place, with the Task it is a subtask of when that Task is also shown. */
 export interface MapTask {
@@ -31,6 +36,8 @@ export interface MapTask {
 export interface MapContainer {
   readonly id: string;
   readonly groupId: string | null;
+  /** What it is called. A long name is given a taller header to wrap in. */
+  readonly name?: string | undefined;
 }
 
 /** A width and a height. */
@@ -73,6 +80,12 @@ export interface MapLink extends GraphLink {
   readonly level: MapLevel;
   readonly count: number;
   readonly route: readonly GraphPoint[] | undefined;
+  /** True when the route runs through the gaps in straight runs with square turns. */
+  readonly square: boolean;
+  /** True when the two ends block each other, so this one line has an arrowhead at each end. */
+  readonly twoWay: boolean;
+  /** True when a longer chain already says this, so it is drawn only when an end is selected. */
+  readonly implied: boolean;
 }
 
 /** A finished layout. */
@@ -84,24 +97,34 @@ export interface WorkGraphMap {
   /** True when Tasks are stacked, which keeps a small graph readable without zooming. */
   readonly compact: boolean;
   readonly hasGroups: boolean;
+  /**
+   * True when what is in a group only appears once it is closer. One group alone has nothing to be
+   * told apart from, so it shows its contents at once.
+   */
+  readonly nested: boolean;
   /** The smallest zoom at which the outermost names can be read. */
   readonly legibleZoom: number;
+  /** The height of every container's header. Boxes in a row line up because they share it. */
+  readonly containerHeader: number;
+  /** How far in from a container's side its Tasks start, which its name lines up with. */
+  readonly containerInset: number;
+  /** How far below its top a group's name reaches, which lines stay out of. */
+  readonly nameStrip: number;
+  /** How long each container's name is, in characters. */
+  readonly nameLengths: ReadonlyMap<string, number>;
 }
 
 /** The size of a Task, and the smaller size and spacing of its subtasks. */
 export const TASK_BOX = {
-  width: 240,
-  height: 72,
-  childHeight: 64,
+  width: 480,
+  height: 64,
+  childHeight: 56,
   childGap: 10,
   indent: 30,
 } as const;
 
 /** A graph with this many Tasks or fewer may stack them so that all of it can be read at once. */
 const READABLE_TASKS = 30;
-
-/** How far a single-screen graph may be enlarged. */
-const MAX_FIT = 1.05;
 
 /** The space between a group's sides and the containers in it, in a compact layout and a roomy one. */
 export const GROUP_SIDE = { compact: 34, roomy: 90 } as const;
@@ -123,28 +146,25 @@ interface Spacing {
 }
 
 const COMPACT: Spacing = {
-  containerPad: { x: 34, top: 92, bottom: 34 },
-  containerMin: { width: 320, height: 0 },
+  containerPad: { x: 34, top: 230, bottom: 34 },
+  containerMin: { width: 600, height: 0 },
   groupPad: { x: GROUP_SIDE.compact, top: 100, bottom: 34 },
-  groupMinWidth: 420,
-  containers: { gapX: 90, gapY: 60 },
+  groupMinWidth: 700,
+  containers: { gapX: 100, gapY: 80 },
   outer: { gapX: 64, gapY: 60 },
 };
 
 const ROOMY: Spacing = {
-  containerPad: { x: 40, top: 130, bottom: 34 },
-  containerMin: { width: 620, height: 280 },
-  groupPad: { x: GROUP_SIDE.roomy, top: 400, bottom: 90 },
-  groupMinWidth: 1300,
+  containerPad: { x: 40, top: 220, bottom: 34 },
+  containerMin: { width: CONTAINER_WIDTH + 80, height: 0 },
+  groupPad: { x: GROUP_SIDE.roomy, top: 440, bottom: 90 },
+  groupMinWidth: CONTAINER_WIDTH + 260,
   containers: { gapX: 190, gapY: 110 },
   outer: { gapX: 420, gapY: 260 },
 };
 
 /** Gaps between containers when nothing groups them. */
 const UNGROUPED: ArrangeOptions = { gapX: 150, gapY: 110 };
-
-/** Space between Tasks, wide enough for a line and its arrow. */
-const TASKS: ArrangeOptions = { gapX: 74, gapY: 26 };
 
 /** A box that has been filled but not yet placed. */
 interface FilledBox extends GraphBox {
@@ -153,116 +173,14 @@ interface FilledBox extends GraphBox {
   readonly items: readonly MapItem[];
 }
 
-/** One line standing for several. */
-interface CountedLink extends GraphLink {
-  count: number;
-}
-
-/** Count how many links join each pair once their ends are replaced by what holds them. */
-function rollUp(links: readonly GraphLink[], holder: (id: string) => string | undefined) {
-  const pairs = new Map<string, CountedLink>();
-  for (const link of links) {
-    const from = holder(link.from);
-    const to = holder(link.to);
-    if (from === undefined || to === undefined || from === to) continue;
-    const key = linkKey(from, to);
-    const pair = pairs.get(key);
-    if (pair) pair.count += 1;
-    else pairs.set(key, { from, to, count: 1 });
-  }
-  return [...pairs.values()];
-}
-
 const move = (item: MapItem, by: GraphPoint): MapItem => ({
   ...item,
   x: item.x + by.x,
   y: item.y + by.y,
 });
 
-/**
- * What holds what, and which boxes the dependencies join.
- *
- * @remarks
- * Every arrangement of a graph needs these facts, and so does a list of it on a phone.
- */
-export class GraphRelations {
-  /** Subtasks by the Task they are part of. */
-  readonly children: ReadonlyMap<string, readonly MapTask[]>;
-  /** Tasks that are nobody's subtask here, by container. */
-  readonly roots: ReadonlyMap<string, readonly MapTask[]>;
-  readonly containersByGroup: ReadonlyMap<string, readonly MapContainer[]>;
-  readonly groupOf: ReadonlyMap<string, string>;
-  readonly containerLinks: readonly Readonly<CountedLink>[];
-  readonly groupLinks: readonly Readonly<CountedLink>[];
-  readonly rootLinks: readonly GraphLink[];
-  /** The lines above, to look up by the boxes they join. */
-  readonly between: Readonly<Record<'groups' | 'containers' | 'tasks', LinkIndex>>;
-
-  /** @param input - The boxes, Tasks and dependencies. */
-  constructor(input: Omit<MapInput, 'view'>) {
-    const byId = new Map(input.tasks.map((task) => [task.id, task]));
-    const rootOf = (id: string): string => {
-      const seen = new Set([id]);
-      let current = byId.get(id);
-      while (current?.parentId && byId.has(current.parentId) && !seen.has(current.parentId)) {
-        seen.add(current.parentId);
-        current = byId.get(current.parentId);
-      }
-      return current?.id ?? id;
-    };
-    const rootIds = new Map(input.tasks.map((task) => [task.id, rootOf(task.id)]));
-    this.children = groupBy(input.tasks, (task) =>
-      rootIds.get(task.id) === task.id ? null : task.parentId,
-    );
-    this.roots = groupBy(input.tasks, (task) =>
-      rootIds.get(task.id) === task.id ? task.containerId : null,
-    );
-    this.containersByGroup = groupBy(input.containers, (container) => container.groupId);
-    this.groupOf = new Map(
-      input.containers.flatMap((container) =>
-        container.groupId === null ? [] : [[container.id, container.groupId] as const],
-      ),
-    );
-    // A subtask is drawn with its parent, so it belongs to whatever container the parent is in.
-    const containerOf = new Map(
-      input.tasks.map((task) => [
-        task.id,
-        byId.get(rootIds.get(task.id) ?? task.id)?.containerId ?? task.containerId,
-      ]),
-    );
-    this.rootLinks = rollUp(input.taskLinks, (id) => rootIds.get(id));
-    const crossing = [
-      ...input.taskLinks.flatMap(({ from, to }) => {
-        const start = containerOf.get(from);
-        const end = containerOf.get(to);
-        return start === undefined || end === undefined ? [] : [{ from: start, to: end }];
-      }),
-      ...input.containerLinks,
-    ];
-    this.containerLinks = rollUp(crossing, (id) => id);
-    this.groupLinks = rollUp(crossing, (id) => this.groupOf.get(id) ?? id);
-    this.between = {
-      groups: new LinkIndex(this.groupLinks),
-      containers: new LinkIndex(this.containerLinks),
-      tasks: new LinkIndex(this.rootLinks),
-    };
-  }
-}
-
-function groupBy<Item>(items: readonly Item[], keyOf: (item: Item) => string | null) {
-  const groups = new Map<string, Item[]>();
-  for (const item of items) {
-    const key = keyOf(item);
-    if (key === null) continue;
-    const group = groups.get(key);
-    if (group) group.push(item);
-    else groups.set(key, [item]);
-  }
-  return groups;
-}
-
 /** A Task with its subtasks hanging under it. */
-function taskTree(root: MapTask, relations: GraphRelations): FilledBox {
+function taskTree(root: MapTask, relations: GraphRelations, width: number): FilledBox {
   const items: MapItem[] = [
     {
       id: root.id,
@@ -272,15 +190,13 @@ function taskTree(root: MapTask, relations: GraphRelations): FilledBox {
       depth: 0,
       x: 0,
       y: 0,
-      width: TASK_BOX.width,
+      width,
       height: TASK_BOX.height,
     },
   ];
   let bottom: number = TASK_BOX.height;
-  let deepest = 0;
   const hang = (parentId: string, depth: number): void => {
     for (const child of relations.children.get(parentId) ?? []) {
-      deepest = Math.max(deepest, depth);
       items.push({
         id: child.id,
         level: 'task',
@@ -289,7 +205,8 @@ function taskTree(root: MapTask, relations: GraphRelations): FilledBox {
         depth,
         x: depth * TASK_BOX.indent,
         y: bottom + TASK_BOX.childGap,
-        width: TASK_BOX.width,
+        // A subtask ends where its Task ends.
+        width: Math.max(width / 2, width - depth * TASK_BOX.indent),
         height: TASK_BOX.childHeight,
       });
       bottom += TASK_BOX.childGap + TASK_BOX.childHeight;
@@ -299,7 +216,7 @@ function taskTree(root: MapTask, relations: GraphRelations): FilledBox {
   hang(root.id, 1);
   return {
     id: root.id,
-    width: TASK_BOX.width + deepest * TASK_BOX.indent,
+    width,
     height: bottom,
     inside: { width: 0, height: 0, at: new Map(), routes: new Map(), rowHeights: new Map() },
     items,
@@ -321,7 +238,7 @@ function resized(box: FilledBox, size: Partial<GraphSize>): FilledBox {
 }
 
 /** A box up to this many times the smallest one shares a size with it. */
-const ALIKE = 2.5;
+const ALIKE = 1.3;
 
 /** The size that boxes share: the largest that is still like the smallest. */
 function sharedSize(sizes: readonly number[]): number {
@@ -330,18 +247,12 @@ function sharedSize(sizes: readonly number[]): number {
 }
 
 /**
- * Give Projects one size, except those that need clearly more room.
- *
- * @remarks
- * A box is as large as the Tasks in it need. Before those are drawn, two boxes that differ a little
- * look like a mistake, so only a large difference is kept.
+ * Give Projects one width, except those that need clearly more room. Their heights follow what they
+ * hold, so that no box has empty space under its Tasks.
  */
-function evenSizes(boxes: readonly FilledBox[]): FilledBox[] {
+function evenWidths(boxes: readonly FilledBox[]): FilledBox[] {
   const width = sharedSize(boxes.map((box) => box.width));
-  const height = sharedSize(boxes.map((box) => box.height));
-  return boxes.map((box) =>
-    resized(box, { width: Math.max(box.width, width), height: Math.max(box.height, height) }),
-  );
+  return boxes.map((box) => resized(box, { width: Math.max(box.width, width) }));
 }
 
 /** Make every box that was set in a row as tall as its row. */
@@ -351,18 +262,39 @@ function fillRows(boxes: readonly FilledBox[], { rowHeights }: Arranged): Filled
 
 const idsOf = (boxes: readonly GraphBox[]): string[] => boxes.map((box) => box.id);
 
+function mustGet(tasks: ReadonlyMap<string, MapTask>, id: string): MapTask {
+  const task = tasks.get(id);
+  if (task === undefined) throw new Error(`No Task ${id} in this container.`);
+  return task;
+}
+
+/** Tasks one under another, in the order they can be done. */
+function stackTasks(
+  tasks: readonly MapTask[],
+  links: readonly GraphLink[],
+  relations: GraphRelations,
+  width: number,
+): Columns<FilledBox> {
+  const boxes = tasks.map((task) => taskTree(task, relations, width));
+  return { boxes, arranged: arrangeBoxes(boxes, links, { ...TASK_GAPS, wrapWidth: 1 }) };
+}
+
 function fillContainer(
   container: MapContainer,
   relations: GraphRelations,
   spacing: Spacing,
   stacked: boolean,
 ): FilledBox {
-  const trees = (relations.roots.get(container.id) ?? []).map((task) => taskTree(task, relations));
-  const inside = arrangeBoxes(trees, relations.between.tasks.among(idsOf(trees)), {
-    ...TASKS,
-    ...(stacked ? { wrapWidth: 1 } : {}),
-  });
   const pad = spacing.containerPad;
+  const roots = new Map((relations.roots.get(container.id) ?? []).map((task) => [task.id, task]));
+  const links = relations.between.tasks.among([...roots.keys()]);
+  const { boxes: trees, arranged: inside } = stacked
+    ? stackTasks([...roots.values()], links, relations, spacing.containerMin.width - pad.x * 2)
+    : fillColumns({
+        ids: [...roots.keys()],
+        links,
+        build: (id, width) => taskTree(mustGet(roots, id), relations, width),
+      });
   const width = Math.max(spacing.containerMin.width, inside.width + pad.x * 2);
   const height = Math.max(spacing.containerMin.height, inside.height + pad.top + pad.bottom);
   const self: MapItem = {
@@ -450,22 +382,30 @@ function stackLanes(boxes: readonly FilledBox[], gap: number): [readonly FilledB
   ];
 }
 
-/** Boxes with their arrangement, each as tall as the row it was set in. */
+/**
+ * Boxes with their arrangement. Containers are as tall as the row they were set in. A group ends
+ * where its containers end, so that it has no empty space at the bottom.
+ */
 const inRows = (
-  boxes: readonly FilledBox[],
+  groups: readonly FilledBox[],
+  free: readonly FilledBox[],
   arranged: Arranged,
-): [readonly FilledBox[], Arranged] => [fillRows(boxes, arranged), arranged];
-
-/** How large the arrangement appears once it is fitted to the view. */
-function fitScale(size: GraphSize, view: GraphSize): number {
-  return Math.min(view.width / size.width, view.height / size.height, MAX_FIT);
-}
+): [readonly FilledBox[], Arranged] => [[...groups, ...fillRows(free, arranged)], arranged];
 
 /** How wide a box must appear for its name to be read. */
 const LEGIBLE_WIDTH = 190;
 
 /** The zoom above which names always fit, however narrow the boxes are. */
 const LEGIBLE_ZOOM = { groups: 0.1, containers: 0.235 } as const;
+
+/**
+ * One group alone shows its containers at once, so their names are what has to be read. At this zoom
+ * a long name fits on three lines.
+ */
+const ONE_GROUP_ZOOM = 0.2;
+
+/** The zoom at which containers in several groups have names and blocks for their Tasks. */
+const CONTAINERS_READ = 0.2;
 
 /** Below this even the widest boxes run together. */
 const SMALLEST_ZOOM = 0.04;
@@ -496,11 +436,38 @@ const USABLE_WIDTH = 0.94;
  */
 export function layoutWorkGraph(input: MapInput): WorkGraphMap {
   const relations = new GraphRelations(input);
-  const roomy = () => assemble(input, relations, false);
+  const roomy = () => withHeaders(input, relations, false);
   if (input.tasks.length > READABLE_TASKS) return roomy();
-  const compact = assemble(input, relations, true);
+  const compact = withHeaders(input, relations, true);
   const spread = roomy();
   return fitScale(compact, input.view) >= fitScale(spread, input.view) ? compact : spread;
+}
+
+/** How many times a layout is measured again for its headers. */
+const HEADER_PASSES = 3;
+
+/** The zoom at which containers' names are first read. */
+function readingZoom(map: WorkGraphMap, view: GraphSize): number {
+  const fit = Math.max(fitScale(map, view), map.legibleZoom);
+  // A very large map of several groups opens on them, and their containers are first read closer in.
+  return map.nested ? Math.max(fit, CONTAINERS_READ) : fit;
+}
+
+/**
+ * Lay out until every header is tall enough for the longest name, on as many lines as it takes, with
+ * the count on its own line below. A taller header makes the graph appear a little smaller, which can
+ * cost a name another line, so it is measured again.
+ */
+function withHeaders(input: MapInput, relations: GraphRelations, compact: boolean): WorkGraphMap {
+  const spacing = compact ? COMPACT : ROOMY;
+  let map = assemble(input, relations, compact, spacing);
+  for (let pass = 0; pass < HEADER_PASSES; pass += 1) {
+    const top = headerFor(map, readingZoom(map, input.view));
+    if (top <= map.containerHeader) break;
+    const taller = { ...spacing, containerPad: { ...spacing.containerPad, top } };
+    map = assemble(input, relations, compact, taller);
+  }
+  return map;
 }
 
 /** Try a dependency layout and several row widths, and keep the one that appears largest. */
@@ -515,6 +482,7 @@ function arrangeOuter(
   const [natural, ...rows] = arrangeEachWay(boxes, links, gaps, [
     undefined,
     ...[1, 2, 3, 4, 5, 6].map((count) => total / count),
+    ...shapedLikeView(boxes, view),
     (view.width * USABLE_WIDTH) / legible,
   ]);
   const scrolled = rows.pop();
@@ -559,23 +527,76 @@ function fillGroups(
   );
 }
 
-function assemble(input: MapInput, relations: GraphRelations, compact: boolean): WorkGraphMap {
-  const spacing = compact ? COMPACT : ROOMY;
-  const filled = input.containers.map((container) =>
+/** One way of placing the outermost boxes. */
+interface Placed {
+  readonly groups: readonly FilledBox[];
+  readonly boxes: readonly FilledBox[];
+  readonly arranged: Arranged;
+  readonly legible: number;
+}
+
+/** What filling every group again needs. */
+interface Widening {
+  readonly groups: readonly FilledBox[];
+  readonly containers: ReadonlyMap<string, FilledBox>;
+  readonly relations: GraphRelations;
+  readonly spacing: Spacing;
+}
+
+/** How wide the rows of one group may be. */
+type WidthFor = (members: readonly FilledBox[]) => number;
+
+/** Every group again, with its containers in rows. */
+function widenGroups({ groups, containers, relations, spacing }: Widening, width: WidthFor) {
+  return groups.map((group) => {
+    const members = (relations.containersByGroup.get(group.id) ?? []).flatMap(
+      (container) => containers.get(container.id) ?? [],
+    );
+    return fillGroup(group.id, members, relations, spacing, { wrapWidth: width(members) });
+  });
+}
+
+function assemble(
+  input: MapInput,
+  relations: GraphRelations,
+  compact: boolean,
+  spacing: Spacing,
+): WorkGraphMap {
+  const filledContainers = input.containers.map((container) =>
     fillContainer(container, relations, spacing, compact),
   );
-  const containers = new Map(evenSizes(filled).map((box) => [box.id, box]));
-  const groups = fillGroups(containers, relations, spacing, input.lanes);
+  const containers = new Map(evenWidths(filledContainers).map((box) => [box.id, box]));
   const free = input.containers
     .filter((container) => container.groupId === null)
     .flatMap((container) => containers.get(container.id) ?? []);
-  const outer = [...groups, ...free];
-  const outerLinks = relations.between.groups.among(idsOf(outer));
-  const gaps = groups.length === 0 && !compact ? UNGROUPED : spacing.outer;
-  const legible = legibleZoom(outer, groups.length > 0);
-  const [boxes, arranged] = input.lanes
-    ? stackLanes(outer, spacing.outer.gapY * (compact ? 1 : 0.77))
-    : inRows(outer, arrangeOuter(outer, outerLinks, gaps, input.view, legible));
+  const alone = relations.containersByGroup.size === 1 && free.length === 0;
+  const arrange = (groups: readonly FilledBox[]): Placed => {
+    const outer = [...groups, ...free];
+    const outerLinks = relations.between.groups.among(idsOf(outer));
+    const gaps = groups.length === 0 && !compact ? UNGROUPED : spacing.outer;
+    const legible = alone && !compact ? ONE_GROUP_ZOOM : legibleZoom(outer, groups.length > 0);
+    const [boxes, arranged] = input.lanes
+      ? stackLanes(outer, spacing.outer.gapY * (compact ? 1 : 0.77))
+      : inRows(groups, free, arrangeOuter(outer, outerLinks, gaps, input.view, legible));
+    return { groups, boxes, arranged, legible };
+  };
+  const filled = fillGroups(containers, relations, spacing, input.lanes);
+  const widening = { groups: filled, containers, relations, spacing };
+  const best = input.lanes
+    ? arrange(filled)
+    : betterFit(
+        arrange(filled),
+        SHAPE_FACTORS.map((factor) =>
+          arrange(widenGroups(widening, (members) => shapedWidth(members, input.view, factor))),
+        ),
+        input.view,
+      );
+  // One group too large to read whole is as wide as the view at a readable zoom, and scrolls down.
+  const tooSmall = alone && !compact && fitScale(best.arranged, input.view) < best.legible;
+  const across = (input.view.width * USABLE_WIDTH) / best.legible - spacing.groupPad.x * 2;
+  const { groups, boxes, arranged, legible } = tooSmall
+    ? arrange(widenGroups(widening, () => across))
+    : best;
   const items = new Map(
     placeInside(boxes, arranged, { x: 0, y: 0 }).map((item) => [item.id, item]),
   );
@@ -584,14 +605,21 @@ function assemble(input: MapInput, relations: GraphRelations, compact: boolean):
     ...routesOf(groups, items, spacing.groupPad),
     ...routesOf([...containers.values()], items, spacing.containerPad),
   ]);
+  const nameStrip = spacing.groupPad.top - spacing.containers.gapY / 2;
+  const links = allLinks(input, relations, routes);
   return {
     width: arranged.width,
     height: arranged.height,
     items,
-    links: allLinks(input, relations, routes),
+    links: aroundBoxes(items, links, nameStrip),
     compact,
     hasGroups: groups.length > 0,
+    nested: groups.length > 1 && !compact,
     legibleZoom: legible,
+    containerHeader: spacing.containerPad.top,
+    containerInset: spacing.containerPad.x,
+    nameStrip,
+    nameLengths: new Map(input.containers.map(({ id, name = '' }) => [id, name.length])),
   };
 }
 
@@ -602,15 +630,17 @@ function allLinks(
 ): MapLink[] {
   const at = (level: MapLevel) => (link: GraphLink) => {
     const key = linkKey(link.from, link.to);
-    return { ...link, key, level, count: link.count ?? 1, route: routes.get(key) };
+    const route = routes.get(key);
+    const plain = { square: false, twoWay: false, implied: false };
+    return { ...link, key, level, count: link.count ?? 1, route, ...plain };
   };
   const grouped = relations.groupLinks.filter(
     (link) =>
       relations.containersByGroup.has(link.from) || relations.containersByGroup.has(link.to),
   );
   return [
-    ...grouped.map(at('group')),
-    ...relations.containerLinks.map(at('container')),
+    ...quieted(grouped.map(at('group'))),
+    ...quieted(relations.containerLinks.map(at('container'))),
     ...input.taskLinks.map(at('task')),
   ];
 }

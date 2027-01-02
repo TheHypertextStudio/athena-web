@@ -34,6 +34,8 @@ export interface WorkGraphBoardProps {
   readonly selectedId: string | null;
   readonly lookups: GraphLookups;
   readonly onSelect: (id: string | null) => void;
+  /** Called with a Task named at the edge, to select it and go to it. */
+  readonly onJump: (id: string) => void;
 }
 
 /** Draw one graph and respond to touch, pointer and keyboard. */
@@ -46,6 +48,7 @@ export function WorkGraphBoard({
   selectedId,
   lookups,
   onSelect,
+  onJump,
 }: WorkGraphBoardProps): JSX.Element {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -85,8 +88,8 @@ export function WorkGraphBoard({
   );
   useLayoutEffect(() => {
     if (canvas.current === null || colors === null) return;
-    const { width, height } = view;
-    const frame = { model, map, camera: now, highlight, selectedId, width, height, moving };
+    const { width, height, insets } = view;
+    const frame = { model, map, camera: now, highlight, selectedId, width, height, insets, moving };
     paintWorkGraph(canvas.current, { ...frame, place: onScreenPlace }, colors);
   }, [colors, highlight, map, model, moving, now, onScreenPlace, selectedId, view]);
 
@@ -109,11 +112,13 @@ export function WorkGraphBoard({
         camera={now}
         width={view.width}
         height={view.height}
+        insets={view.insets}
         place={place}
         highlight={highlight}
         selectedId={selectedId}
         lookups={lookups}
         onSelect={onSelect}
+        onJump={onJump}
       />
     </section>
   );

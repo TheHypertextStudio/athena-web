@@ -69,6 +69,8 @@ export function ScopePicker({ graph, value, name, onPick }: ScopePickerProps): J
 export interface WorkGraphBarProps {
   readonly orgId: string;
   readonly state: WorkGraphViewState;
+  /** True on a narrow screen, where the bar spans the window above the list. */
+  readonly narrow?: boolean;
 }
 
 /** What the graph is called: its scope, or the Task it is about. */
@@ -81,12 +83,12 @@ export function graphTitle(state: WorkGraphViewState): string {
 }
 
 /** The bar's row: back, scope, search, filters and display. */
-export function WorkGraphBar({ orgId, state }: WorkGraphBarProps): JSX.Element {
+export function WorkGraphBar({ orgId, state, narrow = false }: WorkGraphBarProps): JSX.Element {
   const back = backTarget(orgId, state);
   const { view } = state;
   return (
     <AppBar
-      presentation="floating"
+      presentation={narrow ? 'band' : 'floating'}
       aria-label="Work graph controls"
       navigation={
         <Button variant="ghost" size="sm" iconOnly asChild aria-label={back.label}>
@@ -105,7 +107,8 @@ export function WorkGraphBar({ orgId, state }: WorkGraphBarProps): JSX.Element {
           }}
         />
       }
-      controls={<GraphFilters orgId={orgId} state={state} />}
+      // A narrow screen has room for the filters beside the title, so the bar takes one row.
+      {...{ [narrow ? 'actions' : 'controls']: <GraphFilters orgId={orgId} state={state} /> }}
     />
   );
 }

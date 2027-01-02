@@ -82,7 +82,7 @@ function drawRow(host: CardHost, input: ColumnInput, row: RowInput): HTMLElement
   const words = host.el('span', 'wg-words');
   words.append(clampedTitle(host, text.title, text.titleLines));
   if (task !== undefined) words.append(...text.facts.map((facts) => factLine(host, task, facts)));
-  for (const line of text.lines) words.append(host.el('span', 'wg-line', line));
+  for (const line of text.lines) words.append(host.el('span', 'wg-line wg-wrap', line));
   const bar = box === undefined ? null : progressBar(host, box);
   if (bar !== null) words.append(bar);
   node.append(words);

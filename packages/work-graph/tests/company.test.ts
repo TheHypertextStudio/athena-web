@@ -152,7 +152,7 @@ describe('the camera', () => {
     expect(home.zoom).toBeLessThan(map.legibleZoom);
     expect(home.zoom * map.width).toBeLessThanOrEqual(width);
     expect(home.y).toBe(VIEW.insets.top);
-    const narrow = homeCamera(map, { ...VIEW, width: width / 2, height: 260 });
+    const narrow = homeCamera(map, { ...VIEW, width: width / 4, height: 260 });
     expect(narrow.zoom).toBe(map.legibleZoom);
   });
 
@@ -343,4 +343,13 @@ describe('a card with every kind of work', () => {
     page.press('Back');
     expect(page.texts('.wg-back-row')).toEqual(['Everything']);
   });
+});
+
+it('draws a Project of two Initiatives once, and names the other one', () => {
+  const { boxes } = modelBy('initiative');
+  const food = [...boxes.values()].filter((box) => box.title === 'Food');
+
+  expect(food).toHaveLength(1);
+  expect(food[0]?.alsoIn).toEqual(['Friends']);
+  expect([...boxes.values()].find((box) => box.title === 'Music')?.alsoIn).toEqual([]);
 });

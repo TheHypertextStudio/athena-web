@@ -67,7 +67,8 @@ stays under its parent.
 
 A Project in several Initiatives is drawn once, under its main one. A person chooses it in the
 Project's details (`PUT /work-graph/projects/:projectId/main-initiative`). The choice changes no
-links, and `initiativeIds` lists it first.
+links, and `initiativeIds` lists it first. Its box says "Also in" with the other Initiatives, by name
+where they fit and as a count where they do not, and its details list them all.
 
 ## Layout
 
@@ -90,7 +91,8 @@ Projects share a few shapes.
 Boxes, lines and distant Tasks are painted on a canvas. Words are ordinary elements on top, so they
 can be read, focused and selected. A frame only visits the containers on screen.
 
-Lines between Projects stand for the Task dependencies between them until the Tasks can be read.
+Lines between Projects stand for their own dependencies and for those between their Tasks. They stay at
+every zoom that shows Projects. Further out, lines between groups stand for them.
 
 ## Selecting
 

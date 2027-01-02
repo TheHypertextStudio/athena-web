@@ -1,7 +1,6 @@
 /** Where the graph is being looked at from, and how much each zoom level says. All pure. */
+import { headerPixels } from '@docket/work/work-graph-header';
 import { type GraphSize, type MapItem, type WorkGraphMap } from '@docket/work/work-graph-map';
-
-import { indexOf } from './graph-index';
 
 /** Screen position of the graph's origin, and how many pixels one graph unit takes. */
 export interface Camera {
@@ -21,6 +20,8 @@ export interface Insets {
 /** The space the graph is drawn in. */
 export interface Viewport extends GraphSize {
   readonly insets: Insets;
+  /** True where only the first rows are on show, so the opening view is as wide as they are. */
+  readonly rowsOnly?: boolean | undefined;
 }
 
 /** What a person can zoom to. Each name is what becomes readable there. */
@@ -30,8 +31,6 @@ export type ZoomLevel = 'groups' | 'containers' | 'tasks' | 'details';
 export interface Detail {
   /** Containers inside groups. Below this a group only lists what it holds. */
   readonly containers: number;
-  /** Lines between containers, which replace the lines between groups. */
-  readonly containerLinks: number;
   /** Tasks as plain blocks. Below this a container is only its name, on as many lines as fit. */
   readonly blocks: number;
   /** Tasks inside containers. Below 1 they are plain blocks. */
@@ -40,13 +39,13 @@ export interface Detail {
   readonly more: number;
 }
 
-const LEVEL_ZOOM = { groups: 0.2, containers: 0.34, tasks: 0.85, details: 1.55 } as const;
+const LEVEL_ZOOM = { groups: 0.23, containers: 0.34, tasks: 0.76, details: 1.2 } as const;
 const FADE = {
   containers: [0.115, 0.135],
-  containerLinks: [0.2, 0.27],
-  blocks: [0.205, 0.235],
+  /** How much of the room its words need a header has. */
+  blocks: [0.65, 0.8],
   tasks: [0.44, 0.53],
-  compactTasks: [0.3, 0.38],
+  compactTasks: [0.4, 0.48],
   more: [1.25, 1.42],
 } as const;
 
@@ -55,6 +54,9 @@ const MAX_ZOOM = 2.4;
 
 /** The largest zoom at which a whole graph is opened. */
 const MAX_HOME_ZOOM = 1.05;
+
+/** The room left beside and above what a large graph opens on, in the graph's units. */
+const START_EDGE = 40;
 
 /** How far below readable a graph may open to fit its whole width. */
 const WIDTH_FIRST = 0.8;
@@ -66,13 +68,12 @@ export function mix(from: number, to: number, amount: number): number {
 
 /** How much to show at a zoom. */
 export function detailAt(map: WorkGraphMap, zoom: number): Detail {
-  const nested = map.hasGroups && !map.compact;
-  const linkedGroups = indexOf(map).groupLinks.length > 0;
+  const { nested } = map;
   const containers = nested ? fade(zoom, FADE.containers) : 1;
   return {
     containers,
-    containerLinks: nested && linkedGroups ? fade(zoom, FADE.containerLinks) : containers,
-    blocks: nested ? fade(zoom, FADE.blocks) : 1,
+    // Blocks come in as the header has room for the words above them.
+    blocks: nested ? fade((map.containerHeader * zoom) / headerPixels(map, zoom), FADE.blocks) : 1,
     tasks: fade(zoom, map.compact ? FADE.compactTasks : FADE.tasks),
     more: fade(zoom, FADE.more),
   };
@@ -81,16 +82,11 @@ export function detailAt(map: WorkGraphMap, zoom: number): Detail {
 /** The view to open on: everything, or the start of a graph too large to read at once. */
 export function homeCamera(map: WorkGraphMap, view: Viewport): Camera {
   if (map.width === 0 || map.height === 0) return { x: 0, y: 0, zoom: 1 };
-  const highest = map.hasGroups && !map.compact ? LEVEL_ZOOM.groups : MAX_HOME_ZOOM;
+  const highest = map.nested ? LEVEL_ZOOM.groups : MAX_HOME_ZOOM;
   const fit = Math.min(fitZoom(map, view), highest);
   if (fit >= map.legibleZoom || map.compact)
     return centered({ x: 0, y: 0, ...sizeOf(map) }, fit, view);
-  // Too large to read all at once, so start at the top with names that can be read.
-  // Slightly smaller names are better than cutting off the last box in each row.
-  const wide = Math.min(freeWidth(view) / map.width, highest);
-  const zoom = wide < map.legibleZoom * WIDTH_FIRST ? map.legibleZoom : wide;
-  const across = centered({ x: 0, y: 0, ...sizeOf(map) }, zoom, view);
-  return { ...across, x: Math.max(across.x, view.insets.left), y: view.insets.top };
+  return startCamera(map, view, highest);
 }
 
 /** The view that shows all of the graph, however small that makes it. */
@@ -111,13 +107,49 @@ export function zoomAt(camera: Camera, at: Readonly<Record<'x' | 'y', number>>, 
     zoom,
   };
 }
+
 /** The view that brings one item forward, close enough to read what is inside it. */
 export function cameraInto(item: MapItem, view: Viewport): Camera {
   if (item.level === 'task') return centered(item, LEVEL_ZOOM.details, view);
   const fit = fitZoom(item, view);
   // A Task's title needs two lines to say much, which 0.76 is just enough for.
   const readable = item.level === 'group' ? 0.3 : 0.76;
-  return startingAt(item, Math.min(1.2, Math.max(fit, readable)), view);
+  // Opening a box stops short of the zoom where details show, which is for a Task that was picked.
+  return startingAt(item, Math.min(MAX_HOME_ZOOM, Math.max(fit, readable)), view);
+}
+/**
+ * The view onto a graph too large to read at once: as wide as what is drawn, at a zoom where names
+ * can be read, and starting at the first project nothing blocks.
+ */
+function startCamera(map: WorkGraphMap, view: Viewport, highest: number): Camera {
+  const { insets } = view;
+  const boxes = [...map.items.values()].filter((item) => item.level === 'container');
+  // The width of what the opening view can show, which is the rows at the top.
+  const top = Math.min(...boxes.map((box) => box.y));
+  const reach = top + freeHeight(view) / map.legibleZoom;
+  const shown = boxes.filter((box) => box.y < reach);
+  const across = shown.flatMap((box) => [box.x, box.x + box.width]);
+  const near = Math.min(...across) - START_EDGE;
+  const far = Math.max(...across) + START_EDGE;
+  // All of the width where that stays readable, unless only those rows are on show.
+  const whole = !view.rowsOnly && freeWidth(view) / map.width >= map.legibleZoom * WIDTH_FIRST;
+  const [left, right] = whole ? [0, map.width] : [near, far];
+  // Slightly smaller names are better than cutting off the last box in each row.
+  const wide = Math.min(freeWidth(view) / (right - left), highest);
+  const zoom = wide < map.legibleZoom * WIDTH_FIRST ? map.legibleZoom : wide;
+  const slack = freeWidth(view) - (right - left) * zoom;
+  const x = insets.left - left * zoom + Math.max(0, slack / 2);
+  // A start is a project that holds others back and waits on none.
+  const leading = new Set(map.links.map((link) => link.from));
+  const waiting = new Set(
+    map.links.flatMap((link) => (link.twoWay ? [link.from, link.to] : [link.to])),
+  );
+  const first = boxes
+    .filter((box) => leading.has(box.id) && !waiting.has(box.id))
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .at(0);
+  const down = first === undefined || first.y <= top ? 0 : first.y - START_EDGE;
+  return { x, y: insets.top - down * zoom, zoom };
 }
 
 const between = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value));
@@ -183,9 +215,9 @@ export function levelsOf(map: WorkGraphMap, view: Viewport): readonly ZoomLevel[
 
 /** The level a zoom shows. */
 export function levelAt(map: WorkGraphMap, zoom: number): ZoomLevel {
-  if (zoom > 1.33) return 'details';
+  if (zoom > 1.1) return 'details';
   if (zoom > (map.compact ? FADE.compactTasks[0] : 0.49)) return 'tasks';
-  return map.hasGroups && zoom <= 0.235 ? 'groups' : 'containers';
+  return map.nested && zoom <= 0.235 ? 'groups' : 'containers';
 }
 
 /** What {@link cameraForLevel} works from. */
@@ -202,15 +234,17 @@ export function cameraForLevel(request: LevelRequest): Camera {
   const { map, level, camera, view, selectedId } = request;
   if (level === levelsOf(map, view)[0]) return homeCamera(map, view);
   const kind = level === 'containers' ? 'container' : 'task';
-  const selected = selectedId === null ? undefined : map.items.get(selectedId);
-  const chosen = selected?.level === kind ? selected : undefined;
-  if (level === 'tasks' && chosen === undefined) {
+  const selected = map.items.get(selectedId ?? '');
+  // A small graph opens closer than a level's usual zoom, and going to a level never zooms out of it.
+  const zoom = Math.max(LEVEL_ZOOM[level], homeCamera(map, view).zoom);
+  if (selected?.level === kind) return centered(selected, zoom, view);
+  if (level === 'tasks') {
     // Tasks are read from the first one, so bring in a whole container and not one Task inside it.
     const container = nearest(map, 'container', camera, view);
     return container ? startingAt(container, LEVEL_ZOOM.tasks, view) : camera;
   }
-  const target = chosen ?? nearest(map, kind, camera, view);
-  return target ? centered(target, LEVEL_ZOOM[level], view) : camera;
+  const target = nearest(map, kind, camera, view);
+  return target ? aroundItem(map, target, zoom, view) : camera;
 }
 
 /** Move the least distance that brings an item fully into the free space. */
@@ -266,6 +300,13 @@ export function itemAt(
     if (best === null || item.width * item.height < best.width * best.height) best = item;
   }
   return best;
+}
+
+/** An item in the middle, or its whole group where that fits, which is easier to take in. */
+function aroundItem(map: WorkGraphMap, item: MapItem, zoom: number, view: Viewport): Camera {
+  const group = map.items.get(item.parentId ?? '');
+  const whole = group !== undefined && group.width * zoom <= freeWidth(view);
+  return whole ? startingAt(group, zoom, view) : centered(item, zoom, view);
 }
 
 /** Centre a box, or start at its top left, where the work begins, when it is too big to fit. */

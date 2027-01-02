@@ -10,8 +10,7 @@ Slack only accepts a submission once the app is installed on **10 or more active
 Checked January 1, 2027. Do not submit until each is closed.
 
 1. **Live workspace test.** The app was cut to the features that work on January 1, 2027 (capture, slash commands, task cards, link previews, App Home, channel setup, Focus status). None of it has run against a real Slack workspace. Each path is tested against a fake one in `apps/api/tests/routes/slack-end-to-end*.test.ts`, which cannot show how Slack renders forms, whether private channels report a name, or the 3-second reply deadline. Run Step 6 once the secrets are set.
-2. **Privacy policy.** `https://clearthedocket.com/privacy` does not mention Slack. Proposed text, not yet approved:
-   > **Slack.** When you connect Slack, Docket receives your workspace and member identifiers and display names. It receives message text and links when you capture a message or paste a Docket link. What you capture stays with your work until you delete it; we delete the raw events Slack sends us after 30 days. If you turn on status sync, Docket sets your Slack status and Do Not Disturb. Disconnecting stops further access.
+2. **Privacy policy.** The Slack paragraph is in `apps/docket-site/src/pages/privacy.astro`, dated January 2, 2027. Publish only after the API release with the retention job. If publishing on a later day, change the effective date.
 3. **Event retention.** The daily `lifecycle-sweep` job deletes stored Slack deliveries after 30 days (`apps/api/src/services/slack/event-retention.ts`). Release the API with that job before publishing the privacy text.
 4. **Support address.** Confirm mail to `support@clearthedocket.com` reaches someone.
 

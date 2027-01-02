@@ -38,6 +38,7 @@ const SUBPAGES = [
   { path: '/legal/history/terms-2026-08-28/', heading: 'Terms of service' },
   { path: '/legal/history/privacy-2026-09-08/', heading: 'Privacy policy' },
   { path: '/legal/history/privacy-2026-10-14/', heading: 'Privacy policy' },
+  { path: '/legal/history/privacy-2027-01-01/', heading: 'Privacy policy' },
 ] as const;
 
 for (const subpage of SUBPAGES) {

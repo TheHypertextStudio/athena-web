@@ -46,6 +46,7 @@ const pages = [
   'legal/history/terms-2026-08-28/index.html',
   'legal/history/privacy-2026-09-08/index.html',
   'legal/history/privacy-2026-10-14/index.html',
+  'legal/history/privacy-2027-01-01/index.html',
 ];
 
 const documents = pages.map((page) => ({

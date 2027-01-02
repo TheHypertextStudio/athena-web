@@ -42,7 +42,8 @@ await test('terms of service preserves billing rules, prospective dates, contact
 
 await test('privacy policy preserves contacts, hosted processing disclosures, retention rules, and AI terms', () => {
   const html = readPage('privacy/index.html');
-  assert.match(html, /Published and effective January 1, 2027\./);
+  assert.match(html, /Published and effective January 2, 2027\./);
+  assert.match(html, /We delete the raw events Slack\s+sends us after 30 days\./);
   assert.match(
     html,
     /file or video from Figma, Google, Loom, or YouTube, that service receives your IP address/,
@@ -95,6 +96,10 @@ await test('policy history links to complete dated archives and retains original
     historyHtml,
     /href="\/legal\/history\/privacy-2026-10-14\/"[^>]*>\s*Privacy policy effective October 14, 2026/,
   );
+  assert.match(
+    historyHtml,
+    /href="\/legal\/history\/privacy-2027-01-01\/"[^>]*>\s*Privacy policy effective January 1, 2027/,
+  );
 
   const termsArchive = readPage('legal/history/terms-2026-08-28/index.html');
   assert.match(termsArchive, /Effective August 28, 2026/);
@@ -119,6 +124,11 @@ await test('policy history links to complete dated archives and retains original
   assert.match(octoberArchive, /href="\/privacy\/"[^>]*>\s*Current privacy policy/);
   assert.doesNotMatch(octoberArchive, /receives your IP address/);
   assert.match(privacyArchive, /<a href="https:\/\/hypertext\.studio">Hypertext Studio<\/a>/);
+
+  const januaryArchive = readPage('legal/history/privacy-2027-01-01/index.html');
+  assert.match(januaryArchive, /Published and effective January 1, 2027\./);
+  assert.match(januaryArchive, /This version is no longer current\./);
+  assert.doesNotMatch(januaryArchive, /Slack/);
 });
 
 await test('about page routes inquiries, product help, and privacy requests to separate mailboxes', () => {

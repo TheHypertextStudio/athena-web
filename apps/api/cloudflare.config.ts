@@ -31,7 +31,7 @@ export const productionVars = {
   BETTER_AUTH_PASSKEY_RP_NAME: 'Docket',
   BETTER_AUTH_PASSKEY_NATIVE_ORIGINS:
     'android:apk-key-hash:3zJp1NzJxP5y_mFioPTp7l8EFEfcs472qSV2_DiQ28c,android:apk-key-hash:QcmZeU6GHcumm8Yif8jJo4jlRcItrzp7cE4zoKlsVUI,android:apk-key-hash:VU8XMg64UymzE7z2OYzrr8JlWM2PHzsBCkZF0DUYLbA',
-  APPLE_APP_CLIENT_ID: 'studio.hypertext.docket',
+  APPLE_APP_CLIENT_ID: 'studio.hypertext.apps.docket',
   GOOGLE_CALENDAR_WEBHOOK_URL: 'https://api.clearthedocket.com/webhooks/calendar/google',
   GOOGLE_OAUTH_PUBLIC: 'true',
   GOOGLE_OAUTH_TEST_EMAILS: 'willieechalmers@gmail.com',

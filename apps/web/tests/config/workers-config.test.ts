@@ -116,10 +116,22 @@ describe('Workers provider configuration', () => {
         readWorkerRuntimeConfig({
           STUDIO_DEPLOYMENT_ENV: 'staging',
           WEB_URL: 'https://docket-staging.hypertext.studio',
-          API_URL: 'https://docket-api-staging-770668668034.us-central1.run.app',
+          API_URL: 'https://api-staging.clearthedocket.com',
           BETTER_AUTH_PASSKEY_RP_ID: 'docket-staging.hypertext.studio',
         }),
       ),
+    ).toBeUndefined();
+    const stagingConfig = readWorkerRuntimeConfig(deployments.staging.vars);
+    const stagingAlias = workerHostRedirect(
+      new URL('https://docket-staging.hypertext.studio/today?x=1'),
+      stagingConfig,
+    );
+    expect(stagingAlias?.status).toBe(308);
+    expect(stagingAlias?.headers.get('location')).toBe(
+      'https://app-staging.clearthedocket.com/today?x=1',
+    );
+    expect(
+      workerHostRedirect(new URL('https://app-staging.clearthedocket.com/today'), stagingConfig),
     ).toBeUndefined();
   });
 

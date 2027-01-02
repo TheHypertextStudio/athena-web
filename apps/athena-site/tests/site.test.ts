@@ -4,6 +4,7 @@ import process from 'node:process';
 import { test } from 'node:test';
 
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
+const stagingBuild = process.env['SITE_BUILD_MODE'] === 'staging';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
 const cloudflareAssets = new URL(
   '../.cloudflare/output/v1/workers/default/assets/',
@@ -11,7 +12,7 @@ const cloudflareAssets = new URL(
 );
 const distAssets = new URL('../dist/', import.meta.url);
 const output =
-  preview || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
+  preview || stagingBuild || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
     ? cloudflareAssets
     : distAssets;
 const html = readFileSync(new URL('index.html', output), 'utf8');
@@ -152,14 +153,22 @@ await test('robots.txt blocks indexing outside public builds and headers allow w
   }
 });
 
-if (preview) {
-  await test('hosted previews exclude indexing and contain no local destinations', () => {
+if (preview || stagingBuild) {
+  await test('non-public hosted builds exclude indexing and contain no local destinations', () => {
     assert.match(html, /name="robots" content="noindex,nofollow"/);
     assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/);
     assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex,nofollow"/);
-    assert.match(
-      readFileSync(new URL('_headers', output), 'utf8'),
-      /X-Robots-Tag:\s*noindex,\s*nofollow/,
-    );
+    const headers = readFileSync(new URL('_headers', output), 'utf8');
+    assert.match(headers, /X-Robots-Tag:\s*noindex,\s*nofollow/);
+    if (stagingBuild) {
+      assert.doesNotMatch(html, /\.workers\.dev/i, 'index.html leaked workers.dev in staging');
+      assert.doesNotMatch(
+        html,
+        /https:\/\/(?:api|app)\.clearthedocket\.com/,
+        'index.html leaked production app/api host in staging',
+      );
+      assert.match(headers, /connect-src[^;]*https:\/\/api-staging\.clearthedocket\.com/);
+      assert.match(headers, /form-action[^;]*https:\/\/api-staging\.clearthedocket\.com/);
+    }
   });
 }

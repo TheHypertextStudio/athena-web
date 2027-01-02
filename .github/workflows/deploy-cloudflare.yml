@@ -1,6 +1,8 @@
-# Operator-only Cloudflare production publication for the API container (`docket-api-production`)
-# and web Worker (`docket-web-production`). Runs additive Drizzle migrations against Neon Postgres
-# using the `production` environment's `DATABASE_URL` before deploying, requiring no GCP billing.
+# Operator-only Cloudflare production publication for the full Docket stack: API container
+# (`docket-api-production`), runner (`docket-athena-runner`), web (`docket-web-production`), admin
+# (`docket-admin-production`), and public marketing sites (`docket-site`, `athena-site`). Runs
+# additive Drizzle migrations against Neon Postgres using the `production` environment's
+# `DATABASE_URL` before deploying, requiring no GCP billing.
 name: Deploy Docket Cloudflare production
 
 on:
@@ -12,6 +14,11 @@ on:
         type: string
       web_only:
         description: Release only the web app. Refused if the live API lacks code from this commit.
+        required: false
+        default: false
+        type: boolean
+      sites_only:
+        description: Release only the public marketing sites (docket-site and athena-site).
         required: false
         default: false
         type: boolean
@@ -59,7 +66,7 @@ jobs:
   migrate:
     name: Apply production database migrations
     needs: verify
-    if: ${{ !inputs.web_only && needs.verify.result == 'success' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    if: ${{ !inputs.web_only && !inputs.sites_only && needs.verify.result == 'success' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 10
     environment: production
@@ -268,7 +275,7 @@ jobs:
   deploy-web:
     name: Deploy web Worker to Cloudflare
     needs: [verify, deploy-api, deploy-runner]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && ((needs.deploy-api.result == 'success' && needs.deploy-runner.result == 'success') || (inputs.web_only && needs.deploy-api.result == 'skipped' && needs.deploy-runner.result == 'skipped')) && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    if: ${{ !cancelled() && !inputs.sites_only && needs.verify.result == 'success' && ((needs.deploy-api.result == 'success' && needs.deploy-runner.result == 'success') || (inputs.web_only && needs.deploy-api.result == 'skipped' && needs.deploy-runner.result == 'skipped')) && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 30
     environment: production
@@ -349,3 +356,102 @@ jobs:
           done
           echo '::error::The production web app does not serve this build.'
           exit 1
+
+  deploy-admin:
+    name: Deploy admin Worker to Cloudflare
+    needs: [verify, deploy-api, deploy-runner]
+    if: ${{ !cancelled() && !inputs.web_only && !inputs.sites_only && needs.verify.result == 'success' && needs.deploy-api.result == 'success' && needs.deploy-runner.result == 'success' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Build native admin Worker bundle
+        env:
+          NODE_ENV: production
+          TURBO_CACHE: local:rw
+          STUDIO_DEPLOYMENT_ENV: production
+          API_URL: https://api.clearthedocket.com
+          NEXT_PUBLIC_APP_URL: https://admin.clearthedocket.com
+        run: pnpm exec turbo run build:worker --filter=@docket/admin --concurrency=1
+
+      - name: Deploy docket-admin-production Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN secret first.}"
+          pnpm --dir apps/admin deploy:worker production
+
+      - name: Verify live production admin health
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            body="$(curl --silent --show-error --fail --max-time 20 'https://admin.clearthedocket.com/healthz' || true)"
+            if [[ "$body" == *'"docket-admin"'* ]]; then
+              echo "$body"
+              exit 0
+            fi
+            echo "Attempt $attempt: production admin health check did not answer yet."
+            sleep 5
+          done
+          echo '::error::The production admin Worker did not report healthy.'
+          exit 1
+
+  deploy-sites:
+    name: Deploy public marketing sites to Cloudflare
+    needs: [verify, deploy-api, deploy-runner]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && ((needs.deploy-api.result == 'success' && needs.deploy-runner.result == 'success') || (inputs.sites_only && needs.deploy-api.result == 'skipped' && needs.deploy-runner.result == 'skipped')) && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/docket-site --filter @docket/athena-site --filter @docket/marketing-sites'
+
+      - name: Build and verify public marketing sites
+        env:
+          PUBLIC_API_URL: ${{ vars.API_URL }}
+          PUBLIC_APP_URL: ${{ vars.WEB_URL }}
+          PUBLIC_DOCS_URL: ${{ vars.WEB_URL }}/docs
+          PUBLIC_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
+          PUBLIC_ATHENA_ENABLED: ${{ vars.ATHENA_ENABLED || vars.ABOUT_ATHENA_ENABLED }}
+        run: |
+          PUBLIC_SITE_URL="${{ vars.DOCKET_SITE_URL }}" PUBLIC_ATHENA_URL="${{ vars.ATHENA_SITE_URL }}" \
+            pnpm --filter @docket/docket-site build:public
+          pnpm --filter @docket/docket-site test:public
+          PUBLIC_SITE_URL="${{ vars.ATHENA_SITE_URL }}" PUBLIC_DOCKET_URL="${{ vars.DOCKET_SITE_URL }}" \
+            pnpm --filter @docket/athena-site build:public
+          pnpm --filter @docket/athena-site test:public
+
+      - name: Deploy Docket public site
+        working-directory: apps/docket-site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec cf deploy --prebuilt --mode public
+
+      - name: Deploy Athena public site
+        working-directory: apps/athena-site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec cf deploy --prebuilt --mode public
+
+      - name: Verify live public marketing sites respond
+        run: |
+          set -euo pipefail
+          for url in 'https://clearthedocket.com/' 'https://athena.clearthedocket.com/'; do
+            curl --silent --show-error --fail --output /dev/null --max-time 20 "$url"
+          done

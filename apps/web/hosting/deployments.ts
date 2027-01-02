@@ -36,13 +36,18 @@ const candidate: Deployment = {
 const staging: Deployment = {
   name: 'docket-web-staging',
   cacheBucket: 'docket-web-staging-cache',
-  domains: ['docket-staging.hypertext.studio'],
+  domains: [
+    'app-staging.clearthedocket.com',
+    'briefs-staging.clearthedocket.com',
+    'docket-staging.hypertext.studio',
+  ],
   vars: {
     STUDIO_DEPLOYMENT_ENV: 'staging',
-    WEB_URL: 'https://docket-staging.hypertext.studio',
-    API_URL: 'https://docket-api-staging-770668668034.us-central1.run.app',
-    MARKETING_SITE_URL: 'https://docket-site-preview.hypertext-studio.workers.dev',
-    BETTER_AUTH_PASSKEY_RP_ID: 'docket-staging.hypertext.studio',
+    WEB_URL: 'https://app-staging.clearthedocket.com',
+    API_URL: 'https://api-staging.clearthedocket.com',
+    MARKETING_SITE_URL: 'https://staging.clearthedocket.com',
+    PUBLIC_BRIEF_HOST: 'briefs-staging.clearthedocket.com',
+    BETTER_AUTH_PASSKEY_RP_ID: 'app-staging.clearthedocket.com',
     DOCS_MINTLIFY_ORIGIN: 'https://docket.mintlify.dev',
   },
 };

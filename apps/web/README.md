@@ -110,31 +110,24 @@ cache bucket from the same configuration. Provision production deployment/cache 
 provider resources through their existing owners, and review domain attachment and rollback before
 the separately approved cutover.
 
-## Manual staging workflow
+## Automated staging workflow
 
-`Deploy Docket staging` is an operator-only `workflow_dispatch` workflow with no inputs or
-production option. It admits only this repository's `main`, checks out the dispatched SHA, and
-requires the latest ordinary push CI run for that exact SHA to have succeeded. It runs the frozen
-install and native Turbo/Next/service-worker/OpenNext build, checks the live main ref, and publishes
-the Worker with `deploy:worker staging --rclone`. It
-then uses the existing Google Workload Identity Federation configuration to update only the
-isolated `docket-api-staging` image to the CI-built image for that same commit. It verifies the ready
-revision's image digest and probes its health endpoint. This workflow never invokes the production
-release workflow. Non-main dispatches skip the job.
+`Deploy Docket staging` (`.github/workflows/deploy-workers-staging.yml`) runs automatically on
+`workflow_run` after green `CI` on `main` and also accepts `workflow_dispatch`. It migrates the
+non-default Neon `staging` branch (never falling back to production) and deploys all six isolated
+Cloudflare staging Workers: `docket-api-staging`, `docket-athena-runner-staging`,
+`docket-web-staging`, `docket-admin-staging`, `docket-site-staging`, and `athena-site-staging`.
 
 Public compile values come from the `staging` entry in `hosting/deployments.ts`, including the
-existing Mintlify upstream. No missing input is replaced with production values. The deployment
-step alone maps `CLOUDFLARE_STAGING_API_TOKEN` to native `CLOUDFLARE_API_TOKEN`, and
+existing Mintlify upstream. No missing input is replaced with production values. The workflow maps
+`CLOUDFLARE_STAGING_API_TOKEN` to `CLOUDFLARE_API_TOKEN` (requiring Workers Scripts Edit across all
+six staging Workers and account permission Containers Edit) and
 `CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID` / `CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY` to
-`R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`. All three must be present. Fixed
-`CLOUDFLARE_ACCOUNT_ID` and `CF_ACCOUNT_ID` select the Studio account. The Worker token needs
-Editor access only to `docket-web-staging`; the separate S3 credential needs Object Read & Write
-only on `docket-web-staging-cache`. Supply `RCLONE_S3_NO_CHECK_BUCKET=true` for object-only access.
-OpenNext's supported `--rclone` path avoids its default bucket metadata lookup and temporary cache
-Worker, and the script turns off `cf`'s resource provisioning. Provision resources separately.
-The API step also needs the repository's `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`
-and `GCP_REGION` variables. It changes only the image, retaining the staging service's existing
-runtime identity, secrets and environment configuration.
+`R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` for `docket-web-staging-cache`. Fixed
+`CLOUDFLARE_ACCOUNT_ID` and `CF_ACCOUNT_ID` select the Studio account. Supply
+`RCLONE_S3_NO_CHECK_BUCKET=true` for object-only access. Production Worker, DNS, and database
+resources remain outside this workflow; production promotion happens manually through
+`.github/workflows/deploy-cloudflare.yml`.
 
 Source owns nonsecret runtime vars, while provider-managed secrets remain separate. OpenNext reads `.dev.vars*` and Next-style `.env*`; use a clean checkout without those deployment
 files. Never put cache credentials in Worker vars or build inputs. The pinned optional peer
@@ -223,12 +216,17 @@ runtime acceptance; previous assembler/dry-run receipts do not prove it.
 
 The staging configuration names `docket-web-staging` and `docket-web-staging-cache` with:
 
-| Binding                     | Staging value                                                 |
-| --------------------------- | ------------------------------------------------------------- |
-| `STUDIO_DEPLOYMENT_ENV`     | `staging`                                                     |
-| `WEB_URL`                   | `https://docket-staging.hypertext.studio`                     |
-| `API_URL`                   | `https://docket-api-staging-770668668034.us-central1.run.app` |
-| `BETTER_AUTH_PASSKEY_RP_ID` | `docket-staging.hypertext.studio`                             |
+| Binding                     | Staging value                            |
+| --------------------------- | ---------------------------------------- |
+| `STUDIO_DEPLOYMENT_ENV`     | `staging`                                |
+| `WEB_URL`                   | `https://app-staging.clearthedocket.com` |
+| `API_URL`                   | `https://api-staging.clearthedocket.com` |
+| `MARKETING_SITE_URL`        | `https://staging.clearthedocket.com`     |
+| `PUBLIC_BRIEF_HOST`         | `briefs-staging.clearthedocket.com`      |
+| `BETTER_AUTH_PASSKEY_RP_ID` | `app-staging.clearthedocket.com`         |
+
+Requests to `docket-staging.hypertext.studio` redirect 308 to `app-staging.clearthedocket.com` so
+passkey origins and host-only session cookies stay consistent.
 
 Match the staging API's `WEB_URL` and passkey RP to these frontend bindings.
 Place the frontend first in trusted origins and include the frontend and native

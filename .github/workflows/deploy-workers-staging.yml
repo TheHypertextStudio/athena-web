@@ -1,46 +1,289 @@
-# Operator-only staging publication: one runner per deliberate dispatch, no push multiplier.
-# Builds the frontend from the validated commit and reuses its CI-built API image; never touches
-# production.
+# Automated Cloudflare Workers staging publication: triggers after green main CI and on manual
+# operator dispatch. Deploys the full isolated staging stack (API container, Athena runner, web app,
+# admin console, and both noindex marketing sites) without touching production.
 name: Deploy Docket staging
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Optional main commit with successful CI to deploy (defaults to workflow SHA).
+        required: false
+        type: string
 
 permissions:
   contents: read
   actions: read
   packages: read
-  id-token: write
 
 concurrency:
   group: docket-workers-staging
   cancel-in-progress: false
 
+env:
+  CLOUDFLARE_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
-  deploy-staging:
-    if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-workers-staging.yml@refs/heads/main' }}
+  verify:
+    name: Verify validated main commit for staging
+    if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-workers-staging.yml@refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 5
+    outputs:
+      proceed: ${{ steps.resolve.outputs.proceed }}
+      release_sha: ${{ steps.resolve.outputs.release_sha }}
+    steps:
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            release_sha="$RUN_SHA"
+          elif [[ -n "${INPUT_SHA:-}" ]]; then
+            release_sha="$INPUT_SHA"
+          else
+            release_sha="$GITHUB_SHA"
+          fi
+          if [[ ! "$release_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid release SHA: $release_sha"
+            exit 1
+          fi
+          validated="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --branch main --commit "$release_sha" --limit 5 \
+            --json status,conclusion,headSha,event \
+            --jq 'map(select(.status == "completed" and .conclusion == "success" and (.event == "push" or .event == "workflow_dispatch"))) | .[0].headSha // ""')"
+          if [[ "$validated" != "$release_sha" ]]; then
+            echo '::error::Ordinary main CI has not succeeded for this commit.'
+            exit 1
+          fi
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$latest" != "$release_sha" ]]; then
+            if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+              echo "main moved from $release_sha to $latest; skipping superseded staging publication."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              echo "release_sha=$release_sha" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [[ -z "${INPUT_SHA:-}" ]]; then
+              echo '::error::main moved after dispatch; refusing stale staging publication.'
+              exit 1
+            fi
+          fi
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+          echo "release_sha=$release_sha" >> "$GITHUB_OUTPUT"
+
+  migrate-staging:
+    name: Apply staging database migrations
+    needs: verify
+    if: ${{ needs.verify.outputs.proceed == 'true' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - name: Check that the staging Cloudflare token can reach Containers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_STAGING_API_TOKEN in the staging environment first.}" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/me")"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::Cloudflare Containers answered HTTP $status. CLOUDFLARE_STAGING_API_TOKEN needs account permission Containers Edit."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/db...'
+
+      - name: Run Drizzle migrations against Neon staging branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SKIP_ENV_VALIDATION: '1'
+        run: |
+          set -euo pipefail
+          set +x
+          if [[ -n "${NEON_API_KEY:-}" && -n "${NEON_PROJECT_ID:-}" ]]; then
+            branches="$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $NEON_API_KEY" \
+              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches")"
+            branch_id="$(printf '%s' "$branches" | node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const data = JSON.parse(readFileSync(0, "utf8"));
+              const matches = data.branches.filter((b) => b.name === "staging" && !b.default);
+              if (matches.length !== 1) {
+                throw new Error(`Expected exactly one non-default Neon branch named "staging", found ${matches.length}`);
+              }
+              console.log(matches[0].id);
+            ')"
+            dbs="$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $NEON_API_KEY" \
+              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/$branch_id/databases")"
+            read -r db_name role_name <<<"$(printf '%s' "$dbs" | node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const data = JSON.parse(readFileSync(0, "utf8"));
+              const db = data.databases[0];
+              if (!db) throw new Error("No database found on Neon staging branch");
+              console.log(`${db.name} ${db.owner_name}`);
+            ')"
+            uri_json="$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $NEON_API_KEY" \
+              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/connection_uri?branch_id=$branch_id&database_name=$db_name&role_name=$role_name&pooled=false")"
+            DATABASE_URL_UNPOOLED="$(printf '%s' "$uri_json" | node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const data = JSON.parse(readFileSync(0, "utf8"));
+              if (!data.uri) throw new Error("Missing connection URI from Neon API");
+              console.log(data.uri);
+            ')"
+            echo "::add-mask::$DATABASE_URL_UNPOOLED"
+            export DATABASE_URL="$DATABASE_URL_UNPOOLED"
+            export DATABASE_URL_UNPOOLED
+            db_host="$(node --input-type=module -e 'console.log(new URL(process.env.DATABASE_URL_UNPOOLED).hostname)')"
+            echo "Migrating Neon staging project=$NEON_PROJECT_ID branch=$branch_id db=$db_name role=$role_name host=$db_host"
+          else
+            : "${DATABASE_URL:?Configure NEON_API_KEY/NEON_PROJECT_ID with a non-default staging branch or staging DATABASE_URL secret first.}"
+          fi
+          pnpm --filter @docket/db db:migrate
+
+  deploy-api-staging:
+    name: Deploy staging API container to Cloudflare
+    needs: [verify, migrate-staging]
+    if: ${{ needs.verify.outputs.proceed == 'true' && needs.migrate-staging.result == 'success' }}
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 30
     environment: staging
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.verify.outputs.release_sha }}
           persist-credentials: false
 
-      - name: Require successful ordinary CI for this main commit
+      - uses: ./.github/actions/setup
+
+      - name: Build API runtime bundle
         env:
-          GH_TOKEN: ${{ github.token }}
+          NODE_ENV: production
+          DOCKET_BUILD_REVISION: ${{ needs.verify.outputs.release_sha }}
+        run: pnpm --filter @docket/api... build
+
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: amd64
+
+      - name: Deploy docket-api-staging Worker and container
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
         run: |
           set -euo pipefail
-          validated="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
-            --branch main --commit "$GITHUB_SHA" --event push --limit 1 \
-            --json status,conclusion,headSha \
-            --jq '.[0] | select(.status == "completed" and .conclusion == "success") | .headSha')"
-          if [ "$validated" != "$GITHUB_SHA" ]; then
-            echo '::error::Ordinary main CI has not succeeded for this commit.'
-            exit 1
-          fi
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_STAGING_API_TOKEN first.}"
+          pnpm exec cf deploy --mode staging --provision=false
+
+      - name: Verify live staging API health and revision
+        env:
+          RELEASE_SHA: ${{ needs.verify.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          consecutive_ok=0
+          for attempt in $(seq 1 72); do
+            headers="$(curl --silent --show-error --dump-header - --output /tmp/api-staging-health.json \
+              --max-time 20 'https://api-staging.clearthedocket.com/v1/health' || true)"
+            status="$(printf '%s' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"
+            revision="$(printf '%s' "$headers" | awk -F': ' 'tolower($1)=="docket-revision" { gsub(/\r/,"",$2); print $2 }' | tail -n 1)"
+            echo "Attempt $attempt: HTTP $status docket-revision=$revision"
+            if [[ "$status" == "200" && "$revision" == "$RELEASE_SHA" ]]; then
+              consecutive_ok=$((consecutive_ok + 1))
+              if [[ "$consecutive_ok" -ge 2 ]]; then
+                cat /tmp/api-staging-health.json
+                exit 0
+              fi
+            else
+              consecutive_ok=0
+            fi
+            sleep 5
+          done
+          echo '::error::Staging API did not converge to the dispatched commit revision.'
+          cat /tmp/api-staging-health.json || true
+          exit 1
+
+  deploy-runner-staging:
+    name: Deploy staging Athena runner Worker to Cloudflare
+    needs: [verify, deploy-api-staging]
+    if: ${{ needs.deploy-api-staging.result == 'success' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/runner...'
+
+      - name: Deploy docket-athena-runner-staging Worker
+        working-directory: apps/runner
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          DOCKET_BUILD_REVISION: ${{ needs.verify.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_STAGING_API_TOKEN first.}"
+          pnpm exec cf deploy --mode staging
+
+      - name: Verify live staging runner health and revision
+        env:
+          RELEASE_SHA: ${{ needs.verify.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          health_url='https://docket-athena-runner-staging.hypertext-studio.workers.dev/healthz'
+          for attempt in $(seq 1 12); do
+            headers="$(curl --silent --show-error --dump-header - --output /tmp/runner-staging-health.json \
+              --max-time 20 "$health_url" || true)"
+            status="$(printf '%s' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"
+            revision="$(printf '%s' "$headers" | awk -F': ' 'tolower($1)=="docket-revision" { gsub(/\r/,"",$2); print $2 }' | tail -n 1)"
+            echo "Attempt $attempt: HTTP $status docket-revision=$revision"
+            if [[ "$status" == "200" && "$revision" == "$RELEASE_SHA" ]]; then
+              cat /tmp/runner-staging-health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Staging runner did not converge to the dispatched commit revision.'
+          cat /tmp/runner-staging-health.json || true
+          exit 1
+
+  deploy-web-staging:
+    name: Deploy staging web Worker to Cloudflare
+    needs: [verify, deploy-api-staging, deploy-runner-staging]
+    if: ${{ needs.deploy-api-staging.result == 'success' && needs.deploy-runner-staging.result == 'success' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 30
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.release_sha }}
+          persist-credentials: false
 
       - uses: ./.github/actions/setup
 
@@ -54,6 +297,7 @@ jobs:
           const inputs = {
             NEXT_PUBLIC_APP_URL: vars.WEB_URL,
             NEXT_PUBLIC_API_URL: vars.API_URL,
+            NEXT_PUBLIC_BRIEF_HOST: vars.PUBLIC_BRIEF_HOST,
             NEXT_PUBLIC_PASSKEY_RP_ID: vars.BETTER_AUTH_PASSKEY_RP_ID,
             DOCS_MINTLIFY_ORIGIN: vars.DOCS_MINTLIFY_ORIGIN,
             STUDIO_DEPLOYMENT_ENV: vars.STUDIO_DEPLOYMENT_ENV,
@@ -72,60 +316,8 @@ jobs:
           TURBO_CACHE: local:rw
         run: pnpm exec turbo run build:worker --filter=@docket/web --concurrency=1
 
-      - name: Require this commit to still be main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
-          if [ "$latest" != "$GITHUB_SHA" ]; then
-            echo '::error::main moved after dispatch; refusing stale staging publication.'
-            exit 1
-          fi
-
-      - uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
-
-      - name: Deploy the matching API image to isolated staging
-        env:
-          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-          GCP_REGION: ${{ vars.GCP_REGION }}
-          API_IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/docket/api:${{ github.sha }}
-          API_IMAGE_BASE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/docket/api
-        run: |
-          set -euo pipefail
-          expected_digest="$(gcloud artifacts docker images describe "$API_IMAGE" \
-            --project "$GCP_PROJECT_ID" --format='value(image_summary.digest)')"
-          if [[ ! "$expected_digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
-            echo '::error::The CI-built staging API image has no valid registry digest.'
-            exit 1
-          fi
-          expected_image="$API_IMAGE_BASE@$expected_digest"
-          gcloud run services update docket-api-staging \
-            --project "$GCP_PROJECT_ID" \
-            --region "$GCP_REGION" \
-            --image "$API_IMAGE" \
-            --quiet
-          revision="$(gcloud run services describe docket-api-staging \
-            --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
-            --format='value(status.latestReadyRevisionName)')"
-          deployed_image="$(gcloud run revisions describe "$revision" \
-            --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
-            --format='value(spec.containers[0].image)')"
-          if [[ "$deployed_image" != "$expected_image" ]]; then
-            echo '::error::The ready staging API revision does not use the dispatched commit image.'
-            exit 1
-          fi
-          api_url="$(gcloud run services describe docket-api-staging \
-            --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
-            --format='value(status.url)')"
-          curl --fail --silent --show-error --max-time 30 "$api_url/v1/health"
-
       - name: Deploy native OpenNext staging
         env:
-          CLOUDFLARE_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
           CF_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
           R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID }}
@@ -133,31 +325,130 @@ jobs:
           RCLONE_S3_NO_CHECK_BUCKET: 'true'
         run: |
           set -euo pipefail
-          : "${CLOUDFLARE_API_TOKEN:?Configure the staging Worker token first.}"
-          : "${R2_ACCESS_KEY_ID:?Configure the staging cache access key first.}"
-          : "${R2_SECRET_ACCESS_KEY:?Configure the staging cache secret key first.}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_STAGING_API_TOKEN first.}"
+          : "${R2_ACCESS_KEY_ID:?Configure CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID first.}"
+          : "${R2_SECRET_ACCESS_KEY:?Configure CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY first.}"
           pnpm --dir apps/web deploy:worker staging --rclone
 
-      - name: Build and verify Docket preview site
+      - name: Verify live staging web app and alias redirect
         run: |
-          pnpm --filter @docket/docket-site build:preview
-          pnpm --filter @docket/docket-site test:preview
+          set -euo pipefail
+          build_id="$(cat apps/web/.next/BUILD_ID)"
+          for attempt in $(seq 1 12); do
+            page="$(curl --silent --show-error --fail --max-time 20 'https://app-staging.clearthedocket.com/sign-in' || true)"
+            if [[ "$page" == *"$build_id"* ]]; then
+              echo "https://app-staging.clearthedocket.com serves build $build_id"
+              break
+            fi
+            if [[ "$attempt" -eq 12 ]]; then
+              echo '::error::The staging web app does not serve this build.'
+              exit 1
+            fi
+            echo "Attempt $attempt: build $build_id is not live yet."
+            sleep 5
+          done
+          headers="$(curl --silent --show-error --dump-header - --output /dev/null --max-time 20 'https://docket-staging.hypertext.studio/sign-in')"
+          status="$(printf '%s' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"
+          location="$(printf '%s' "$headers" | awk -F': ' 'tolower($1)=="location" { gsub(/\r/,"",$2); print $2 }' | tail -n 1)"
+          if [[ "$status" != "308" || "$location" != "https://app-staging.clearthedocket.com/sign-in" ]]; then
+            echo "::error::Expected 308 redirect from docket-staging.hypertext.studio to app-staging.clearthedocket.com, got HTTP $status -> $location"
+            exit 1
+          fi
 
-      - name: Deploy Docket preview site
+  deploy-admin-staging:
+    name: Deploy staging admin Worker to Cloudflare
+    needs: [verify, deploy-api-staging, deploy-runner-staging]
+    if: ${{ needs.deploy-api-staging.result == 'success' && needs.deploy-runner-staging.result == 'success' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 30
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Build native admin Worker bundle
+        env:
+          NODE_ENV: production
+          TURBO_CACHE: local:rw
+          STUDIO_DEPLOYMENT_ENV: staging
+          API_URL: https://api-staging.clearthedocket.com
+          NEXT_PUBLIC_APP_URL: https://admin-staging.clearthedocket.com
+        run: pnpm exec turbo run build:worker --filter=@docket/admin --concurrency=1
+
+      - name: Deploy docket-admin-staging Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CF_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_STAGING_API_TOKEN first.}"
+          pnpm --dir apps/admin deploy:worker staging
+
+      - name: Verify live staging admin health
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            body="$(curl --silent --show-error --fail --max-time 20 'https://admin-staging.clearthedocket.com/healthz' || true)"
+            if [[ "$body" == *'"docket-admin"'* ]]; then
+              echo "$body"
+              exit 0
+            fi
+            echo "Attempt $attempt: staging admin health check did not answer yet."
+            sleep 5
+          done
+          echo '::error::The staging admin Worker did not report healthy.'
+          exit 1
+
+  deploy-sites-staging:
+    name: Deploy staging marketing sites to Cloudflare
+    needs: [verify, deploy-api-staging]
+    if: ${{ needs.deploy-api-staging.result == 'success' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 15
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/docket-site --filter @docket/athena-site --filter @docket/marketing-sites'
+
+      - name: Build and verify staging marketing sites
+        env:
+          PUBLIC_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
+          PUBLIC_ATHENA_ENABLED: ${{ vars.ATHENA_ENABLED || vars.ABOUT_ATHENA_ENABLED }}
+        run: |
+          pnpm --filter @docket/docket-site build:staging
+          pnpm --filter @docket/docket-site test:staging
+          pnpm --filter @docket/athena-site build:staging
+          pnpm --filter @docket/athena-site test:staging
+
+      - name: Deploy Docket staging site
         working-directory: apps/docket-site
         env:
-          CLOUDFLARE_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
-        run: pnpm exec cf deploy --prebuilt --mode preview
+        run: pnpm exec cf deploy --prebuilt --mode staging
 
-      - name: Build and verify Athena preview site
-        run: |
-          pnpm --filter @docket/athena-site build:preview
-          pnpm --filter @docket/athena-site test:preview
-
-      - name: Deploy Athena preview site
+      - name: Deploy Athena staging site
         working-directory: apps/athena-site
         env:
-          CLOUDFLARE_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
-        run: pnpm exec cf deploy --prebuilt --mode preview
+        run: pnpm exec cf deploy --prebuilt --mode staging
+
+      - name: Verify live staging marketing sites carry noindex
+        run: |
+          set -euo pipefail
+          for url in 'https://staging.clearthedocket.com/' 'https://athena-staging.clearthedocket.com/'; do
+            headers="$(curl --silent --show-error --fail --dump-header - --output /dev/null --max-time 20 "$url")"
+            if ! printf '%s' "$headers" | grep -iq '^x-robots-tag:.*noindex'; then
+              echo "::error::$url did not send X-Robots-Tag: noindex"
+              exit 1
+            fi
+          done

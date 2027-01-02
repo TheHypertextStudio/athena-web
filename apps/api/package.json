@@ -19,6 +19,7 @@
     "build": "NODE_OPTIONS=--max-old-space-size=6144 tsc -p tsconfig.build.json && pnpm build:runtime",
     "build:runtime": "node scripts/build-runtime.mjs",
     "deploy": "cf deploy --provision=false",
+    "deploy:staging": "cf deploy --mode staging --provision=false",
     "deploy:rollback": "cf deploy --provision=false",
     "dev": "portless run --force",
     "dev:app": "tsx ../../scripts/portless-env.ts tsx watch --include .env.local --import ./src/dev-env.ts src/server.ts",

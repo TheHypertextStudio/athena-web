@@ -46,48 +46,43 @@ requiring a permanent warm instance.
 
 ### Lattice staging boundary
 
-The protected Workers frontend is `https://docket-staging.hypertext.studio`.
-Its passkey RP ID is that exact hostname. The staging API
-must run as a separate `docket-api-staging` Cloud Run service with `APP_MODE=staging`, its own
-Neon schema-only branch, and separate `DATABASE_URL`, `BETTER_AUTH_SECRET`, `CRON_SECRET`, and
-`CREDENTIALS_ENCRYPTION_KEY` secrets. Never copy production Docket account or grant rows into
-that branch. Do not point the staging frontend at `api.clearthedocket.com`.
+The full staging stack runs on isolated Cloudflare Workers backed by a separate non-default Neon
+`staging` branch and `docket-artifacts-staging` R2 bucket. It never points at production API, web,
+admin, database, or passkey RP IDs.
 
-Set the API's `WEB_URL` to the Workers origin, place that origin first in
-`BETTER_AUTH_TRUSTED_ORIGINS`, and include the exact frontend and native API
-hostnames in `BETTER_AUTH_ALLOWED_HOSTS`. Keep `BETTER_AUTH_URL` at the staging
-API origin. Leave `BETTER_AUTH_COOKIE_DOMAIN` unset: the existing same-origin
-Worker gateway forwards `/api/auth`, so the browser receives host-only frontend
-cookies. Retain the prior public configuration for reversal. Passkeys enrolled
-on the old Vercel RP require the existing recovery/sign-in path and reenrollment;
-changing configuration does not migrate their credentials.
+| Service                          | Staging Worker                 | Staging hostname(s)                                                                                                                                         |
+| -------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API (`apps/api`)                 | `docket-api-staging`           | `api-staging.clearthedocket.com`                                                                                                                            |
+| Runner (`apps/runner`)           | `docket-athena-runner-staging` | `docket-athena-runner-staging.hypertext-studio.workers.dev`                                                                                                 |
+| Web (`apps/web`)                 | `docket-web-staging`           | `app-staging.clearthedocket.com`, `briefs-staging.clearthedocket.com` (`docket-staging.hypertext.studio` redirects 308 to `app-staging.clearthedocket.com`) |
+| Admin (`apps/admin`)             | `docket-admin-staging`         | `admin-staging.clearthedocket.com`                                                                                                                          |
+| Docket site (`apps/docket-site`) | `docket-site-staging`          | `staging.clearthedocket.com` (`noindex, nofollow`)                                                                                                          |
+| Athena site (`apps/athena-site`) | `athena-site-staging`          | `athena-staging.clearthedocket.com` (`noindex, nofollow`)                                                                                                   |
 
-Staging uses real OAuth, Lattice, and mail adapters. The `local` and `test` modes use mocks and
-cannot establish a staging round trip. Set its public Lovelace client ID to
-`https://docket-staging.hypertext.studio/.well-known/lattice-client.json` only
-after Lovelace can fetch and verify that public document without a staff login.
-Keep the rest of the preview protected. Preserve the previous actual identity
-in `LATTICE_LEGACY_CLIENT_ID` before switching. The metadata document must
-publish the staging API callback. Lovelace's issuer, gateway, and the existing Studio daemon may
-be shared as the external device under test; their grant in staging belongs only to the staging
-Docket account. Disable optional Docket integrations unless their staging credentials and callback
-URLs are configured. Set `ATHENA_ASYNC_RUNNER_ENABLED=false` unless a separate staging runner and
-both directional HMAC secrets exist.
+The staging API runs with `APP_MODE=staging`, container `docket-api-staging-docketapicontainer`
+(`maxInstances: 2`), `BETTER_AUTH_PASSKEY_RP_ID=app-staging.clearthedocket.com` (no legacy RP
+bridge), and separate `DATABASE_URL`, `BETTER_AUTH_SECRET`, `CRON_SECRET`,
+`CREDENTIALS_ENCRYPTION_KEY`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` Worker secrets. The
+staging runner binds queues `docket-athena-runs-staging` and `docket-athena-runs-dlq-staging` and
+workflow `docket-athena-execution-staging`. Set `ATHENA_ASYNC_RUNNER_ENABLED=false` until both
+directional HMAC secrets exist on staging API and runner.
 
-Before calling staging accepted, read back the Cloud Run service environment and secret bindings,
-verify the Neon branch has no production account rows, fetch the public Lattice client metadata,
-and complete Settings link → Studio selection → interactive Athena reply → one durable assignment
-and sealed proposal. Correlate the Docket request, Lattice work ID, Studio daemon, and LM Studio
-inference. A health check or a successful deploy alone is insufficient.
+`Deploy Docket staging` (`.github/workflows/deploy-workers-staging.yml`) runs automatically on
+`workflow_run` after green `CI` on `main` and also supports manual `workflow_dispatch`. It migrates
+strictly the non-default Neon `staging` branch (never falling back to the default/production branch)
+and deploys all six staging Workers with `CLOUDFLARE_STAGING_API_TOKEN`.
 
-The operator-only `Deploy Docket staging` workflow builds and publishes the frontend for the
-validated commit and deploys the API image built by CI for that same main commit. It requires
-successful ordinary CI for that exact commit and refuses to publish a stale main revision. API
-deployment updates only the image on the isolated `docket-api-staging` service, preserving its
-staging environment and Secret Manager bindings.
-After the affected staging journey is accepted, dispatch `Deploy main` with that exact commit SHA,
-the staging acceptance confirmation, and a brief evidence reference. The workflow verifies the
-matching CI and staging deployment records before invoking the production release workflow.
+Production releases stay manual. `.github/workflows/ci.yml` no longer deploys marketing sites on
+push; `.github/workflows/deploy-cloudflare.yml` promotes the complete production stack (`api`,
+`runner`, `web`, `admin`, `docket-site`, and `athena-site`) on explicit `workflow_dispatch`, with
+`web_only` and `sites_only` options for scoped releases.
+
+Set the API's `WEB_URL` to `https://app-staging.clearthedocket.com`, keep `BETTER_AUTH_URL` at
+`https://api-staging.clearthedocket.com`, and leave `BETTER_AUTH_COOKIE_DOMAIN` unset so the
+same-origin Worker gateway issues host-only cookies. Set its public Lovelace client ID to
+`https://app-staging.clearthedocket.com/.well-known/lattice-client.json` only after Lovelace can
+fetch that document without a staff login. Before calling staging accepted, verify the Neon branch
+has no production account rows and complete the end-to-end Lattice and daily-planning journeys.
 
 ### Native Athena email readiness
 

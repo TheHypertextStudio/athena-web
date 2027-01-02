@@ -21,6 +21,7 @@
     "test:coverage": "vitest run --coverage",
     "clean": "rm -rf dist .turbo .wrangler .cloudflare *.tsbuildinfo",
     "deploy": "cf deploy",
+    "deploy:staging": "cf deploy --mode staging",
     "deploy:rollback": "cf deploy",
     "deploy:check": "cf deploy --dry-run",
     "cf:types": "cf workers types"

@@ -3,6 +3,7 @@ declare module 'virtual:marketing-env' {
     readonly product: 'athena' | 'docket';
     readonly mode: string;
     readonly isPublic: boolean;
+    readonly isStaging: boolean;
     readonly isPreview: boolean;
     readonly siteUrl: string;
     readonly siblingUrl: string;

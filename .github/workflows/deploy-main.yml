@@ -70,9 +70,9 @@ jobs:
           fi
           staging_sha="$(gh run list --repo "$GITHUB_REPOSITORY" \
             --workflow deploy-workers-staging.yml --branch main \
-            --commit "$RELEASE_SHA" --event workflow_dispatch --limit 1 \
+            --commit "$RELEASE_SHA" --limit 5 \
             --json status,conclusion,headSha \
-            --jq '.[0] | select(.status == "completed" and .conclusion == "success") | .headSha')"
+            --jq 'map(select(.status == "completed" and .conclusion == "success")) | .[0].headSha // ""')"
           if [[ "$staging_sha" != "$RELEASE_SHA" ]]; then
             echo '::error::The exact release commit has not been deployed successfully to staging.'
             exit 1

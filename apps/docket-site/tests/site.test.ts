@@ -7,6 +7,7 @@ import { resolveAndroidPlayStoreUrl } from '@docket/marketing-sites/config';
 import worker from '../src/worker.ts';
 
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
+const stagingBuild = process.env['SITE_BUILD_MODE'] === 'staging';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
 const athenaEnabled =
   (process.env['PUBLIC_ATHENA_ENABLED'] ?? process.env['PUBLIC_ABOUT_ATHENA_ENABLED']) === 'true';
@@ -15,6 +16,7 @@ const playBetaExpected =
     process.env['PUBLIC_ANDROID_PLAY_STORE_URL'] ?? process.env['VITE_ANDROID_PLAY_STORE_URL'],
   ) !== '' ||
   publicBuild ||
+  stagingBuild ||
   preview;
 const cloudflareAssets = new URL(
   '../.cloudflare/output/v1/workers/default/assets/',
@@ -22,7 +24,7 @@ const cloudflareAssets = new URL(
 );
 const distAssets = new URL('../dist/', import.meta.url);
 const output =
-  preview || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
+  preview || stagingBuild || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
     ? cloudflareAssets
     : distAssets;
 
@@ -347,16 +349,27 @@ await test('worker preserves legacy auth/app deep-links with 308 while keeping A
   }
 });
 
-if (preview) {
-  await test('hosted previews exclude indexing and contain no local destinations', () => {
+if (preview || stagingBuild) {
+  await test('non-public hosted builds exclude indexing and contain no local destinations', () => {
     for (const { page, html } of documents) {
       assert.match(html, /name="robots" content="noindex,nofollow"/, page);
       assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/, page);
+      if (stagingBuild) {
+        assert.doesNotMatch(html, /\.workers\.dev/i, `${page} leaked workers.dev in staging`);
+        assert.doesNotMatch(
+          html,
+          /https:\/\/(?:api|app)\.clearthedocket\.com/,
+          `${page} leaked production app/api host in staging`,
+        );
+      }
     }
     assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex,nofollow"/);
     assert.match(
       readFileSync(new URL('_headers', output), 'utf8'),
       /X-Robots-Tag:\s*noindex,\s*nofollow/,
     );
+    if (stagingBuild) {
+      assert.match(homeHtml, /https:\/\/app-staging\.clearthedocket\.com/);
+    }
   });
 }

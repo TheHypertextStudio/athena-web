@@ -18,6 +18,7 @@ export interface MarketingSiteEnv {
   product: MarketingProduct;
   mode: string;
   isPublic: boolean;
+  isStaging: boolean;
   isPreview: boolean;
   siteUrl: string;
   siblingUrl: string;
@@ -129,7 +130,7 @@ async function bundleWorkerEntrypoint(entryPath: string, bundleDir: string): Pro
 async function emitCloudflareOutput(
   cwd: string,
   distDir: string,
-  mode: 'preview' | 'public',
+  mode: 'preview' | 'staging' | 'public',
 ): Promise<void> {
   const cfConfigPath = resolve(cwd, 'cloudflare.config.ts');
   if (!existsSync(cfConfigPath)) return;
@@ -206,6 +207,7 @@ function resolveSiteEnv(product: MarketingProduct, cwd: string): MarketingSiteEn
     product,
     mode,
     isPublic: mode === 'public' || mode === 'production',
+    isStaging: mode === 'staging',
     isPreview: mode === 'preview',
     siteUrl: siteRoot(pickEnv(env, ['PUBLIC_SITE_URL', 'VITE_SITE_URL']), DEV_PORTS[product]),
     siblingUrl: siteRoot(
@@ -221,7 +223,7 @@ function resolveSiteEnv(product: MarketingProduct, cwd: string): MarketingSiteEn
     athenaEnabled:
       pickEnv(env, ['PUBLIC_ATHENA_ENABLED', 'PUBLIC_ABOUT_ATHENA_ENABLED']) === 'true',
   };
-  if (siteEnv.isPublic) {
+  if (siteEnv.isPublic || siteEnv.isStaging) {
     const { siteUrl, siblingUrl } = siteEnv;
     assertPublicUrls([siteUrl, siblingUrl, appUrl, apiUrl, docsUrl]);
     if (new URL(siteUrl).origin === new URL(appUrl).origin) {
@@ -257,7 +259,7 @@ function findSharedAsset(cwd: string, requestUrl: string): string | null {
 
 /** Serve shared assets in development, and add them and the Cloudflare output to a build. */
 function marketingOutput(cwd: string, siteEnv: MarketingSiteEnv): AstroIntegration {
-  const { isPublic, isPreview } = siteEnv;
+  const { isPublic, isStaging, isPreview } = siteEnv;
   return {
     name: 'hypertext-marketing-output',
     hooks: {
@@ -289,8 +291,12 @@ function marketingOutput(cwd: string, siteEnv: MarketingSiteEnv): AstroIntegrati
             ? `User-agent: *\nAllow: /\nSitemap: ${siteEnv.siteUrl}sitemap.xml\n`
             : 'User-agent: *\nDisallow: /\n',
         );
-        if (isPreview || isPublic) {
-          await emitCloudflareOutput(cwd, distDir, isPublic ? 'public' : 'preview');
+        if (isPreview || isStaging || isPublic) {
+          await emitCloudflareOutput(
+            cwd,
+            distDir,
+            isPublic ? 'public' : isStaging ? 'staging' : 'preview',
+          );
         }
       },
     },

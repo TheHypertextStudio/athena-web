@@ -10,34 +10,36 @@ const LEGACY_RP_WELL_KNOWN_PATHS = new Set([
 
 /** Canonical aliases redirect before API forwarding; trust documents keep the legacy-host exception. */
 export function workerHostRedirect(url: URL, config: WorkerRuntimeConfig): Response | undefined {
-  let destination: string | undefined;
-  if (url.hostname === `www.${config.appHostname}`) {
-    destination = config.appOrigin;
-  } else if (
-    config.legacyRpHostname !== undefined &&
-    url.hostname === `docket.${config.legacyRpHostname}` &&
-    url.hostname !== config.appHostname &&
-    url.hostname !== config.recoveryHostname
-  ) {
-    destination = config.appOrigin;
-  } else if (
-    config.legacyRpHostname !== undefined &&
-    config.legacyRpHostname !== config.appHostname &&
-    url.hostname === config.legacyRpHostname &&
-    !LEGACY_RP_WELL_KNOWN_PATHS.has(url.pathname)
-  ) {
-    destination = config.appOrigin;
-  } else if (url.hostname === 'athena.hypertext.studio') {
-    destination = config.appOrigin;
-  }
-  if (!destination) return undefined;
+  if (!shouldRedirectToCanonicalApp(url, config)) return undefined;
   return frontendResponse(
     new Response(null, {
       status: 308,
-      headers: { Location: `${destination}${url.pathname}${url.search}` },
+      headers: { Location: `${config.appOrigin}${url.pathname}${url.search}` },
     }),
     url.pathname,
   );
+}
+
+function isLegacyRpAlias(url: URL, config: WorkerRuntimeConfig): boolean {
+  const legacyRp = config.legacyRpHostname;
+  if (legacyRp === undefined || legacyRp === config.appHostname) return false;
+  if (
+    url.hostname === `docket.${legacyRp}` &&
+    url.hostname !== config.appHostname &&
+    url.hostname !== config.recoveryHostname
+  ) {
+    return true;
+  }
+  return url.hostname === legacyRp && !LEGACY_RP_WELL_KNOWN_PATHS.has(url.pathname);
+}
+
+function shouldRedirectToCanonicalApp(url: URL, config: WorkerRuntimeConfig): boolean {
+  if (url.hostname === `www.${config.appHostname}`) return true;
+  if (url.hostname === 'athena.hypertext.studio') return true;
+  if (url.hostname === 'docket-staging.hypertext.studio' && url.hostname !== config.appHostname) {
+    return true;
+  }
+  return isLegacyRpAlias(url, config);
 }
 
 /** Match only the existing backend paths; public-brief host routing stays with native Proxy. */

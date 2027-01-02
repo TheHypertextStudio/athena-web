@@ -4,6 +4,7 @@ import process from 'node:process';
 import { test } from 'node:test';
 
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
+const stagingBuild = process.env['SITE_BUILD_MODE'] === 'staging';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
 const cloudflareAssets = new URL(
   '../.cloudflare/output/v1/workers/default/assets/',
@@ -11,7 +12,7 @@ const cloudflareAssets = new URL(
 );
 const distAssets = new URL('../dist/', import.meta.url);
 const output =
-  preview || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
+  preview || stagingBuild || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
     ? cloudflareAssets
     : distAssets;
 

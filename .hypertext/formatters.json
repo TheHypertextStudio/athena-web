@@ -10617,6 +10617,11 @@
       "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
     },
     {
+      "include": ["apps/athena-site/.env.staging"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
       "include": ["apps/athena-site/.gitignore"],
       "kind": "non-formattable",
       "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
@@ -10780,6 +10785,11 @@
     },
     {
       "include": ["apps/docket-site/.env.public"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["apps/docket-site/.env.staging"],
       "kind": "non-formattable",
       "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
     },

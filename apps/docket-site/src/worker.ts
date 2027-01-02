@@ -84,7 +84,11 @@ export default {
     }
 
     const response = await experimentWorker.fetch(request, env, ctx);
-    if (url.hostname.endsWith('.workers.dev')) {
+    const isNonProductionHost =
+      url.hostname.endsWith('.workers.dev') ||
+      url.hostname.startsWith('staging.') ||
+      env.CANONICAL_HOST === 'staging.clearthedocket.com';
+    if (isNonProductionHost) {
       const headers = new Headers(response.headers);
       headers.set('X-Robots-Tag', 'noindex, nofollow');
       return new Response(response.body, {

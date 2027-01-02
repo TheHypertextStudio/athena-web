@@ -358,7 +358,10 @@
   padding: 24px;
   min-width: 0;
   background: var(--sheet);
-  box-shadow: var(--shadow-card-rest);
+  box-shadow:
+    inset 1px 0 0 var(--grid-rail),
+    inset 0 1px 0 var(--grid-rail),
+    var(--shadow-card-rest);
   transition:
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-spring);
@@ -629,7 +632,10 @@
   gap: 24px;
   padding: 24px;
   background: var(--sheet);
-  box-shadow: var(--shadow-card-rest);
+  box-shadow:
+    inset 1px 0 0 var(--grid-rail),
+    inset 0 1px 0 var(--grid-rail),
+    var(--shadow-card-rest);
   transition:
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-spring);
@@ -638,6 +644,7 @@
 .pricing-option-featured {
   box-shadow:
     inset 0 2px var(--accent),
+    inset 1px 0 0 var(--grid-rail),
     var(--shadow-card-rest);
 }
 
@@ -710,7 +717,9 @@
     linear-gradient(90deg, var(--grid-emphasis-soft) 1px, transparent 1px);
   background-size: 48px 48px;
   background-position: 0 0;
-  box-shadow: none;
+  box-shadow:
+    inset 1px 0 0 var(--grid-rail),
+    inset 0 1px 0 var(--grid-rail);
   transition:
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-spring);
@@ -746,6 +755,7 @@
   margin-top: 48px;
   line-height: 24px;
   color: var(--muted);
+  background: var(--page);
 }
 
 .entry-expectation a {

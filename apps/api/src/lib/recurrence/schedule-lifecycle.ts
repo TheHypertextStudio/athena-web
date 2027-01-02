@@ -25,7 +25,7 @@ export async function transitionWorkSchedule(
       .for('update');
     const { series } = await requireScheduleAccess(tx, input, 'manage');
     if (series.status === 'ended' && command.action !== 'end')
-      throw new ConflictError('Ended schedules cannot resume or pause');
+      throw new ConflictError('Ended schedules cannot resume or pause', 'schedule_ended');
     await assertSharedWorkWritable(input.organizationId, undefined, tx);
     const now = new Date();
     const values =

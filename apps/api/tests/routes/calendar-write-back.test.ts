@@ -598,7 +598,7 @@ describe('calendar write-back — conflict', () => {
         itemId: fixture.itemId,
         patch: { title: 'Another edit' },
       }),
-    ).rejects.toMatchObject({ status: 409, code: 'conflict' });
+    ).rejects.toMatchObject({ status: 409, code: 'calendar_conflict_open' });
 
     // Retry with local changes: re-anchors to the conflict snapshot's etag, then succeeds.
     const retryFetch = buildGoogleFetchJson([], {

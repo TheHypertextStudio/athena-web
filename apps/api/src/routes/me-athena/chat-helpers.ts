@@ -81,7 +81,10 @@ export async function appendMessage(
       throw new NotFoundError('Session not found');
     }
     if (locked.status === 'canceled') {
-      throw new ConflictError('Canceled Athena work cannot accept new messages');
+      throw new ConflictError(
+        'Canceled Athena work cannot accept new messages',
+        'athena_work_ended',
+      );
     }
     let current = locked;
     if (context?.workspaceId && context.workspaceId !== locked.contextOrganizationId) {

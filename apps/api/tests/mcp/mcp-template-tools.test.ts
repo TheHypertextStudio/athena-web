@@ -376,7 +376,7 @@ describe('define_template', () => {
       },
     });
     expect(refused.isError).toBe(true);
-    expect(errorText(refused)).toContain('conflict');
+    expect(errorText(refused)).toContain('template_published');
     await db
       .update(schema.organization)
       .set({ workTemplateAuthoring: 'admins' })

@@ -14,9 +14,15 @@ export function requireFutureScheduleBoundary(
   now = new Date(),
 ): void {
   if (input.status === 'ended')
-    throw new ConflictError('Ended schedules cannot have future revisions');
+    throw new ConflictError('Ended schedules cannot have future revisions', 'schedule_ended');
   if (input.effectiveFrom < scheduleCivilToday(input.timezone, now))
-    throw new ConflictError('Future schedule changes cannot begin in the past');
+    throw new ConflictError(
+      'Future schedule changes cannot begin in the past',
+      'schedule_date_past',
+    );
   if (input.effectiveFrom <= input.latestEffectiveFrom)
-    throw new ConflictError('Future schedule changes must follow the latest schedule version');
+    throw new ConflictError(
+      'Future schedule changes must follow the latest schedule version',
+      'schedule_date_order',
+    );
 }

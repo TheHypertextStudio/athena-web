@@ -262,7 +262,8 @@ const personalAthena = new Hono<AppEnv>()
           ),
         )
         .limit(1);
-      if (duplicate[0]) throw new ConflictError('This personal MCP connection already exists');
+      if (duplicate[0])
+        throw new ConflictError('This personal MCP connection already exists', 'already_done');
       const ciphertext = body.bearerToken ? sealCredential(body.bearerToken) : null;
       const connectionRow = await db.transaction(async (tx) => {
         const [row] = await tx
@@ -321,7 +322,7 @@ const personalAthena = new Hono<AppEnv>()
             ),
           )
           .limit(1);
-        if (duplicate) throw new ConflictError('This tool prefix is already in use');
+        if (duplicate) throw new ConflictError('This tool prefix is already in use', 'name_in_use');
       }
       const [updated] = await db
         .update(personalMcpConnection)

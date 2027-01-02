@@ -400,8 +400,8 @@ describe('POST /:id/import (connector import via the Connector port)', () => {
     expect(res.status).toBe(409);
     const body = (await res.json()) as { code: string; title: string };
     expect(body).toMatchObject({
-      code: 'conflict',
-      title: publicProblemTitle('conflict'),
+      code: 'provider_failed',
+      title: publicProblemTitle('provider_failed'),
     });
     expect(JSON.stringify(body)).not.toContain('upstream timeout');
     spy.mockRestore();

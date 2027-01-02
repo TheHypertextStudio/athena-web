@@ -338,7 +338,8 @@ Requires \`manage\`. Returns 409 when another run already holds the integration'
       if (!fresh) throw new NotFoundError('Integration not found');
 
       const run = await runNotionMirrorSync(fresh, { actorId, trigger: 'manual' });
-      if (!run) throw new ConflictError('A sync is already running for this connection.');
+      if (!run)
+        throw new ConflictError('A sync is already running for this connection.', 'sync_running');
       return ok(c, SyncRunOut, toSyncRunOut(run));
     },
   )
@@ -367,11 +368,15 @@ The response is a {@link SyncRunOut} saved in sync history. Inspect its \`status
       // the connection's health, on top of an unwarranted notification.
       const config = ConnectorConfig.safeParse(row.config).data ?? {};
       if (config.notionMirror?.containerPageId === undefined) {
-        throw new ConflictError('Choose a Notion page for Docket to build its databases under.');
+        throw new ConflictError(
+          'Choose a Notion page for Docket to build its databases under.',
+          'notion_page_needed',
+        );
       }
 
       const run = await runNotionMirrorSync(row, { actorId, trigger: 'manual' });
-      if (!run) throw new ConflictError('A sync is already running for this connection.');
+      if (!run)
+        throw new ConflictError('A sync is already running for this connection.', 'sync_running');
       return ok(c, SyncRunOut, toSyncRunOut(run));
     },
   )

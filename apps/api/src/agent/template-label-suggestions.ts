@@ -67,7 +67,7 @@ export async function saveLabelTemplateSuggestion(
     );
     const checked = await checkedSuggestion(caller, input, tx);
     if (checked.fingerprint !== input.fingerprint)
-      throw new ConflictError('Saved examples changed');
+      throw new ConflictError('Saved examples changed', 'changed_elsewhere');
     return recordTemplateSuggestion(tx, caller, {
       ...checked,
       metadata: { templateLabelSuggestion: input },

@@ -28,7 +28,8 @@ export async function saveDailyDraft(input: {
         ),
       )
       .returning();
-    if (!updated) throw new ConflictError('The planning draft changed before saving');
+    if (!updated)
+      throw new ConflictError('The planning draft changed before saving', 'changed_elsewhere');
     return updated;
   }
   const [row] = await db
@@ -53,7 +54,7 @@ export async function saveDailyDraft(input: {
     })
     .returning();
   if (!row) {
-    throw new ConflictError('The planning draft changed before saving');
+    throw new ConflictError('The planning draft changed before saving', 'changed_elsewhere');
   }
   return row;
 }

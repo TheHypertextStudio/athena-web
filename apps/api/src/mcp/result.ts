@@ -107,6 +107,13 @@ export function describeApiError(err: ApiError): string {
 }
 
 /**
+ * What a tool says when it fails for a reason Docket did not foresee. The change may or may not
+ * have been made, so the caller is told to look before repeating it.
+ */
+export const UNEXPECTED_TOOL_FAILURE =
+  'Docket hit a problem and couldn’t finish this. Check whether the change was made before trying again.';
+
+/**
  * Run a tool body, mapping any thrown {@link ApiError} to the `isError` contract.
  *
  * @remarks
@@ -125,7 +132,7 @@ export async function runTool(body: () => Promise<CallToolResult>): Promise<Call
   } catch (err) {
     if (err instanceof ApiError) return errorResult(describeApiError(err));
     if (err instanceof BlueprintError) return errorResult(describeApiError(toApiError(err)));
-    return errorResult('Internal error');
+    return errorResult(UNEXPECTED_TOOL_FAILURE);
   }
 }
 

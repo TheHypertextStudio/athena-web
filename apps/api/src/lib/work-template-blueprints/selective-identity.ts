@@ -59,7 +59,7 @@ export async function writePreparedTemplateIdentityOnly(
     })
     .where(and(eq(table.id, id), eq(table.organizationId, caller.orgId)))
     .returning();
-  if (!after) throw new ConflictError('Work changed.');
+  if (!after) throw new ConflictError('Work changed.', 'changed_elsewhere');
   return {
     identity: workTemplateIdentityOut(after),
     change: {

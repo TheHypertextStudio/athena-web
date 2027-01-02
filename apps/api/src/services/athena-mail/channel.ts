@@ -58,13 +58,16 @@ export async function configureMailChannel(
   input: z.infer<typeof AthenaMailChannelUpdate>,
 ): Promise<z.infer<typeof AthenaMailChannelOut>> {
   if (input.enabled && !input.organizationId)
-    throw new ConflictError('Choose a workspace before enabling email.');
+    throw new ConflictError('Choose a workspace before enabling email.', 'email_needs_workspace');
   if (input.enabled && !mailChannelConfigured())
-    throw new ConflictError('Email channel is not configured');
+    throw new ConflictError('Email channel is not configured', 'not_set_up');
   const mailbox = await ensureMailbox(ownerUserId);
   const [account] = await db.select().from(user).where(eq(user.id, ownerUserId));
   if (input.enabled && (!account?.emailVerified || !input.ownerRepliesEnabled))
-    throw new ConflictError('Verify your account email and enable owner replies first.');
+    throw new ConflictError(
+      'Verify your account email and enable owner replies first.',
+      'email_needs_verification',
+    );
   const [member] = await db
     .select({ id: actor.id })
     .from(actor)

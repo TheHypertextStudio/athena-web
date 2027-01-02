@@ -519,7 +519,7 @@ export async function transitionRecurrenceSeries(
   const transition = RecurrenceSeriesLifecycle.parse(command);
   const current = await loadSeriesRecord(database, organizationId, seriesId);
   if (current.series.status === 'ended' && transition.action !== 'end') {
-    throw new ConflictError('Ended recurrence series cannot resume or pause');
+    throw ConflictError.refused('schedule_ended');
   }
   const now = new Date();
   await database
@@ -569,7 +569,7 @@ export async function materializeSeriesOccurrence(
 ): Promise<MaterializedOccurrence> {
   const current = await loadSeriesRecord(database, command.organizationId, command.seriesId);
   if (current.series.status !== 'active') {
-    throw new ConflictError('Only an active recurrence series can create work');
+    throw ConflictError.refused('schedule_not_active');
   }
   const revision = await seriesRevisionAt(
     database,
@@ -771,14 +771,13 @@ function futureRevisionDefinition(
   latest: FutureRevisionBoundary | undefined,
   input: FutureRevisionStart,
 ): series is FutureRevisionSeries & { readonly definitionId: string } {
-  if (series.definitionId !== initialDefinitionId)
-    throw new ConflictError('The schedule definition changed.');
-  if (series.status === 'ended') throw new ConflictError('Ended recurrence series cannot change');
+  if (series.definitionId !== initialDefinitionId) throw ConflictError.refused('changed_elsewhere');
+  if (series.status === 'ended') throw ConflictError.refused('schedule_ended');
   if (compareCalendarDates(input.effectiveFrom, input.asOf ?? utcCalendarDate()) < 0) {
-    throw new ConflictError('Future schedule changes cannot begin in the past');
+    throw ConflictError.refused('schedule_date_past');
   }
   if (latest && compareCalendarDates(input.effectiveFrom, latest.effectiveFrom) <= 0) {
-    throw new ConflictError('Future schedule changes must follow the latest schedule version');
+    throw ConflictError.refused('schedule_date_order');
   }
   return series.definitionId !== null;
 }
@@ -921,7 +920,7 @@ export async function editRecurrenceSeries(
         now,
       });
       if (retirement.completedOccurrenceIds.length > 0) {
-        throw new ConflictError('Completed occurrence work cannot be skipped or moved');
+        throw ConflictError.refused('occurrence_completed');
       }
       await tx
         .insert(recurrenceException)

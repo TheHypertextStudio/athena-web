@@ -321,7 +321,10 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
             .from(initiativeHierarchyLink)
             .where(eq(initiativeHierarchyLink.contextOrganizationId, orgId));
           if (initiativeHierarchyDepth(edges) > body.initiativeMaxDepth) {
-            throw new ConflictError('Existing Initiative hierarchy exceeds the requested depth');
+            throw new ConflictError(
+              'Existing Initiative hierarchy exceeds the requested depth',
+              'initiative_depth_in_use',
+            );
           }
         }
         const rows = await tx

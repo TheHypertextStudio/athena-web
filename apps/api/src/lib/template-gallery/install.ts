@@ -46,7 +46,7 @@ export async function installGalleryCopy(
     (await fingerprintCopyFacts({ mode: review.mode, review: plan.reviewFingerprint })) !==
     review.reviewFingerprint
   )
-    throw new ConflictError('Reviewed copy changed');
+    throw new ConflictError('Reviewed copy changed', 'changed_elsewhere');
   const changes = [],
     fingerprints = [],
     effects: TemplateCreationEffect[] = [];

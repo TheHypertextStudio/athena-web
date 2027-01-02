@@ -120,7 +120,8 @@ export async function authorizeRetainedOccurrence(
 ): Promise<AuthorizedRetainedOccurrence> {
   const bound = await persistedBinding(tx, request);
   const caller = await occurrenceCaller(tx, request, bound.createdBy);
-  if (!bound.invocationId) throw new ConflictError('Publish the process before running it.');
+  if (!bound.invocationId)
+    throw new ConflictError('Publish the process before running it.', 'not_published');
   const [stored] = await tx
     .select()
     .from(blueprintInvocation)
@@ -134,7 +135,7 @@ export async function authorizeRetainedOccurrence(
   if (!stored) throw new NotFoundError('Recurrence binding not found');
   const manifest = manifestSchema.parse(stored.manifest);
   if (manifest.kind !== 'published' || !manifest.roots.length)
-    throw new ConflictError('Publish the process before running it.');
+    throw new ConflictError('Publish the process before running it.', 'not_published');
   if (manifest.legacyProcessRevisionId !== bound.processRevisionId)
     throw new ConflictError('Recurrence binding changed');
   await assertRootSelections(tx, request.organizationId, manifest, bound);

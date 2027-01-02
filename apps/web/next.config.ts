@@ -212,6 +212,7 @@ const nextConfig: NextConfig = {
     'domain packages',
     '@docket/env',
     '@docket/notifications',
+    '@docket/problems',
   ],
   // Portless serves dev over https://web.docket.localhost; allow its HMR/devtools resources
   // so hot-reload works (Next 16 blocks cross-origin dev resources by default).

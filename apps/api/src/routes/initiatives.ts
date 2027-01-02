@@ -528,7 +528,7 @@ const initiatives = new Hono<AppEnv>()
           ),
         )
         .limit(1);
-      if (existing[0]) throw new ConflictError('Project already linked to this initiative');
+      if (existing[0]) throw ConflictError.refused('already_done');
 
       await db
         .insert(initiativeProject)
@@ -610,7 +610,7 @@ const initiatives = new Hono<AppEnv>()
           ),
         )
         .limit(1);
-      if (existing[0]) throw new ConflictError('Program already linked to this initiative');
+      if (existing[0]) throw ConflictError.refused('already_done');
 
       await db
         .insert(initiativeProgram)

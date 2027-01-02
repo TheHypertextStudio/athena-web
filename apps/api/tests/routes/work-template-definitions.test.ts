@@ -395,7 +395,7 @@ it('refuses stale, wrong-kind and archived draft edits without changing canonica
     [
       { expectedRevision: 9, definition: { ...definition, name: 'Stale overwrite' } },
       409,
-      'conflict',
+      'changed_elsewhere',
     ],
     [
       { expectedRevision: 0, definition: { ...definition, payload: { targetType: 'task' } } },
@@ -429,7 +429,7 @@ it('refuses stale, wrong-kind and archived draft edits without changing canonica
     }),
   });
   expect(refused.status).toBe(409);
-  expect(await refused.json()).toMatchObject({ code: 'conflict' });
+  expect(await refused.json()).toMatchObject({ code: 'template_archived' });
   expect(
     one(await schema.db.select().from(schema.template).where(eq(schema.template.id, row.id))),
   ).toEqual(archived);

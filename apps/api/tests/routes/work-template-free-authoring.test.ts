@@ -129,7 +129,7 @@ it('refuses narrowing a real base template to one team without changing its revi
     body: JSON.stringify({ expectedRevision: base.revision, offeredTeamIds: [f.teamId] }),
   });
   expect(response.status).toBe(409);
-  expect(await response.json()).toMatchObject({ code: 'conflict' });
+  expect(await response.json()).toMatchObject({ code: 'built_in_template' });
   expect(
     one(await schema.db.select().from(schema.template).where(eq(schema.template.id, base.id))),
   ).toEqual(before);

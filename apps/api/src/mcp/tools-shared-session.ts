@@ -23,7 +23,7 @@ export async function resolveSessionAction(
     const session = sessionRows[0];
     if (!session) throw new NotFoundError('Session not found');
     if (session.status !== 'awaiting_approval') {
-      throw new ConflictError('Session is not awaiting approval');
+      throw new ConflictError('Session is not awaiting approval', 'already_answered');
     }
 
     const pending = await tx
@@ -39,7 +39,8 @@ export async function resolveSessionAction(
       .orderBy(desc(sessionActivity.createdAt))
       .limit(1);
     const action = pending[0];
-    if (!action) throw new ConflictError('No proposed action awaiting approval');
+    if (!action)
+      throw new ConflictError('No proposed action awaiting approval', 'already_answered');
 
     await tx
       .update(sessionActivity)
@@ -127,7 +128,7 @@ export async function cancelSession(
   if (!session) throw new NotFoundError('Session not found');
   const terminal = ['completed', 'failed', 'canceled'];
   if (terminal.includes(session.status)) {
-    throw new ConflictError('Session is already in a terminal state');
+    throw new ConflictError('Session is already in a terminal state', 'athena_work_ended');
   }
   const [updated] = await db
     .update(agentSession)

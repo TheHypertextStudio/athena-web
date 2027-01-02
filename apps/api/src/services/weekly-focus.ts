@@ -124,7 +124,8 @@ export async function saveWeeklyFocusDraft(
             ),
           )
           .returning({ id: weeklyFocusWeek.id });
-  if (saved.length === 0) throw new ConflictError('The weekly focus changed before saving');
+  if (saved.length === 0)
+    throw new ConflictError('The weekly focus changed before saving', 'changed_elsewhere');
   return readWeeklyFocus(userId, input.weekStartDate);
 }
 
@@ -143,7 +144,10 @@ export async function acceptWeeklyFocus(
     )
     .limit(1);
   if (!row?.draft || row.revision !== input.expectedRevision) {
-    throw new ConflictError('Review the latest weekly objectives before accepting');
+    throw new ConflictError(
+      'Review the latest weekly objectives before accepting',
+      'changed_elsewhere',
+    );
   }
   await requireWeeklyOrgs(
     userId,
@@ -180,7 +184,8 @@ export async function acceptWeeklyFocus(
       and(eq(weeklyFocusWeek.id, row.id), eq(weeklyFocusWeek.revision, input.expectedRevision)),
     )
     .returning({ id: weeklyFocusWeek.id });
-  if (!saved) throw new ConflictError('The weekly focus changed before accepting');
+  if (!saved)
+    throw new ConflictError('The weekly focus changed before accepting', 'changed_elsewhere');
   return readWeeklyFocus(userId, input.weekStartDate);
 }
 
@@ -198,10 +203,11 @@ export async function checkInWeeklyObjective(
       and(eq(weeklyFocusWeek.hubId, hubId), eq(weeklyFocusWeek.weekStartDate, input.weekStartDate)),
     )
     .limit(1);
-  if (!row) throw new ConflictError('The weekly focus changed before this check-in');
+  if (!row)
+    throw new ConflictError('The weekly focus changed before this check-in', 'changed_elsewhere');
   const latest = row.accepted.at(-1);
   if (row.revision !== input.expectedRevision || !latest) {
-    throw new ConflictError('The weekly focus changed before this check-in');
+    throw new ConflictError('The weekly focus changed before this check-in', 'changed_elsewhere');
   }
   if (!latest.focus.objectives.some((item) => item.id === input.objectiveId)) {
     throw new NotFoundError('Objective not found');
@@ -221,6 +227,7 @@ export async function checkInWeeklyObjective(
       and(eq(weeklyFocusWeek.id, row.id), eq(weeklyFocusWeek.revision, input.expectedRevision)),
     )
     .returning({ id: weeklyFocusWeek.id });
-  if (!saved) throw new ConflictError('The weekly focus changed before this check-in');
+  if (!saved)
+    throw new ConflictError('The weekly focus changed before this check-in', 'changed_elsewhere');
   return readWeeklyFocus(userId, input.weekStartDate);
 }

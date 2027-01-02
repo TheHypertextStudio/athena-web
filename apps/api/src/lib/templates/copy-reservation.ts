@@ -109,7 +109,7 @@ async function existingReservation(
   fingerprint: string,
 ): Promise<TemplateCopyReservationResult> {
   if (bundle.requestFingerprint !== fingerprint || bundle.state === 'installing')
-    throw new ConflictError('Copy request changed');
+    throw new ConflictError('Copy request changed', 'changed_elsewhere');
   const entries = await tx
     .select()
     .from(workTemplateCopyEntry)

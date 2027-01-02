@@ -103,7 +103,7 @@ export async function completeTodayItem(
     );
     const completedState = sets.firstOfCategory('task', 'completed', row.work.teamId);
     /* v8 ignore next -- @preserve every set is required to keep a way to finish */
-    if (!completedState) throw new ConflictError('This workspace has no completed status');
+    if (!completedState) throw ConflictError.refused('no_completed_status');
 
     const now = new Date();
     const mutation = await writeTaskStateTransition(tx, {

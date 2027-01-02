@@ -70,11 +70,15 @@ class SourceReader {
     const source = loaded.source,
       key = copyIdentityKey(source.identity);
     if (this.sources.has(key)) return;
-    if (this.sources.size >= 100) throw new ConflictError('Choose at most 100 work definitions.');
+    if (this.sources.size >= 100)
+      throw new ConflictError('Choose at most 100 work definitions.', 'selection_too_large');
     this.sources.set(key, source);
     for (const reference of authoredCopyReferences(source)) {
       if (this.bindings.length >= 2000)
-        throw new ConflictError('This selection includes too many connections.');
+        throw new ConflictError(
+          'This selection includes too many connections.',
+          'selection_too_large',
+        );
       const target = await this.dependency(source, reference);
       this.bindings.push({
         source: source.identity,

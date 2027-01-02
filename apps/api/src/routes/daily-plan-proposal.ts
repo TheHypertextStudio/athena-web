@@ -230,7 +230,7 @@ export async function buildDailyProposal(
 ): Promise<z.input<typeof proposalOut>> {
   const revision = input.row?.revision ?? 0;
   if (input.expectedRevision !== undefined && input.expectedRevision !== revision)
-    throw new ConflictError('The planning draft changed before proposing');
+    throw new ConflictError('The planning draft changed before proposing', 'changed_elsewhere');
   const now = new Date(Math.ceil(Date.now() / 60_000) * 60_000);
   const started = performance.now();
   const cpuStarted = process.cpuUsage();

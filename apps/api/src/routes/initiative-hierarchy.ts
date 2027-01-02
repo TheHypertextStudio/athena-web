@@ -223,8 +223,7 @@ export function initiativeHierarchyDepth(
     let cursor: string | undefined = node;
     const visited = new Set<string>();
     while (cursor !== undefined) {
-      if (visited.has(cursor))
-        throw new ConflictError('Initiative hierarchy would contain a cycle');
+      if (visited.has(cursor)) throw ConflictError.refused('initiative_hierarchy_cycle');
       visited.add(cursor);
       cursor = parentByChild.get(cursor);
       if (cursor !== undefined) depth += 1;
@@ -264,7 +263,7 @@ export async function validateInitiativeHierarchyChange(
   database: HierarchyDatabase = db,
 ): Promise<HierarchyLinkRow[]> {
   if (input.parentInitiativeId === input.childInitiativeId) {
-    throw new ConflictError('An Initiative cannot be its own parent');
+    throw ConflictError.refused('initiative_hierarchy_cycle');
   }
 
   const [settingsRows, currentEdges] = await Promise.all([
@@ -317,7 +316,7 @@ export async function validateInitiativeHierarchyChange(
     throw new NotFoundError('Initiative not found');
   }
   if (existingParent) {
-    throw new ConflictError('Initiative already has a parent in this workspace');
+    throw ConflictError.refused('initiative_has_parent');
   }
 
   const projection = accessibleInitiativeHierarchyProjection(
@@ -338,9 +337,7 @@ export async function validateInitiativeHierarchyChange(
   ];
   const depth = initiativeHierarchyDepth(candidateEdges);
   if (depth > settings.initiativeMaxDepth) {
-    throw new ConflictError(
-      `Initiative hierarchy exceeds the workspace maximum depth of ${settings.initiativeMaxDepth}`,
-    );
+    throw ConflictError.refused('initiative_too_deep');
   }
   return currentEdges;
 }

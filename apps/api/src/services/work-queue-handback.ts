@@ -120,7 +120,7 @@ export async function replyToHandback({ userId, claimId, answer }: HandbackReply
       .set({ blockerAnswer: answer, blockerAnsweredBy: actorId, blockerAnsweredAt: new Date() })
       .where(and(eq(workClaim.id, claimId), isNull(workClaim.blockerAnsweredAt)))
       .returning({ id: workClaim.id });
-    if (!answered) throw new ConflictError('Someone already answered this');
+    if (!answered) throw new ConflictError('Someone already answered this', 'already_answered');
     const [row] = await tx
       .insert(comment)
       .values({

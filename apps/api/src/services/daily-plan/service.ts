@@ -162,9 +162,10 @@ export async function confirmDailyPlanDraft(
     .from(dailyPlanDay)
     .where(and(eq(dailyPlanDay.hubId, input.hubId), eq(dailyPlanDay.date, input.date)))
     .limit(1);
-  if (!existing?.draft) throw new ConflictError('No draft is ready to confirm');
+  if (!existing?.draft)
+    throw new ConflictError('No draft is ready to confirm', 'changed_elsewhere');
   if (input.expectedRevision !== undefined && input.expectedRevision !== existing.revision) {
-    throw new ConflictError('The planning draft changed before confirmation');
+    throw new ConflictError('The planning draft changed before confirmation', 'changed_elsewhere');
   }
   const confirmedDraft = existing.draft;
   await requireViewableTasks(input.userId, confirmedDraft.tasks);
@@ -191,7 +192,11 @@ export async function confirmDailyPlanDraft(
         ),
       )
       .returning();
-    if (!updated) throw new ConflictError('The planning draft changed before confirmation');
+    if (!updated)
+      throw new ConflictError(
+        'The planning draft changed before confirmation',
+        'changed_elsewhere',
+      );
     await projectAcceptedDailyPlan(tx, {
       hubId: input.hubId,
       date: input.date,

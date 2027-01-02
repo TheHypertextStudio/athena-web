@@ -150,7 +150,10 @@ function buildProjectFields(
     ext.removed ? 'canceled' : mapProjectCategory(ext.state),
   );
   if (status === undefined) {
-    throw new ConflictError('This workspace has no statuses to map an external project onto');
+    throw new ConflictError(
+      'This workspace has no statuses to map an external project onto',
+      'no_statuses',
+    );
   }
   const start = planningDatePatch(
     { date: ext.startDate ?? null, resolution: ext.startDateResolution ?? null },

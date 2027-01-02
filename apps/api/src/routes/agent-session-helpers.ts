@@ -369,11 +369,11 @@ export async function transitionLifecycle(
 
     let nextStatus: z.infer<typeof SessionStatus>;
     if (action === 'pause') {
-      if (current.status !== 'running') throw new ConflictError('Session is not running');
+      if (current.status !== 'running') throw ConflictError.refused('athena_not_running');
       nextStatus = 'awaiting_input';
     } else if (action === 'resume') {
       if (current.status !== 'awaiting_input') {
-        throw new ConflictError('Session is not awaiting input');
+        throw ConflictError.refused('athena_not_paused');
       }
       nextStatus = 'running';
     } else {
@@ -383,7 +383,7 @@ export async function transitionLifecycle(
         'canceled',
       ];
       if (terminal.includes(current.status)) {
-        throw new ConflictError('Session is already in a terminal state');
+        throw ConflictError.refused('athena_work_ended');
       }
       nextStatus = 'canceled';
     }

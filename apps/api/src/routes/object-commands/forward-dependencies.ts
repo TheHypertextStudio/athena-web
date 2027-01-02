@@ -82,7 +82,7 @@ async function insertDependencyEdge(
     objectKind === 'task'
       ? await taskCycleWouldClose(tx, orgId, operation.blockingId, operation.blockedId)
       : await projectCycleWouldClose(tx, orgId, operation.blockingId, operation.blockedId);
-  if (closesCycle) throw new ConflictError('Dependency would contain a cycle');
+  if (closesCycle) throw new ConflictError('Dependency would contain a cycle', 'dependency_cycle');
   if (objectKind === 'task') {
     await tx.insert(taskDependency).values({
       organizationId: orgId,
@@ -121,7 +121,8 @@ async function applyDependencyEdgeWrite(
       ),
     )
     .limit(1);
-  if (shouldExist && existing[0]) throw new ConflictError('Dependency edge already exists');
+  if (shouldExist && existing[0])
+    throw new ConflictError('Dependency edge already exists', 'already_done');
   if (!shouldExist && !existing[0]) throw new NotFoundError('Dependency edge not found');
 
   if (shouldExist) {

@@ -45,13 +45,14 @@ function rootFor(
   visiting: Set<string>,
 ): string {
   const source = sources.get(id);
-  if (!source || visiting.has(id)) throw new ConflictError('Process hierarchy changed');
+  if (!source || visiting.has(id))
+    throw new ConflictError('Process hierarchy changed', 'changed_elsewhere');
   if (!source.parentId || selected(source)) return id;
   visiting.add(id);
   const parentRoot = rootFor(source.parentId, sources, visiting);
   visiting.delete(id);
   const root = sources.get(parentRoot);
-  if (!root) throw new ConflictError('Process hierarchy changed');
+  if (!root) throw new ConflictError('Process hierarchy changed', 'changed_elsewhere');
   return selected(root) ? id : parentRoot;
 }
 async function loadSpecifications(tx: TemplateTransaction, organizationId: string, ids: string[]) {

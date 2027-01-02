@@ -182,7 +182,7 @@ export async function findLabelByName(orgId: string, name: string): Promise<Labe
 async function assertLabelNameFree(orgId: string, name: string, selfId?: string): Promise<number> {
   const existing = await orgLabels(orgId);
   if (existing.some((row) => row.id !== selfId && namedAs(row, name))) {
-    throw new ConflictError('A label with that name already exists');
+    throw new ConflictError('A label with that name already exists', 'name_in_use');
   }
   return existing.length;
 }
@@ -199,7 +199,7 @@ async function withUniqueNames<T>(message: string, write: () => Promise<T>): Pro
   try {
     return await write();
   } catch (err) {
-    if (hasSqlState(err, '23505')) throw new ConflictError(message);
+    if (hasSqlState(err, '23505')) throw new ConflictError(message, 'name_in_use');
     throw err;
   }
 }
@@ -218,6 +218,7 @@ async function newLabelTeam(orgId: string, input: LabelCreateInput): Promise<str
       input.teamId === null
         ? 'A new label is workspace-wide and cannot join a team-limited group'
         : 'A label must share its group’s team',
+      'label_group_team',
     );
   }
   return input.teamId;

@@ -7,25 +7,29 @@
 > `docs/superpowers/specs/2026-09-18-drafting-errors-canvas-task-detail-design.md`, Part 2. The
 > copy contract this builds on is `data-layer.md` §2.7.
 
-A failure is presented in exactly one of four ways, chosen by what happened, never by where the
-code happens to be. Nothing in product code paints error state on its own: no `text-error` class,
-no hand-rolled `role="alert"`, no red paragraph between two controls.
+A failed read or write is a notice, a region's own empty state, or a field error, chosen by what
+happened and never by where the code happens to be. It is never a block inserted into the page.
+Nothing in product code paints error state on its own: no `text-error` class, no hand-rolled
+`role="alert"`, no red paragraph between two controls.
 
 ## The taxonomy
 
-| Situation                                                                | Primitive                                                 | Where it appears               | Copy source                                  |
-| ------------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------ | -------------------------------------------- |
-| A value in one control is invalid, before or after a write               | `Field error=` or `FieldError` (`@docket/ui`)             | Under that control             | An application-owned string                  |
-| A write, action, dialog submit, inline edit, or optimistic change failed | A notice: `useApiMutation`'s default, or `presentFailure` | The notice stack, bottom-right | `failurePresentation` (code and status only) |
-| A region could not load and has nothing to show                          | `LoadFailure` (`components/feedback`)                     | In place of the region         | `failurePresentation` and `failureAction`    |
-| Part of a page failed while rows are still usable                        | `InlineBanner tone="critical"` with an action             | Above the rows, in flow        | An application-owned string                  |
-| A list inside an overlay (picker, palette) failed                        | `InlineBanner density="compact"`                          | Inside the overlay             | An application-owned string                  |
-| A write the offline queue has taken                                      | A neutral notice, from `useApiMutation`                   | The notice stack               | Fixed copy                                   |
-| The route itself crashed                                                 | The route's `error.tsx`                                   | The content region             | Fixed copy                                   |
+| Situation                                                                                        | Primitive                                       | Where it appears                   | Copy source                                  |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------- | ---------------------------------- | -------------------------------------------- |
+| A value in one control is invalid, before or after a write                                       | `Field error=` or `FieldError` (`@docket/ui`)   | Under that control                 | An application-owned string                  |
+| A write, action, dialog submit, inline edit, or optimistic change failed                         | `useApiMutation`'s default, or `presentFailure` | The notice stack, bottom-right     | `failurePresentation` (code and status only) |
+| A surface holds a failure in its own state                                                       | `FailureNotice` (`components/feedback`)         | The notice stack, while it stands  | `failureSentence` or `failureMessage`        |
+| A region could not load and has nothing to show                                                  | `LoadFailure` (`components/feedback`)           | In place of the region             | `failurePresentation` and `failureAction`    |
+| Part of a page failed while rows are still usable                                                | `PartialLoadNotice`                             | The notice stack, with "Try again" | An application-owned string                  |
+| A list inside an overlay (picker, palette) failed                                                | `OverlayFailureNotice`                          | The notice stack                   | An application-owned string                  |
+| A write the offline queue has taken                                                              | Nothing. The unsent changes bar lists it        | The unsent changes bar             | Fixed copy                                   |
+| A record is in a lasting bad state (a run that failed, a connection that expired, a payment due) | `InlineBanner`, on that record                  | With the record                    | An application-owned string                  |
+| The route itself crashed                                                                         | The route's `error.tsx`                         | The content region                 | Fixed copy                                   |
 
 The field case is the one sanctioned inline error, because it is about the control directly above
 it. Everything else leaves the flow of the page: a failed action becomes a notice, a failed read
-becomes the region's state.
+becomes the region's state. A lasting state of a record is content about that record, so it stays on
+it.
 
 ## The primitives
 
@@ -52,9 +56,12 @@ becomes the region's state.
   `size="panel"` fits a rail or a card. `QueryLoadFailure({ title, query, size? })` wires it to the
   one TanStack query that failed, and `RegionFrame` is the alert frame both share for any state that
   replaces a region.
-- **`InlineBanner`** keeps a partial failure in the page beside the rows a person can still use;
-  `density="compact"` fits an overlay list. `PartialLoadBanner({ title, onRetry, density?, children })`
-  is the banner with its "Try again" already wired.
+- **`FailureNotice({ title, detail?, action? })`** says a failure a surface keeps in state. It renders
+  nothing, and its notice leaves when it unmounts. Do not add it for a write made through
+  `useApiMutation`, which already says so. `PartialLoadNotice({ title, onRetry, children? })` is one
+  with "Try again" wired, and `OverlayFailureNotice` is one for pickers and the palette.
+- **`failureMessage(error, fallback)`** (`lib/failure-presentation`) is the one line for a surface
+  with room for one: the operation's sentence, then the reason the response gave.
 - **`FieldError`** is `Field`'s own error line, exported for a control `Field` cannot wrap.
 
 ## What is banned
@@ -63,6 +70,7 @@ becomes the region's state.
   policy test forbids reading `.message` in product code; the primitives above never do.
 - One generic sentence per operation ("Could not save."). Branch on the problem code; say what
   happened and what to do.
+- An `InlineBanner` for something that just failed or did not load.
 - Painting error state by hand: `text-error`, `bg-error`, `border-error`, or an intrinsic element
   with `role="alert"` outside `@docket/ui` and `components/feedback`. The ESLint rule
   `docket-ui/no-raw-error-text` enforces this across `apps/web/src`, `apps/admin/src`, and

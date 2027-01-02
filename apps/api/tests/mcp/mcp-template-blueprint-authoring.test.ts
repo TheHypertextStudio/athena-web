@@ -275,7 +275,7 @@ describe('MCP blueprint authoring', () => {
       },
     });
     expect(result.isError).toBe(true);
-    expect(errorText(result)).toContain('conflict');
+    expect(errorText(result)).toContain('changed_elsewhere');
     expect(await saved(draft.id)).toEqual(before);
   });
 

@@ -35,7 +35,7 @@ export async function moveRetainedOccurrence(
     .limit(1)
     .for('update');
   if (occurrence?.externalOccurrenceKey !== request.externalOccurrenceKey)
-    throw new ConflictError('Calendar occurrence binding changed');
+    throw new ConflictError('Calendar occurrence binding changed', 'changed_elsewhere');
   if (occurrence.scheduledFor === request.scheduledFor) return [];
   await authorizeRetainedOccurrence(tx, request);
   await tx

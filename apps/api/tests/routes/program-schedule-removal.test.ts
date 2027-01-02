@@ -31,7 +31,7 @@ describe('Program removal with independently owned recurring work', () => {
       }
       const response = await app.request(`/${fixture.program.id}`, { method: 'DELETE' });
       expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({ code: 'conflict' });
+      expect(await response.json()).toMatchObject({ code: 'program_has_history' });
       expect(
         await schema.db
           .select()

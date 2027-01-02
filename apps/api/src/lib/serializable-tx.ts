@@ -45,7 +45,7 @@ export async function serializableTx<T>(
     } catch (err) {
       if (isSerializationFailure(err) && attempt < maxAttempts) continue;
       if (isSerializationFailure(err)) {
-        throw new ConflictError('Concurrent update conflict, please retry');
+        throw new ConflictError('Concurrent update conflict, please retry', 'changed_elsewhere');
       }
       throw err;
     }

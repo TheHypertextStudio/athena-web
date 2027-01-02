@@ -320,7 +320,7 @@ describe('template proposal review', () => {
     );
     await expect(
       undoChangeSet(f.orgId, assertDefined(saved?.changeSetId), workScheduleUndoAccess(f.caller)),
-    ).rejects.toMatchObject({ code: 'conflict' });
+    ).rejects.toMatchObject({ code: 'undo_unavailable' });
     expect(await getTemplateProposalReview(f.caller, f.proposal.activityId)).toMatchObject({
       state: 'kept',
       definition: { name: 'Later work' },

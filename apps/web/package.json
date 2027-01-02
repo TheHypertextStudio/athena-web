@@ -47,6 +47,7 @@
     "@docket/markdown-tree": "workspace:*",
     "@docket/notifications": "workspace:*",
     "@docket/planning": "workspace:*",
+    "@docket/problems": "workspace:*",
     "@docket/service-worker": "workspace:*",
     "@docket/ui": "workspace:*",
     "@docket/work": "workspace:*",

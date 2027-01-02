@@ -226,6 +226,7 @@ Each item includes the provider's stable \`accountId\`, granted \`scopes\`, link
         if (identities.length <= 1 && passkeys.length === 0) {
           throw new ConflictError(
             'Add a passkey or another sign-in account before removing your last linked identity.',
+            'last_sign_in_method',
           );
         }
 

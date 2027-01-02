@@ -30,6 +30,6 @@ export async function resolveMissedScheduleOccurrence(
         ),
       )
       .returning({ id: processOccurrence.id });
-    if (!row) throw new ConflictError('The schedule decision changed.');
+    if (!row) throw new ConflictError('The schedule decision changed.', 'changed_elsewhere');
   });
 }

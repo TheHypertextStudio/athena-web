@@ -123,7 +123,7 @@ describe('calendar item relationships', () => {
       body: JSON.stringify({ targetItemId: target.id, role: 'related' }),
     });
     expect(duplicate.status).toBe(409);
-    expect((await body<{ code: string }>(duplicate)).code).toBe('conflict');
+    expect((await body<{ code: string }>(duplicate)).code).toBe('already_done');
 
     const self = await app.request(`/items/${source.id}/relations`, {
       method: 'POST',

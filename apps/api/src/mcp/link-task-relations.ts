@@ -121,7 +121,11 @@ export async function applySubtaskOf(request: RelationRequest): Promise<Relation
     if (remove ? child.parentTaskId !== to : child.parentTaskId === to) {
       return { child, row: child, cascades: [], changed: false };
     }
-    if (!remove && (await wouldCreateSubtaskCycle(tx, orgId, from, to))) throw new CycleError();
+    if (!remove && (await wouldCreateSubtaskCycle(tx, orgId, from, to)))
+      throw new CycleError(
+        'Reparenting would create a task hierarchy cycle',
+        'task_hierarchy_cycle',
+      );
 
     const updated = await tx
       .update(task)

@@ -106,7 +106,10 @@ async function loadPeople(orgId: string, sourceId: string, survivorId: string) {
   const survivor = rows.find((person) => person.id === survivorId);
   if (!source || survivor?.status !== 'active') throw new NotFoundError('Person not found');
   if (source.userId)
-    throw new ConflictError('The account-backed person must survive consolidation');
+    throw new ConflictError(
+      'The account-backed person must survive consolidation',
+      'account_person_must_stay',
+    );
   return { source, survivor };
 }
 
@@ -193,7 +196,10 @@ export async function consolidatePeople(
     )
       throw new NotFoundError('Person not found');
     if (sourceId === survivorId || source.userId)
-      throw new ConflictError('An account-backed person cannot be replaced');
+      throw new ConflictError(
+        'An account-backed person cannot be replaced',
+        'account_person_must_stay',
+      );
     const identities = await tx
       .select()
       .from(externalActor)
@@ -206,7 +212,10 @@ export async function consolidatePeople(
       .orderBy(externalActor.id)
       .for('update');
     if (confirmation.previewRevision !== consolidationRevision(source, survivor, identities))
-      throw new ConflictError('The people changed; review the consolidation again');
+      throw new ConflictError(
+        'The people changed; review the consolidation again',
+        'people_changed',
+      );
     const sourceWork = await repointPersonIdentities(tx, orgId, sourceId, survivorId);
     const work = await repointPersonWork(tx, orgId, sourceId, survivorId);
     const memberships = await repointPersonMemberships(tx, orgId, sourceId, survivorId);

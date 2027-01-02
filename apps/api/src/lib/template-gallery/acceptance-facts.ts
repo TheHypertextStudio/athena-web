@@ -73,7 +73,7 @@ export function requireGalleryRetryMatches(
     status.reviewFingerprint !== input.expectedReviewFingerprint ||
     status.choicesFingerprint !== input.choicesFingerprint
   )
-    throw new ConflictError('Copy request changed');
+    throw new ConflictError('Copy request changed', 'changed_elsewhere');
 }
 
 /**

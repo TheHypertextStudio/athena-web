@@ -175,7 +175,8 @@ export async function resolveWorkScheduleConflict(
       input: { date: payload.date, segments: payload.providerSegments },
       sourceUpdatedAt: change.providerUpdatedAt,
     });
-    if (!applied) throw new ConflictError('No work-schedule plan governs that date');
+    if (!applied)
+      throw new ConflictError('No work-schedule plan governs that date', 'no_schedule_that_day');
   } else {
     const binding = (
       await database
@@ -295,7 +296,8 @@ export async function setWorkScheduleException(
           .orderBy(desc(workSchedulePlan.effectiveFrom))
           .limit(1)
       )[0];
-      if (!plan) throw new ConflictError('No work-schedule plan governs that date');
+      if (!plan)
+        throw new ConflictError('No work-schedule plan governs that date', 'no_schedule_that_day');
       return persisted(
         (
           await transaction

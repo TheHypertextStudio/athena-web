@@ -92,15 +92,18 @@ async function acceptInvitationRow(
   inv: InvitationRow,
   session: NonNullable<AppEnv['Variables']['session']>,
 ): Promise<ActorRow> {
-  if (inv.status !== 'pending') throw new ConflictError('Invitation is no longer pending');
-  if (inv.expiresAt.getTime() < Date.now()) throw new ConflictError('Invitation has expired');
+  if (inv.status !== 'pending')
+    throw new ConflictError('Invitation is no longer pending', 'invitation_closed');
+  if (inv.expiresAt.getTime() < Date.now())
+    throw new ConflictError('Invitation has expired', 'invitation_expired');
 
   const existing = await tx
     .select({ id: actor.id })
     .from(actor)
     .where(and(eq(actor.organizationId, inv.organizationId), eq(actor.userId, session.user.id)))
     .limit(1);
-  if (existing[0]) throw new ConflictError('Already a member of this organization');
+  if (existing[0])
+    throw new ConflictError('Already a member of this organization', 'already_member');
 
   const [created] = inv.personActorId
     ? await tx
@@ -310,7 +313,11 @@ export async function createInvitation(
   const orgRows = await db.select().from(organization).where(eq(organization.id, orgId)).limit(1);
   const org = orgRows[0];
   if (!org) throw new NotFoundError('Organization not found');
-  if (org.isPersonal) throw new ConflictError('Cannot invite members into a personal organization');
+  if (org.isPersonal)
+    throw new ConflictError(
+      'Cannot invite members into a personal organization',
+      'personal_org_no_invites',
+    );
 
   const roleRows = await db
     .select()

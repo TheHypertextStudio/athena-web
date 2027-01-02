@@ -519,7 +519,10 @@ export const meAccountExportDownload: Hono<AppEnv> = new Hono<AppEnv>().get(
     // 404 when the export doesn't exist / isn't theirs; 409 when it exists but isn't downloadable.
     if (!row) throw new NotFoundError('Export not found.');
     if (row.status !== 'ready' || !row.blobKey) {
-      throw new ConflictError(NOT_READY_MESSAGE[row.status] ?? 'This export is not available.');
+      throw new ConflictError(
+        NOT_READY_MESSAGE[row.status] ?? 'This export is not available.',
+        'export_not_ready',
+      );
     }
     const bytes = await getContainer().blob.get(row.blobKey);
     if (!bytes) throw new NotFoundError('Export file is no longer available.');

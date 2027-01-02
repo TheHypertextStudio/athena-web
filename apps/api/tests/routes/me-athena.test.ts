@@ -1352,8 +1352,8 @@ describe('personal Athena routes', () => {
 
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({
-      code: 'conflict',
-      title: 'That change conflicts with the current state.',
+      code: 'athena_work_ended',
+      title: 'That Athena work has already ended.',
       status: 409,
     });
     const activities = await db
@@ -2144,8 +2144,8 @@ describe('personal Athena routes', () => {
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({
       status: 409,
-      code: 'conflict',
-      title: 'That change conflicts with the current state.',
+      code: 'needs_personal_workspace',
+      title: 'Create a personal workspace first.',
     });
   });
 

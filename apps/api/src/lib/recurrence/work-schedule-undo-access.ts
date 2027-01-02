@@ -52,7 +52,8 @@ function workReferences(entries: readonly StoredEntry[]): WorkReference[] {
     if (!['native_schedule_date_ownership', 'retained_date_ownership'].includes(entry.entityKind))
       continue;
     const stored = dateReference.safeParse(entry.after);
-    if (!stored.success) throw new ConflictError('Change can no longer be undone');
+    if (!stored.success)
+      throw new ConflictError('Change can no longer be undone', 'undo_unavailable');
     const ref = { kind: stored.data.workKind, id: stored.data.workId };
     refs.set(`${ref.kind}:${ref.id}`, ref);
   }

@@ -525,7 +525,7 @@ describe('phone number routes', () => {
       body: JSON.stringify({ code: '000000' }),
     });
     expect(wrong.status).toBe(409);
-    expect((await body<{ code: string }>(wrong)).code).toBe('conflict');
+    expect((await body<{ code: string }>(wrong)).code).toBe('code_wrong');
 
     const verified = await app.request(`/${created.phoneNumber.id}/verify`, {
       method: 'POST',
@@ -624,7 +624,7 @@ describe('phone number routes', () => {
       body: JSON.stringify({ code: CODE }),
     });
     expect(late.status).toBe(409);
-    expect((await body<{ code: string }>(late)).code).toBe('conflict');
+    expect((await body<{ code: string }>(late)).code).toBe('code_expired');
 
     // The number is still pending, so it can be rescued with a fresh code rather than re-added.
     const list = await body<{ items: PhoneNumberWire[] }>(await app.request('/'));

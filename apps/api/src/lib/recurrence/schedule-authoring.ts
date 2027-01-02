@@ -100,7 +100,7 @@ export async function prepareWorkScheduleRevisionCommand(
     .for('update')
     .limit(1);
   if (latest?.id !== input.expectedRevisionId)
-    throw new ConflictError('The schedule revision changed.');
+    throw new ConflictError('The schedule revision changed.', 'changed_elsewhere');
   const document = parseScheduleDocument(input.document);
   if (!latest.document) throw new ConflictError('The schedule revision requires conversion.');
   const savedDocument = parseScheduleDocument(latest.document);
@@ -169,7 +169,8 @@ async function prepareRevisionInput(
   const aliases = checkedPrivateRevisionSource(tx, caller, document, publication);
   if (input.ownerProgramId) await requireWorkAccess(tx, caller, 'program', input.ownerProgramId);
   const runDate = firstScheduleRunDate(trigger, input.effectiveFrom);
-  if (!runDate) throw new ConflictError('The selected cadence has no future run.');
+  if (!runDate)
+    throw new ConflictError('The selected cadence has no future run.', 'no_future_dates');
   const command = sourceRevisionId
     ? await prepareWorkScheduleRevisionCommand(tx, {
         organizationId: input.organizationId,
@@ -329,7 +330,7 @@ export async function reviseWorkSchedule(
       .orderBy(desc(recurrenceSeriesRevision.number))
       .limit(1);
     if (latest?.id !== input.expectedRevisionId)
-      throw new ConflictError('The schedule revision changed.');
+      throw new ConflictError('The schedule revision changed.', 'changed_elsewhere');
     const revision = await insertRevision(
       tx,
       { ...input, name: input.name ?? series.name, ownerProgramId: series.ownerProgramId },

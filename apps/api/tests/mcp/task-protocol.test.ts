@@ -245,7 +245,10 @@ describe('tasks/get', () => {
       { method: 'tasks/get', params: { taskId: created.task.taskId, ...DECLARES_TASKS } },
       DetailedTaskResult.extend({ error: z.looseObject({}).optional() }),
     );
-    expect(finalTask.error).toMatchObject({ message: 'echo_task asked to blow up' });
+    // The thrown text is internal; the caller is told what to do instead.
+    expect(finalTask.error).toMatchObject({
+      message: expect.stringContaining('Check whether the change was made') as string,
+    });
   });
 });
 

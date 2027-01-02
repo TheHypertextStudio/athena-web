@@ -75,7 +75,7 @@ export async function acceptReviewedTemplateCopy(
     const live = await loadTemplateCopyActor(tx, principal);
     const prepared = await prepare(tx, live);
     if (prepared.review.reviewFingerprint !== body.expectedReviewFingerprint)
-      throw new ConflictError('Review the current starting work.');
+      throw new ConflictError('Review the current starting work.', 'changed_elsewhere');
     const reserved = await reserveTemplateCopyBundleInTransaction(
       tx,
       principal,

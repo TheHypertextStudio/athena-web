@@ -125,7 +125,7 @@ export async function captureWorkTemplate(
 ): Promise<PrivateTemplateDraftResult> {
   const captured = await reviewedCapture(tx, input.actor, input.kind, input.id);
   if (captured.sourceSnapshotToken !== input.request.sourceSnapshotToken)
-    throw new ConflictError('Source work changed; review its capture again.');
+    throw new ConflictError('Source work changed; review its capture again.', 'changed_elsewhere');
   const live = await loadCreationActor(tx, input.actor.orgId, input.actor.actorId);
   const created = await createWorkTemplateInTransaction(
     tx,

@@ -95,7 +95,8 @@ export const calendarItemRelationRoutes = new Hono<AppEnv>()
           ),
         )
         .limit(1);
-      if (existing[0]) throw new ConflictError('Calendar items are already related');
+      if (existing[0])
+        throw new ConflictError('Calendar items are already related', 'already_done');
 
       const rows = await db
         .insert(calendarItemRelation)
@@ -108,7 +109,7 @@ export const calendarItemRelationRoutes = new Hono<AppEnv>()
         .onConflictDoNothing()
         .returning();
       const relation = rows[0];
-      if (!relation) throw new ConflictError('Calendar items are already related');
+      if (!relation) throw new ConflictError('Calendar items are already related', 'already_done');
       return created(c, CalendarItemRelationOut, toCalendarItemRelationOut(relation), null);
     },
   )

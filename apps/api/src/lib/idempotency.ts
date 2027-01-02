@@ -134,7 +134,7 @@ export async function completeIdempotencyInTransaction(
     )
     .returning({ key: apiIdempotencyReceipt.key });
   if (completed.length !== 1) {
-    throw new ConflictError('The idempotent request claim is no longer active');
+    throw new ConflictError('The idempotent request claim is no longer active', 'still_saving');
   }
 }
 
@@ -342,7 +342,7 @@ async function replayLegacyReceipt(
   if (prior.requestHash !== hash) throw new IdempotencyConflictError();
   if (prior.status === 'in_progress' || prior.responseStatus === null) {
     c.header('Retry-After', String(IN_PROGRESS_RETRY_AFTER_SECONDS));
-    throw new ConflictError('An earlier request with this key is still in flight');
+    throw new ConflictError('An earlier request with this key is still in flight', 'still_saving');
   }
   if (isReplayOwnerRequest(c.req.method, path)) {
     await assertCurrentObjectCommandReplayAccess(
@@ -461,7 +461,7 @@ export function idempotencyFor(receiptMode: IdempotencyReceiptMode): MiddlewareH
       if (prior.requestHash !== expectedHash) throw new IdempotencyConflictError();
       if (prior.status === 'in_progress' || prior.responseStatus === null) {
         c.header('Retry-After', String(IN_PROGRESS_RETRY_AFTER_SECONDS));
-        throw new ConflictError('An earlier request with this key is still in flight');
+        throw ConflictError.refused('still_saving');
       }
       if (isReplayOwnerRequest(c.req.method, path)) {
         await assertCurrentObjectCommandReplayAccess(
@@ -513,7 +513,7 @@ export function idempotencyFor(receiptMode: IdempotencyReceiptMode): MiddlewareH
         .where(and(identity, eq(apiIdempotencyReceipt.status, 'in_progress')))
         .returning({ claimId: apiIdempotencyReceipt.claimId });
       if (completed.length !== 1) {
-        throw new ConflictError('The idempotent request claim is no longer active');
+        throw new ConflictError('The idempotent request claim is no longer active', 'still_saving');
       }
       return;
     }

@@ -132,7 +132,7 @@ export async function getTemplateProposalReview(
 
 function requireReviewedRevision(row: Proposal, decision: TemplateReviewDecision): void {
   if (row.revision !== decision.expectedRevision)
-    throw new ConflictError('Proposal changed during review');
+    throw new ConflictError('Proposal changed during review', 'changed_elsewhere');
 }
 
 /** Settle the original action and Inbox notice in the transaction that performs the decision. */
@@ -152,7 +152,7 @@ async function settle(
       ),
     )
     .returning();
-  if (!saved) throw new ConflictError('Proposal changed during review');
+  if (!saved) throw new ConflictError('Proposal changed during review', 'changed_elsewhere');
   await tx
     .update(sessionActivity)
     .set({ approvalStatus: state === 'kept' ? 'applied' : 'rejected' })
@@ -206,13 +206,13 @@ async function keep(
   if (row.templateId && row.proposerActorId === caller.actorId) {
     const draft = await lockTemplate(tx, caller.orgId, row.templateId, caller.actorId);
     if (draft.draftRevision !== decision.expectedTemplateRevision)
-      throw new ConflictError('Template changed during review');
+      throw new ConflictError('Template changed during review', 'changed_elsewhere');
     if (
       draft.ownerActorId !== caller.actorId ||
       draft.scope !== 'personal' ||
       draft.publicationState !== 'draft'
     )
-      throw new ConflictError('Template is no longer a private draft');
+      throw new ConflictError('Template is no longer a private draft', 'changed_elsewhere');
     return {
       row: await settle(tx, row, 'kept', { templateRevision: draft.draftRevision }),
       effects: [],
@@ -263,7 +263,7 @@ async function undo(
     !checked.changeSetId ||
     (checked.proposerActorId !== caller.actorId && checked.state !== 'kept')
   )
-    throw new ConflictError('No reviewed draft to undo');
+    throw new ConflictError('No reviewed draft to undo', 'changed_elsewhere');
   await undoChangeSetAtomically(
     caller.orgId,
     checked.changeSetId,
@@ -295,7 +295,7 @@ async function requireReviewReady(tx: TemplateTransaction, row: Proposal): Promi
     .where(eq(sessionActivity.id, row.activityId))
     .for('update');
   if (!activity || activity.status === 'approved' || activity.status === 'executing')
-    throw new ConflictError('Template preparation is still running');
+    throw new ConflictError('Template preparation is still running', 'still_saving');
 }
 
 /** Execute one revision-bound review decision atomically and return the authoritative continuation. */
@@ -310,7 +310,8 @@ export async function decideTemplateProposal(
     const row = await checkedProposal(tx, caller, id);
     const target = decision.action === 'dismiss' ? 'dismissed' : 'kept';
     if (row.state === target) return { detail: await reviewDetail(tx, caller, row), effects: [] };
-    if (row.state !== 'pending') throw new ConflictError('Proposal has already been decided');
+    if (row.state !== 'pending')
+      throw new ConflictError('Proposal has already been decided', 'already_answered');
     await requireReviewReady(tx, row);
     requireReviewedRevision(row, decision);
     const saved =

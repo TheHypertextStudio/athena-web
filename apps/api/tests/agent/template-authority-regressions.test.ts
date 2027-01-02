@@ -199,7 +199,7 @@ describe('exact proposal decision snapshots', () => {
             });
       const interception = editBeforeDecision(changed.id, editedInput);
       try {
-        await expect(decide()).rejects.toMatchObject({ code: 'conflict' });
+        await expect(decide()).rejects.toMatchObject({ code: 'changed_elsewhere' });
       } finally {
         interception.mockRestore();
       }
@@ -242,7 +242,7 @@ describe('trusted template approval regressions', () => {
     try {
       await expect(
         editProposalInput(f.session.id, activity.id, { ...input, name: 'Unreviewed' }),
-      ).rejects.toMatchObject({ code: 'conflict' });
+      ).rejects.toMatchObject({ code: 'already_answered' });
     } finally {
       interception.mockRestore();
     }

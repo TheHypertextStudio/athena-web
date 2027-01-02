@@ -137,8 +137,9 @@ export async function lockPublicationClosure(
     current?.draftRevision !== row.draftRevision ||
     current.latestPublishedVersionId !== row.latestPublishedVersionId
   )
-    throw new ConflictError('Template selection changed');
+    throw new ConflictError('Template selection changed', 'changed_elsewhere');
   const checked = await publicationDefinitionIds(tx, current, definition, retainedVersionId);
-  if (!isDeepStrictEqual(checked, ids)) throw new ConflictError('Template selection changed');
+  if (!isDeepStrictEqual(checked, ids))
+    throw new ConflictError('Template selection changed', 'changed_elsewhere');
   return current;
 }

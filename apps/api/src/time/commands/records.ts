@@ -160,7 +160,7 @@ async function loadRepairableInterval(
     interval.endedAt === null ||
     (interval.source !== 'manual_entry' && interval.source !== 'reconstructed_entry')
   ) {
-    throw new ConflictError('Only completed manual time can be repaired');
+    throw new ConflictError('Only completed manual time can be repaired', 'time_entry_locked');
   }
   return interval;
 }
@@ -224,7 +224,7 @@ export async function repairHistoricalInterval(
     record.status !== 'closed' ||
     (record.captureSource !== 'manual' && record.captureSource !== 'reconstructed')
   ) {
-    throw new ConflictError('Only closed manual time can be repaired');
+    throw new ConflictError('Only closed manual time can be repaired', 'time_entry_locked');
   }
   const interval = await loadRepairableInterval(recordId, intervalId, hubId);
   const now = new Date();
@@ -252,7 +252,7 @@ export async function removeTimeRecord(userId: string, id: string): Promise<Time
     record.status !== 'closed' ||
     (record.captureSource !== 'manual' && record.captureSource !== 'reconstructed')
   ) {
-    throw new ConflictError('Only closed manual time can be removed');
+    throw new ConflictError('Only closed manual time can be removed', 'time_entry_locked');
   }
   const now = new Date();
   const [updated] = await db

@@ -86,6 +86,7 @@ export async function saveMcpContentReceipt(
     if (!hasSqlState(error, '23505')) throw error;
     throw new ConflictError(
       'A request with this retry key is already being saved. Retry the same request.',
+      'still_saving',
     );
   }
 }

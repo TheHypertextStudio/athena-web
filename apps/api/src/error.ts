@@ -130,6 +130,11 @@ export class ConflictError extends ApiError {
   constructor(message = 'Conflict', code: ProblemCode = 'conflict') {
     super(409, code, message);
   }
+
+  /** A refusal whose code already says everything, in the catalog's own sentence. */
+  static refused(code: ProblemCode): ConflictError {
+    return new ConflictError(publicProblemTitle(code), code);
+  }
 }
 
 /** 409 — a sealed integration credential can no longer be decrypted and must be reconnected. */
@@ -261,8 +266,11 @@ export class PreconditionFailedError extends ApiError {
 
 /** 409 — a dependency edge would create a cycle. */
 export class CycleError extends ApiError {
-  constructor(message = 'Operation would create a dependency cycle') {
-    super(409, 'dependency_cycle', message);
+  constructor(
+    message = 'Operation would create a dependency cycle',
+    code: ProblemCode = 'dependency_cycle',
+  ) {
+    super(409, code, message);
   }
 }
 
@@ -352,6 +360,7 @@ function toFieldIssue(issue: StandardSchemaV1.Issue): FieldIssue {
   const minimum = issueProp(issue, 'minimum');
   const maximum = issueProp(issue, 'maximum');
   const inclusive = issueProp(issue, 'inclusive');
+  const origin = issueProp(issue, 'origin');
   const values = issueProp(issue, 'values');
   return {
     code,
@@ -361,6 +370,7 @@ function toFieldIssue(issue: StandardSchemaV1.Issue): FieldIssue {
     ...(typeof minimum === 'number' ? { minimum } : {}),
     ...(typeof maximum === 'number' ? { maximum } : {}),
     ...(typeof inclusive === 'boolean' ? { inclusive } : {}),
+    ...(typeof origin === 'string' ? { origin } : {}),
     ...(Array.isArray(values) ? { options: values.map((value) => String(value)) } : {}),
   };
 }

@@ -31,7 +31,7 @@ function checkedConversionEntries(entries: readonly StoredEntry[]) {
     return kind.success ? [{ ...entry, kind: kind.data }] : [];
   });
   if (!work.length || work.length > 100 || entries.length !== work.length * 2)
-    throw new ConflictError('Conversion can no longer be undone.');
+    throw new ConflictError('Conversion can no longer be undone.', 'undo_unavailable');
   for (const entry of work) {
     if (
       entry.op !== 'update' ||
@@ -42,7 +42,7 @@ function checkedConversionEntries(entries: readonly StoredEntry[]) {
           label.op === 'update',
       )
     )
-      throw new ConflictError('Conversion can no longer be undone.');
+      throw new ConflictError('Conversion can no longer be undone.', 'undo_unavailable');
   }
   return work;
 }

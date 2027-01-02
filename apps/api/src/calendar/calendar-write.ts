@@ -434,7 +434,7 @@ function problemForReadOnlyReason(reason: CalendarItemPermission['readOnlyReason
         "This Google account hasn't granted calendar write access — reconnect with write permission to edit this event",
       );
     case 'conflict':
-      return new ConflictError('Resolve the conflict before editing this event');
+      return ConflictError.refused('calendar_conflict_open');
     case 'layer_access_role':
       return new CapabilityError('This calendar is not editable for your account role');
     case 'event_capability':

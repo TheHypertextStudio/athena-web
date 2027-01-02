@@ -103,7 +103,7 @@ export async function readSessionContext(
 
 /** Refuse an addition the caller may not make, or one the work has no room for. */
 async function assertCanAdd(access: ContextAccess): Promise<void> {
-  if (!access.live) throw new ConflictError('This work has ended.');
+  if (!access.live) throw new ConflictError('This work has ended.', 'athena_work_ended');
   if (!access.canAdd) throw new CapabilityError();
   const [held] = await db
     .select({ items: count() })
@@ -112,6 +112,7 @@ async function assertCanAdd(access: ContextAccess): Promise<void> {
   if ((held?.items ?? 0) >= SESSION_CONTEXT_ITEM_LIMIT) {
     throw new ConflictError(
       `This work already has ${String(SESSION_CONTEXT_ITEM_LIMIT)} items of context.`,
+      'context_full',
     );
   }
 }

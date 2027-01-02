@@ -108,7 +108,7 @@ describe('explicit conversion of labels into work identities', () => {
         requestId: crypto.randomUUID(),
         expectedReviewFingerprint: review.reviewFingerprint,
       }),
-    ).rejects.toMatchObject({ code: 'conflict' });
+    ).rejects.toMatchObject({ code: 'changed_elsewhere' });
     expect(
       one(await schema.db.select().from(schema.task).where(eq(schema.task.id, f.work.id)))
         .workTypeId,
@@ -141,7 +141,7 @@ describe('explicit conversion of labels into work identities', () => {
       .where(eq(schema.task.id, f.work.id));
     await expect(
       undoChangeSet(f.orgId, receipt.changeSetId, workScheduleUndoAccess(f.caller)),
-    ).rejects.toMatchObject({ code: 'conflict' });
+    ).rejects.toMatchObject({ code: 'undo_unavailable' });
     expect(await labels(f)).toEqual([f.unrelated.id]);
     expect(
       one(await schema.db.select().from(schema.task).where(eq(schema.task.id, f.work.id))),
@@ -195,7 +195,7 @@ describe('explicit conversion of labels into work identities', () => {
     const receipt = await confirm(f.caller, request);
     await expect(
       confirm(f.caller, { ...request, expectedReviewFingerprint: `sha256:${'0'.repeat(64)}` }),
-    ).rejects.toMatchObject({ code: 'conflict' });
+    ).rejects.toMatchObject({ code: 'changed_elsewhere' });
     await clearDocketPro(schema.db, schema, f.orgId);
     expect(await confirm(f.caller, request)).toEqual(receipt);
     const other = await fixture(),

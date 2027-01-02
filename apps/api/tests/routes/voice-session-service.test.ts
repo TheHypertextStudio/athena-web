@@ -142,7 +142,7 @@ describe('voice responder model ownership', () => {
         provider: 'openai-realtime',
         organizationId: person.orgId,
       }),
-    ).rejects.toMatchObject({ code: 'conflict' });
+    ).rejects.toMatchObject({ code: 'voice_needs_other_computer' });
     expect(
       await db
         .select()

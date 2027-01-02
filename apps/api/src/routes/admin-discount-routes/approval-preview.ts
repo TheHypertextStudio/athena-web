@@ -171,7 +171,8 @@ async function loadPreviewContext(
     .from(billingDiscountProgram)
     .where(eq(billingDiscountProgram.key, application.programKey))
     .limit(1);
-  if (!program?.active) throw new ConflictError('This discount program is not active');
+  if (!program?.active)
+    throw new ConflictError('This discount program is not active', 'program_inactive');
   const [currentAward] = await db
     .select()
     .from(billingDiscountAward)

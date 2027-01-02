@@ -235,7 +235,10 @@ async function authorizeExistingCalendarBinding(
     'manage',
   );
   if (current.binding.definitionId !== command.processDefinitionId)
-    throw new ConflictError('This calendar series already uses a different process');
+    throw new ConflictError(
+      'This calendar series already uses a different process',
+      'series_has_template',
+    );
 }
 
 /**

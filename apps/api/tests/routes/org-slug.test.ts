@@ -23,7 +23,7 @@ describe('resolveUniqueSlug', () => {
 
     await expect(resolveUniqueSlug('popular-name', false)).resolves.toBe('popular-name-61');
     await expect(resolveUniqueSlug('popular-name', true)).rejects.toMatchObject({
-      code: 'conflict',
+      code: 'public_name_taken',
     });
   });
 });

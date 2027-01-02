@@ -86,7 +86,7 @@ async function assertValidTaskParentChange(
     throw ownedValidation('A task cannot be its own parent', ['operation', 'parentId']);
   }
   if (await taskParentWouldCycleAny(tx, orgId, objectIds, parentId)) {
-    throw new ConflictError('Task hierarchy would contain a cycle');
+    throw new ConflictError('Task hierarchy would contain a cycle', 'task_hierarchy_cycle');
   }
 }
 
@@ -200,12 +200,13 @@ async function applyForwardTaskPropertyUpdate(
     property === 'state'
       ? await updateTaskStatuses(tx, orgId, writes)
       : ((await updateObjectPatches(tx, orgId, 'task', writes)) as (typeof task.$inferSelect)[]);
-  if (updatedRows.length !== writes.length) throw new ConflictError('Task changed during update');
+  if (updatedRows.length !== writes.length)
+    throw new ConflictError('Task changed during update', 'changed_elsewhere');
 
   const updatedById = new Map(updatedRows.map((row) => [row.id, row]));
   for (const write of writes) {
     const updated = updatedById.get(write.id);
-    if (!updated) throw new ConflictError('Task changed during update');
+    if (!updated) throw new ConflictError('Task changed during update', 'changed_elsewhere');
     if (property === 'state') {
       effects.taskStateMutations.push({ before: write.before, after: updated });
     } else {
@@ -380,7 +381,7 @@ async function applyForwardProjectPropertyUpdate(
           )
           .returning();
   if (updatedRows.length !== writes.length) {
-    throw new ConflictError('Project changed during update');
+    throw new ConflictError('Project changed during update', 'changed_elsewhere');
   }
   if (writes[0]?.statusChanged) {
     effects.projectStatusRows.push(...updatedRows);

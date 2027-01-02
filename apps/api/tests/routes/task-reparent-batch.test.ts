@@ -152,7 +152,7 @@ describe('atomic task reparenting', () => {
     );
 
     expect(response.status).toBe(409);
-    expect(((await response.json()) as { code: string }).code).toBe('dependency_cycle');
+    expect(((await response.json()) as { code: string }).code).toBe('task_hierarchy_cycle');
     expect(await parentOf(orgId, a)).toBe(null);
     expect(await parentOf(orgId, b)).toBe(null);
   });

@@ -313,7 +313,7 @@ A task cannot block itself, and a new relationship cannot create a dependency cy
         blocking: onPath ? pathTask : otherTask,
         blocked: onPath ? otherTask : pathTask,
       });
-      if (!added) throw new ConflictError('Dependency edge already exists');
+      if (!added) throw new ConflictError('Dependency edge already exists', 'already_done');
 
       return created(
         c,

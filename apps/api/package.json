@@ -57,6 +57,7 @@
     "@docket/markdown-tree": "workspace:*",
     "@docket/notifications": "workspace:*",
     "@docket/planning": "workspace:*",
+    "@docket/problems": "workspace:*",
     "@docket/work": "workspace:*",
     "@docket/work-graph": "workspace:*",
     "@electric-sql/pglite": "catalog:",

@@ -83,7 +83,7 @@ async function nextScope(
       : (body.ownerActorId ?? before.ownerActorId);
   const teamId = scope === 'team' ? (body.teamId ?? before.teamId) : null;
   if (before.latestPublishedVersionId && scope !== 'organization') {
-    throw new ConflictError('A published template cannot become private');
+    throw new ConflictError('A published template cannot become private', 'template_published');
   }
   await requireAssignableScope(actor, scope, ownerActorId, teamId, tx);
   return { scope, ownerActorId, teamId };
@@ -123,7 +123,7 @@ export async function updateTemplate(
         ? await lockPublicationClosure(tx, before, definition)
         : await lockTemplate(tx, orgId, id, actorId);
     if (locked.draftRevision !== before.draftRevision)
-      throw new ConflictError('Template draft changed');
+      throw new ConflictError('Template draft changed', 'changed_elsewhere');
     await prepareTemplateCopyScopePublication(tx, locked, actorId, scope.scope);
     const [draft] = await tx
       .update(template)
@@ -165,9 +165,10 @@ export async function deleteTemplate(
   if (pending) return archiveWorkTemplate(actor, id);
   const row = await serializableTx(async (tx) => {
     const locked = await lockTemplate(tx, orgId, id, actorId);
-    if (await templateDraftInUse(tx, orgId, id)) throw new ConflictError('Template is in use');
+    if (await templateDraftInUse(tx, orgId, id))
+      throw new ConflictError('Template is in use', 'template_in_use');
     if (locked.isBase || locked.latestPublishedVersionId)
-      throw new ConflictError('Template has been published');
+      throw new ConflictError('Template has been published', 'template_published');
     const [deleted] = await tx
       .delete(template)
       .where(and(eq(template.organizationId, orgId), eq(template.id, id)))

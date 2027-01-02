@@ -63,7 +63,8 @@ export async function saveTailoredRequest(
     );
     const context = await loadTailoringContext(caller, input, tx);
     const checked = fingerprint(caller, input, context);
-    if (checked !== input.fingerprint) throw new ConflictError('Saved context changed');
+    if (checked !== input.fingerprint)
+      throw new ConflictError('Saved context changed', 'changed_elsewhere');
     return recordTemplateSuggestion(tx, caller, {
       fingerprint: checked,
       metadata: { templateTailoring: { ...input } },

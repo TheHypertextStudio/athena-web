@@ -87,7 +87,7 @@ export const adminStaffRoutes = new Hono<AppEnv>()
         .from(staffUser)
         .where(eq(staffUser.userId, userId))
         .limit(1);
-      if (existing[0]) throw new ConflictError('User is already a staff member');
+      if (existing[0]) throw new ConflictError('User is already a staff member', 'staff_already');
       const inserted = await db.insert(staffUser).values({ userId, role }).returning();
       const staff = inserted[0];
       /* v8 ignore next -- @preserve defensive: insert always returns the inserted row */
@@ -120,7 +120,8 @@ export const adminStaffRoutes = new Hono<AppEnv>()
     async (c) => {
       const { id } = c.req.valid('param');
       const { staffUserId } = c.get('staffCtx');
-      if (id === staffUserId) throw new ConflictError('Cannot revoke your own staff access');
+      if (id === staffUserId)
+        throw new ConflictError('Cannot revoke your own staff access', 'staff_self');
       // A group-managed grant is owned by the Workspace sync, which re-creates it from group
       // membership within minutes. Deleting the row here would report success and then quietly
       // undo itself, so refuse and point at the change that actually sticks.
@@ -134,6 +135,7 @@ export const adminStaffRoutes = new Hono<AppEnv>()
       if (target?.managedBy === 'google_group') {
         throw new ConflictError(
           'This operator is provisioned from a Google Workspace group. Remove them from the group instead.',
+          'staff_from_group',
         );
       }
       const deleted = await db.delete(staffUser).where(eq(staffUser.id, id)).returning();

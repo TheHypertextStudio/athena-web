@@ -81,7 +81,7 @@ async function discover(
   retainedProof?: RetainedBlueprintResolutionProof,
 ): Promise<ResolvedBlueprintGraph> {
   if (selection.privateStructure && mode === 'publish')
-    throw new ConflictError('Template selection changed');
+    throw new ConflictError('Template selection changed', 'changed_elsewhere');
   const root = privateRoot(
     await readBlueprintPublication(tx, selection, {
       archived: mode === 'retained_schedule',
@@ -100,7 +100,7 @@ async function discover(
         ),
       )
       .limit(1);
-    if (!row) throw new ConflictError('Template selection changed');
+    if (!row) throw new ConflictError('Template selection changed', 'changed_elsewhere');
     await publicationDefinitionIds(tx, row, root.definition, retainedRootVersionId);
   }
   const read: BlueprintPublicationReader = (kind, reference, exactVersionId) =>
@@ -118,7 +118,8 @@ async function discover(
       { archived: true, draft: false },
     );
   if (retainedProof) {
-    if (mode !== 'retained_schedule') throw new ConflictError('Template selection changed');
+    if (mode !== 'retained_schedule')
+      throw new ConflictError('Template selection changed', 'changed_elsewhere');
     return resolveRetainedBlueprintCatalog(
       root,
       retainedResolutionManifest(tx, selection, retainedProof),
@@ -167,7 +168,8 @@ export async function readBlueprintClosure(
     .from(template)
     .where(and(eq(template.organizationId, selection.organizationId), inArray(template.id, ids)))
     .orderBy(asc(template.id));
-  if (definitions.length !== ids.length) throw new ConflictError('Template selection changed');
+  if (definitions.length !== ids.length)
+    throw new ConflictError('Template selection changed', 'changed_elsewhere');
   const offerings = await closureOfferings(tx, selection.organizationId, ids);
   const closure = {
     ...graph,
@@ -204,12 +206,12 @@ export async function lockBlueprintClosures(
   if (graphs.length === 0) return;
   const reads = graphs.map((graph) => {
     const read = closureReads.get(graph);
-    if (read?.tx !== tx) throw new ConflictError('Template selection changed');
+    if (read?.tx !== tx) throw new ConflictError('Template selection changed', 'changed_elsewhere');
     return read;
   });
   const orgId = reads[0]?.selection.organizationId;
   if (!orgId || reads.some((read) => read.selection.organizationId !== orgId))
-    throw new ConflictError('Template selection changed');
+    throw new ConflictError('Template selection changed', 'changed_elsewhere');
   const ids = [...new Set(graphs.flatMap(definitionIds))].sort();
   const locked = await tx
     .select({ id: template.id })
@@ -217,10 +219,11 @@ export async function lockBlueprintClosures(
     .where(and(eq(template.organizationId, orgId), inArray(template.id, ids)))
     .orderBy(asc(template.id))
     .for('update');
-  if (locked.length !== ids.length) throw new ConflictError('Template selection changed');
+  if (locked.length !== ids.length)
+    throw new ConflictError('Template selection changed', 'changed_elsewhere');
   for (const graph of graphs) {
     const read = closureReads.get(graph);
-    if (!read) throw new ConflictError('Template selection changed');
+    if (!read) throw new ConflictError('Template selection changed', 'changed_elsewhere');
     const checked = await readBlueprintClosure(
       tx,
       read.selection,
@@ -229,7 +232,7 @@ export async function lockBlueprintClosures(
       read.retainedProof,
     );
     if (checked.fingerprint !== graph.fingerprint)
-      throw new ConflictError('Template selection changed');
+      throw new ConflictError('Template selection changed', 'changed_elsewhere');
   }
 }
 

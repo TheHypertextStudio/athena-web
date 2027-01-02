@@ -188,6 +188,57 @@ describe('moving the view', () => {
   });
 });
 
+describe('going to what is chosen', () => {
+  const map = largeMap(6);
+  const home = homeCamera(map, VIEW);
+  const of = (level: string) => first(map.items.values(), (item) => item.level === level);
+  const middleOf = (item: ReturnType<typeof of>, camera: typeof home) => ({
+    x: (item.x + item.width / 2) * camera.zoom + camera.x,
+    y: (item.y + item.height / 2) * camera.zoom + camera.y,
+  });
+
+  it('puts the chosen Project in the same place as a chosen Task would be', () => {
+    const request = { map, camera: home, view: VIEW };
+    const [project, task] = [of('container'), of('task')];
+    const toProject = cameraForLevel({ ...request, level: 'containers', selectedId: project.id });
+    const toTask = cameraForLevel({ ...request, level: 'details', selectedId: task.id });
+
+    expect(middleOf(project, toProject).x).toBeCloseTo(middleOf(task, toTask).x);
+    expect(middleOf(project, toProject).y).toBeCloseTo(middleOf(task, toTask).y);
+  });
+
+  it('opens a team less closely than a Project', () => {
+    const team = cameraInto(of('group'), VIEW);
+
+    expect(levelAt(map, team.zoom)).toBe('containers');
+    expect(team.zoom).toBeLessThan(cameraInto(of('container'), VIEW).zoom);
+  });
+
+  it('shows the start of an item that is above and to the left of the view', () => {
+    const task = of('task');
+    const inside = cameraInto(task, VIEW);
+    const moved = cameraShowing(task, { ...inside, x: inside.x - 3000, y: inside.y - 3000 }, VIEW);
+
+    expect(task.x * moved.zoom + moved.x).toBeCloseTo(VIEW.insets.left);
+    expect(task.y * moved.zoom + moved.y).toBeCloseTo(VIEW.insets.top);
+  });
+});
+
+describe('a graph with no work', () => {
+  it('opens at its real size, with nothing to go to', () => {
+    const map = largeMap(0);
+    const home = homeCamera(map, VIEW);
+
+    expect(home).toEqual({ x: 0, y: 0, zoom: 1 });
+    expect(wholeCamera(map, VIEW)).toEqual(home);
+    for (const level of ['containers', 'tasks', 'details'] as const) {
+      expect(cameraForLevel({ map, level, camera: home, view: VIEW, selectedId: null })).toEqual(
+        home,
+      );
+    }
+  });
+});
+
 describe('dependency lines', () => {
   const box = (x: number, y: number) => ({ x, y, width: 100, height: 40 });
   const line = (from: ReturnType<typeof box>, to: ReturnType<typeof box>) =>

@@ -136,6 +136,19 @@ twice, and that disabling the channel cancels queued authority. Report provider 
 recipient delivery separately. Local captures, signed fixture callbacks and a green deployment do
 not establish mailbox delivery.
 
+Studio-facing failure visibility and outbox auditing:
+
+- `admin.clearthedocket.com/status` reports **Transactional email** and **Athena email** under both
+  **Dependencies** (derived from the last hour of real traffic) and **Background work** (24-hour
+  failure counts). Every non-local mailer wraps its transport with `observeMailer`
+  (`apps/api/src/services/mail-observability.ts`), recording closed `service_probe` outcomes under
+  `email_send` with zero recipient addresses, subjects, or provider text. Athena email failures
+  read `failed`, `bounced`, and `uncertain` rows directly from `athena_mail_outbox`.
+- `admin.clearthedocket.com/athena` displays live all-time `athena_mail_outbox` counts (**Waiting**,
+  **Needs attention**, **Sent**, **Canceled**) and the oldest queued timestamp.
+- From a shell with `DATABASE_URL`, run `pnpm exec tsx scripts/athena-mail-outbox-audit.ts` for a
+  read-only JSON count summary with zero PII or message bodies.
+
 ### Manual Lattice acceptance audit
 
 The `Lattice acceptance audit` workflow reuses the production environment's deployment WIF identity

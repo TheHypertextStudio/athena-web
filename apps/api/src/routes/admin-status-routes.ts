@@ -255,7 +255,7 @@ export const adminStatusRoutes = new Hono<AppEnv>().get(
 
 **Method.** \`http\` services answer a health endpoint, \`database\` is queried directly, and \`derived\` dependencies are read from the ledger of real traffic already sent to that provider — which detects a provider failing real requests, where a synthetic ping cannot.
 
-**Jobs.** Failure counts over the last ${String(JOB_WINDOW_HOURS)} hours from the ledgers that already record background work: connector syncs, agent runs and dispatch, search indexing, command effects, and billing provider sync.
+**Jobs.** Failure counts over the last ${String(JOB_WINDOW_HOURS)} hours from the ledgers that already record background work: connector syncs, agent runs and dispatch, search indexing, command effects, billing provider sync, transactional email, and Athena email.
 
 **Failure reasons.** A closed, application-owned set. Provider and exception text is never stored and never returned.
 

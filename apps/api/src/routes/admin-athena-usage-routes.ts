@@ -10,14 +10,20 @@
  * ours to ask — so a token total on its own cannot distinguish light use from work we simply cannot
  * see. Reporting the measured count beside it is what keeps the number honest.
  */
-import { agentSession, agentSessionRun, db } from '@docket/db';
+import { agentSession, agentSessionRun, athenaMailOutbox, db } from '@docket/db';
 import { count, eq, gte, sql, type SQL } from 'drizzle-orm';
 import { Hono } from 'hono';
 
-import { AdminAthenaUsageOut, type AdminTokenTotals, type AdminUsageSlice } from '../admin-dto';
+import {
+  AdminAthenaUsageOut,
+  type AdminAthenaMailOutboxCounts,
+  type AdminTokenTotals,
+  type AdminUsageSlice,
+} from '../admin-dto';
 import type { AppEnv } from '../context';
 import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
+import { instantOf } from '../services/work-ledgers';
 
 /** How far back the report covers. */
 const USAGE_WINDOW_HOURS = 24 * 30;
@@ -118,7 +124,7 @@ export const adminAthenaUsageRoutes = new Hono<AppEnv>().get(
   async (c) => {
     const since = new Date(Date.now() - USAGE_WINDOW_HOURS * 60 * 60 * 1000);
 
-    const [totals, byModel, bySurface, byKind] = await Promise.all([
+    const [totals, byModel, bySurface, byKind, mailOutbox] = await Promise.all([
       db
         .select({
           runs: count(),
@@ -131,6 +137,7 @@ export const adminAthenaUsageRoutes = new Hono<AppEnv>().get(
       sliceBy(agentSessionRun.model, since),
       sliceBy(sql`${agentSession.executionSurface}`, since),
       sliceBy(sql`${agentSession.kind}`, since),
+      readMailOutboxCounts(),
     ]);
 
     const headline = totals[0];
@@ -146,6 +153,40 @@ export const adminAthenaUsageRoutes = new Hono<AppEnv>().get(
       byModel,
       bySurface,
       byKind,
+      mailOutbox,
     });
   },
 );
+
+async function readMailOutboxCounts(): Promise<AdminAthenaMailOutboxCounts> {
+  const rows = await db
+    .select({
+      status: athenaMailOutbox.status,
+      total: count(),
+      oldestAt: sql<string | Date | null>`min(${athenaMailOutbox.createdAt})`,
+    })
+    .from(athenaMailOutbox)
+    .groupBy(athenaMailOutbox.status);
+
+  const byStatus = new Map(rows.map((row) => [row.status, row.total]));
+  const oldestQueuedAt = rows
+    .filter((row) => row.status === 'queued' || row.status === 'sending')
+    .reduce<Date | null>((earliest, row) => earlierDate(earliest, instantOf(row.oldestAt)), null);
+  const countOf = (status: string): number => byStatus.get(status) ?? 0;
+
+  return {
+    queued: countOf('queued'),
+    sending: countOf('sending'),
+    failed: countOf('failed'),
+    bounced: countOf('bounced'),
+    uncertain: countOf('uncertain'),
+    sent: countOf('sent'),
+    canceled: countOf('canceled'),
+    oldestQueuedAt: oldestQueuedAt?.toISOString() ?? null,
+  };
+}
+
+function earlierDate(current: Date | null, candidate: Date | null): Date | null {
+  if (!candidate) return current;
+  return !current || candidate < current ? candidate : current;
+}

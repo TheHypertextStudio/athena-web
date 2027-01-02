@@ -111,6 +111,26 @@ function UsageReport({ usage }: { readonly usage: AdminAthenaUsage }): JSX.Eleme
         ) : null}
       </AdminSection>
 
+      <AdminSection
+        title="Athena email outbox"
+        description="All-time outbound Athena mail counts by delivery state."
+      >
+        <Row gap={6} className="flex-wrap">
+          <Total label="Waiting" value={usage.mailOutbox.queued + usage.mailOutbox.sending} />
+          <Total
+            label="Needs attention"
+            value={usage.mailOutbox.failed + usage.mailOutbox.bounced + usage.mailOutbox.uncertain}
+          />
+          <Total label="Sent" value={usage.mailOutbox.sent} />
+          <Total label="Canceled" value={usage.mailOutbox.canceled} />
+        </Row>
+        {usage.mailOutbox.oldestQueuedAt ? (
+          <Text as="p" token="body-medium" tone="muted">
+            {`Oldest waiting message queued at ${usage.mailOutbox.oldestQueuedAt}.`}
+          </Text>
+        ) : null}
+      </AdminSection>
+
       <AdminSection title="By model">
         <SliceList slices={usage.byModel} />
       </AdminSection>

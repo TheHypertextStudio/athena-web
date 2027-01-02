@@ -198,4 +198,59 @@ describe('Athena usage', () => {
     const usage = await readUsage(userId);
     expect(sliceOf(usage.byModel, 'unknown')?.runs).toBeGreaterThan(0);
   });
+
+  it('reports Athena mail outbox counts and oldest waiting timestamp', async () => {
+    const userId = await makeStaff();
+    const u = uniq();
+    const [owner] = await db
+      .insert(schema.user)
+      .values({ name: `Mail ${u}`, email: `mail-${u}@example.com` })
+      .returning({ id: schema.user.id });
+    const ownerUserId = assertDefined(owner).id;
+    const [mailbox] = await db
+      .insert(schema.athenaMailbox)
+      .values({ ownerUserId, key: `outbox-${u}` })
+      .returning({ id: schema.athenaMailbox.id });
+    const mailboxId = assertDefined(mailbox).id;
+    const olderQueued = new Date('2026-12-01T00:00:00.000Z');
+    await db.insert(schema.athenaMailOutbox).values([
+      {
+        ownerUserId,
+        mailboxId,
+        channelRevision: 1,
+        toAddress: 'owner@example.com',
+        subject: 'Queued old',
+        bodyText: 'body',
+        status: 'queued',
+        createdAt: olderQueued,
+      },
+      {
+        ownerUserId,
+        mailboxId,
+        channelRevision: 1,
+        toAddress: 'owner@example.com',
+        subject: 'Failed send',
+        bodyText: 'body',
+        status: 'failed',
+      },
+      {
+        ownerUserId,
+        mailboxId,
+        channelRevision: 1,
+        toAddress: 'owner@example.com',
+        subject: 'Uncertain send',
+        bodyText: 'body',
+        status: 'uncertain',
+      },
+    ]);
+
+    const usage = await readUsage(userId);
+    expect(usage.mailOutbox.queued).toBeGreaterThanOrEqual(1);
+    expect(usage.mailOutbox.failed).toBeGreaterThanOrEqual(1);
+    expect(usage.mailOutbox.uncertain).toBeGreaterThanOrEqual(1);
+    expect(usage.mailOutbox.oldestQueuedAt).not.toBeNull();
+    expect(new Date(assertDefined(usage.mailOutbox.oldestQueuedAt)).getTime()).toBeLessThanOrEqual(
+      olderQueued.getTime(),
+    );
+  });
 });

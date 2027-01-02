@@ -199,6 +199,20 @@ export const PROBE_TARGETS: readonly ProbeTarget[] = [
     method: 'derived',
     ledger: ledger('connector_sync'),
   },
+  {
+    key: 'email',
+    label: 'Transactional email',
+    kind: 'dependency',
+    method: 'derived',
+    ledger: ledger('transactional_email'),
+  },
+  {
+    key: 'athena_mail',
+    label: 'Athena email',
+    kind: 'dependency',
+    method: 'derived',
+    ledger: ledger('athena_mail'),
+  },
 ];
 
 /**

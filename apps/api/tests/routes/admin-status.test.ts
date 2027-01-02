@@ -149,11 +149,70 @@ describe('service status board', () => {
       'search_index',
       'command_effects',
       'billing_sync',
+      'transactional_email',
+      'athena_mail',
     ]);
     for (const job of board.jobs) {
       expect(job.failures).toBeLessThanOrEqual(job.total);
     }
     expect(board.jobWindowHours).toBeGreaterThan(0);
+  });
+
+  it('counts failed transactional email probes and athena mail outbox failures', async () => {
+    const userId = await makeStaff();
+    await recordProbe('email_send', 'up', 0.25);
+    await recordProbe('email_send', 'down', 0.1);
+
+    const [owner] = await db
+      .insert(schema.user)
+      .values({ name: 'Mail Owner', email: `mail-owner-${uniq()}@example.com` })
+      .returning({ id: schema.user.id });
+    const ownerUserId = assertDefined(owner).id;
+    const [mailbox] = await db
+      .insert(schema.athenaMailbox)
+      .values({
+        ownerUserId,
+        key: `k-${uniq()}`,
+      })
+      .returning({ id: schema.athenaMailbox.id });
+    const mailboxId = assertDefined(mailbox).id;
+    await db.insert(schema.athenaMailOutbox).values([
+      {
+        ownerUserId,
+        mailboxId,
+        channelRevision: 1,
+        toAddress: 'owner@example.com',
+        subject: 'Reply 1',
+        bodyText: 'ok',
+        status: 'sent',
+      },
+      {
+        ownerUserId,
+        mailboxId,
+        channelRevision: 1,
+        toAddress: 'owner@example.com',
+        subject: 'Reply 2',
+        bodyText: 'failed',
+        status: 'failed',
+      },
+      {
+        ownerUserId,
+        mailboxId,
+        channelRevision: 1,
+        toAddress: 'owner@example.com',
+        subject: 'Reply 3',
+        bodyText: 'bounced',
+        status: 'bounced',
+      },
+    ]);
+
+    const board = await readStatus(userId);
+    const emailJob = assertDefined(board.jobs.find((job) => job.key === 'transactional_email'));
+    const athenaMailJob = assertDefined(board.jobs.find((job) => job.key === 'athena_mail'));
+    expect(emailJob.failures).toBeGreaterThanOrEqual(1);
+    expect(emailJob.total).toBeGreaterThanOrEqual(2);
+    expect(athenaMailJob.failures).toBeGreaterThanOrEqual(2);
+    expect(athenaMailJob.total).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps the board readable when a stored reason is not one it recognises', async () => {

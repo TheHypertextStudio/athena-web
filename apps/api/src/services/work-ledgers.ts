@@ -15,13 +15,17 @@
 import {
   agentSessionDispatch,
   agentSessionRun,
+  athenaMailOutbox,
   billingProviderSync,
   db,
   objectCommandEffectJob,
   searchIndexJob,
+  serviceProbe,
   syncRun,
 } from '@docket/db';
-import { count, gte, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+
+import { TRANSACTIONAL_EMAIL_PROBE_KEY } from './mail-observability';
 
 /** One table that records attempts at some background work. */
 export interface WorkLedger {
@@ -33,6 +37,10 @@ export interface WorkLedger {
   readonly status: AnyColumn;
   /** The column carrying when the attempt happened. */
   readonly at: AnyColumn;
+  /** Outcome values counted as failures; defaults to `['failed']`. */
+  readonly failedStatuses?: readonly string[];
+  /** Optional row filter when one table backs multiple ledgers. */
+  readonly where?: SQL;
 }
 
 /** Every ledger, in the order an operator should read them. */
@@ -72,6 +80,21 @@ export const WORK_LEDGERS = [
     label: 'Billing provider sync',
     status: billingProviderSync.status,
     at: billingProviderSync.updatedAt,
+  },
+  {
+    key: 'transactional_email',
+    label: 'Transactional email',
+    status: serviceProbe.outcome,
+    at: serviceProbe.checkedAt,
+    failedStatuses: ['down'],
+    where: eq(serviceProbe.serviceKey, TRANSACTIONAL_EMAIL_PROBE_KEY),
+  },
+  {
+    key: 'athena_mail',
+    label: 'Athena email',
+    status: athenaMailOutbox.status,
+    at: athenaMailOutbox.createdAt,
+    failedStatuses: ['failed', 'bounced', 'uncertain'],
   },
 ] as const satisfies readonly WorkLedger[];
 
@@ -119,7 +142,14 @@ export interface LedgerWindow {
  * @returns what the ledger recorded.
  */
 export async function readLedgerWindow(ledger: WorkLedger, since: Date): Promise<LedgerWindow> {
-  const failed: SQL = sql`${ledger.status} = ${FAILED}`;
+  const statuses = ledger.failedStatuses ?? [FAILED];
+  const failed: SQL =
+    statuses.length === 1
+      ? sql`${ledger.status} = ${statuses[0]}`
+      : inArray(ledger.status, [...statuses]);
+  const windowPredicate = ledger.where
+    ? and(gte(ledger.at, since), ledger.where)
+    : gte(ledger.at, since);
   const rows = await db
     .select({
       total: count(),
@@ -127,7 +157,7 @@ export async function readLedgerWindow(ledger: WorkLedger, since: Date): Promise
       lastFailureAt: sql<string | Date | null>`max(${ledger.at}) filter (where ${failed})`,
     })
     .from(ledger.status.table)
-    .where(gte(ledger.at, since));
+    .where(windowPredicate);
 
   const row = rows[0];
   return {

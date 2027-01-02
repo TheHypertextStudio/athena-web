@@ -58,6 +58,7 @@ import type { TaskSynthesizer } from '@docket/work/task-drafting';
 
 import { buildBlobStore } from './container-blob-store';
 import { toAppRuntimeEnv, type AppRuntimeEnv } from './container-runtime-env';
+import { observeMailer } from './services/mail-observability';
 import {
   CapturePhoneVerificationProvider,
   type PhoneVerificationProvider,
@@ -402,7 +403,7 @@ function connectorApiBase(
 }
 
 function buildMailer(runtimeEnv: AppRuntimeEnv): Mailer {
-  return buildMailerFromEnv({
+  const mailer = buildMailerFromEnv({
     APP_MODE: runtimeEnv.APP_MODE ?? 'production',
     ...(runtimeEnv.RESEND_API_KEY ? { RESEND_API_KEY: runtimeEnv.RESEND_API_KEY } : {}),
     ...(runtimeEnv.SMTP_HOST ? { SMTP_HOST: runtimeEnv.SMTP_HOST } : {}),
@@ -414,6 +415,7 @@ function buildMailer(runtimeEnv: AppRuntimeEnv): Mailer {
     ...(runtimeEnv.MAIL_SUPPORT_FROM ? { MAIL_SUPPORT_FROM: runtimeEnv.MAIL_SUPPORT_FROM } : {}),
     ...(runtimeEnv.MAIL_SECURITY_FROM ? { MAIL_SECURITY_FROM: runtimeEnv.MAIL_SECURITY_FROM } : {}),
   });
+  return localMode(runtimeEnv) ? mailer : observeMailer(mailer);
 }
 
 /**

@@ -158,4 +158,61 @@ describe('service probes', () => {
       .where(eq(schema.serviceProbe.serviceKey, 'retention-probe'));
     expect(left).toHaveLength(0);
   });
+
+  it('derives transactional email and Athena email health from real send records', async () => {
+    await db.insert(schema.serviceProbe).values([
+      {
+        serviceKey: 'email_send',
+        outcome: 'up',
+        latencyMs: 25,
+        statusCode: 200,
+        reason: null,
+        checkedAt: new Date(),
+      },
+      {
+        serviceKey: 'email_send',
+        outcome: 'down',
+        latencyMs: 40,
+        statusCode: 503,
+        reason: 'bad_status',
+        checkedAt: new Date(),
+      },
+    ]);
+
+    const suffix = `${Date.now().toString(36)}probe`;
+    const [owner] = await db
+      .insert(schema.user)
+      .values({ name: 'Probe Mail Owner', email: `probe-mail-${suffix}@example.com` })
+      .returning({ id: schema.user.id });
+    const ownerUserId = assertDefined(owner).id;
+    const [mailbox] = await db
+      .insert(schema.athenaMailbox)
+      .values({ ownerUserId, key: `probe-${suffix}` })
+      .returning({ id: schema.athenaMailbox.id });
+    await db.insert(schema.athenaMailOutbox).values({
+      ownerUserId,
+      mailboxId: assertDefined(mailbox).id,
+      channelRevision: 1,
+      toAddress: 'owner@example.com',
+      subject: 'Private subject must not leak',
+      bodyText: 'secret body',
+      status: 'failed',
+      errorCode: 'provider_rejected',
+    });
+
+    const emailTarget = assertDefined(PROBE_TARGETS.find((target) => target.key === 'email'));
+    const athenaMailTarget = assertDefined(
+      PROBE_TARGETS.find((target) => target.key === 'athena_mail'),
+    );
+
+    const emailResult = await probeOne(emailTarget, unreachable);
+    const athenaMailResult = await probeOne(athenaMailTarget, unreachable);
+
+    expect(emailResult.outcome).toBe('degraded');
+    expect(emailResult.reason).toBe('recent_failures');
+    expect(athenaMailResult.outcome).toBe('down');
+    expect(athenaMailResult.reason).toBe('recent_failures');
+    expect(JSON.stringify([emailResult, athenaMailResult])).not.toContain('Private subject');
+    expect(JSON.stringify([emailResult, athenaMailResult])).not.toContain('secret body');
+  });
 });

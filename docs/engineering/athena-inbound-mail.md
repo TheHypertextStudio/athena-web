@@ -217,6 +217,15 @@ acknowledgment and separate receiving-API hydration. API tests under
 continuations, approvals, revocation, retries, loop prevention and delivery reconciliation. Tests
 use deterministic model/provider adapters; they do not claim real email delivery.
 
+### Studio observability
+
+- `admin.clearthedocket.com/status` shows **Athena email** derived from `athena_mail_outbox`
+  (`failed`, `bounced`, and `uncertain` count as failures) alongside **Transactional email**
+  (`email_send` probes written by `observeMailer` in `apps/api/src/services/mail-observability.ts`).
+- `admin.clearthedocket.com/athena` displays live all-time `athena_mail_outbox` counts and the
+  oldest waiting timestamp; `scripts/athena-mail-outbox-audit.ts` prints the same aggregate JSON
+  inside a read-only transaction with zero PII or message bodies.
+
 ### Attachment retention
 
 Supported attachment bytes remain private for the lifetime of their received message. Disabling

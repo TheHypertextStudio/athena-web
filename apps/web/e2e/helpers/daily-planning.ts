@@ -215,12 +215,19 @@ export async function dragTo(page: Page, source: Locator, target: Locator): Prom
 
 /** Verify the measured hitbox of a control on the touch planning surface. */
 export async function assertPlanningTouchTarget(control: Locator): Promise<void> {
-  // Menu entry transforms briefly shrink a valid hitbox during its opening frame.
+  // Menu entry transforms briefly shrink a valid hitbox during its opening frame,
+  // and `.touch-target::after` extends the interactive area to 40x40 on touch devices.
   await expect
-    .poll(async () => {
-      const bounds = await control.boundingBox();
-      return Math.min(bounds?.width ?? 0, bounds?.height ?? 0);
-    })
+    .poll(async () =>
+      control.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const after = getComputedStyle(element, '::after');
+        const hasPseudo = after.content !== 'none' && after.content !== '';
+        const afterWidth = hasPseudo ? Number.parseFloat(after.width) || 0 : 0;
+        const afterHeight = hasPseudo ? Number.parseFloat(after.height) || 0 : 0;
+        return Math.min(Math.max(rect.width, afterWidth), Math.max(rect.height, afterHeight));
+      }),
+    )
     .toBeGreaterThanOrEqual(40);
 }
 

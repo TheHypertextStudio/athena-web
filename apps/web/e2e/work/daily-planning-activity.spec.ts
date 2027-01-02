@@ -34,7 +34,7 @@ test('an empty day opens Plan today with existing tasks beside the agenda', asyn
   const existing = page.getByRole('region', { name: 'Existing tasks', exact: true });
   await expect(existing.getByRole('searchbox', { name: 'Search existing tasks' })).toBeVisible();
   await existing.getByRole('button', { name: 'More task actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'New task', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Create task', exact: true }).click();
   const composer = page.getByRole('dialog', { name: 'New task', exact: true });
   await expect(composer).toBeVisible();
   await page.keyboard.press('Escape');

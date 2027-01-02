@@ -433,14 +433,14 @@ test('Retry saves the visible numeric edit after a draft save fails', async ({ p
   await planned.fill('35');
   await planned.press('Enter');
   await expect(
-    page.getByText('Your edits are still here. Save failed.', { exact: true }),
+    page.getByText(/Your plan wasn’t saved\. Your edits are still here\./),
   ).toBeVisible();
   await expect(planned).toHaveValue('35');
   failSave = false;
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(
-    page.getByText('Your edits are still here. Save failed.', { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText(/Your plan wasn’t saved\. Your edits are still here\./)).toHaveCount(
+    0,
+  );
   const saved = await apiJson<DayRead>(page, `/v1/daily-plan/day/${context.date}`);
   expect(saved.draft?.tasks[0]?.plannedMinutes).toBe(35);
   await expect(planned).toHaveValue('35');

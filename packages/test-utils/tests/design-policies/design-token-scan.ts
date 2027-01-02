@@ -30,10 +30,16 @@
  * | `ad-hoc-border` | `border`, `border-outline-variant`, `border-l`, `border-dashed` | Grouping and separation are done with a tonal step on the surface ramp, not a drawn line (design-system §8). Only a field affordance, a focus indicator, or a genuine semantic boundary earns a border. |
  * | `unscoped-focus-ring` | `ring-ring`, `outline-ring` with no focus variant on it | `--ring` is MD3's focus-indicator role, so a mark painted in it *is* a focus indicator. One carrying no `focus-visible:` fires on a mouse click, or on whatever JS state a component happens to toggle — which is how a picker came to draw a box around its current value the moment it opened, and drag that box around under the cursor. |
  *
+ * ## Layout, motion and stylesheets
+ *
+ * Spacing, touch size, bracketed lengths, motion, stacking, inline styles and `.css` files are
+ * read by `design-layout-scan.ts`, which documents its own rules. Its rule names are part of
+ * {@link DesignTokenRule} so that both scanners share one ledger and one ratchet.
+ *
  * ## Per-rule scope
  *
- * Most rules apply to every enforced root. `ad-hoc-border` is scoped to `apps/admin/src` via
- * {@link RULE_ROOTS} — see that constant for why.
+ * Every rule in this file applies to every enforced root. {@link RULE_ROOTS} scopes five of the
+ * layout rules to the product apps — see that constant for why and for what ends it.
  *
  * @see `packages/ui/src/primitives/text.tsx` for the token set `raw-type-utility` is defined against.
  * @see `docs/design/design-system.md` for the contract these rules enforce.
@@ -56,7 +62,13 @@ export type DesignTokenRule =
   | 'hardcoded-color'
   | 'ad-hoc-border'
   | 'unscoped-focus-ring'
-  | 'raw-z-index';
+  | 'raw-z-index'
+  | 'off-scale-spacing'
+  | 'hand-rolled-touch-size'
+  | 'arbitrary-length'
+  | 'raw-motion-value'
+  | 'untokened-z-layer'
+  | 'inline-style-literal';
 
 /** Every rule the scanner implements, for exhaustive reporting and ledger validation. */
 export const DESIGN_TOKEN_RULES: readonly DesignTokenRule[] = [
@@ -71,7 +83,33 @@ export const DESIGN_TOKEN_RULES: readonly DesignTokenRule[] = [
   'ad-hoc-border',
   'unscoped-focus-ring',
   'raw-z-index',
+  'off-scale-spacing',
+  'hand-rolled-touch-size',
+  'arbitrary-length',
+  'raw-motion-value',
+  'untokened-z-layer',
+  'inline-style-literal',
 ];
+
+/**
+ * The two product apps, for the layout and motion rules that do not yet read `packages/ui/src`.
+ *
+ * @remarks
+ * Five of the six rules in `design-layout-scan.ts` start here and not in the design system. That
+ * is the wrong way round for the long run and the only safe way round today. `packages/ui/src` is
+ * held to zero with no ledger, so a rule can only reach it once the tree is clean, and on the day
+ * these rules landed it was not: 42 off-scale paddings, 45 bracketed lengths, 11 touch floors
+ * spread over `control.tsx`, `menu-styles.ts` and five components, five raw motion values and one
+ * stock `z-50`. Those are the values the control scale, the overlay widths and the motion tokens
+ * have yet to absorb, and each is removed by a planned step that edits the primitive itself.
+ * Seeding them would need the ledger the design system is not allowed to have.
+ *
+ * So the order is: the apps are ratcheted now, which stops every screen adding more; each rule
+ * moves to every root in the same change that brings `packages/ui/src` to zero for it, with an
+ * allow-set by identity for the one module that owns the value (`control.tsx` for touch size).
+ * `inline-style-literal` already runs everywhere, because the design system has none.
+ */
+const PRODUCT_APP_ROOTS: readonly string[] = ['apps/web/src', 'apps/admin/src'];
 
 /**
  * Rules that apply to a subset of the enforced roots, keyed by rule.
@@ -105,7 +143,13 @@ export const DESIGN_TOKEN_RULES: readonly DesignTokenRule[] = [
  * Widening this to another root is a migration commitment: drive that root to zero first, or seed
  * it into the ledger in the same change.
  */
-export const RULE_ROOTS: Partial<Record<DesignTokenRule, readonly string[]>> = {};
+export const RULE_ROOTS: Partial<Record<DesignTokenRule, readonly string[]>> = {
+  'off-scale-spacing': PRODUCT_APP_ROOTS,
+  'hand-rolled-touch-size': PRODUCT_APP_ROOTS,
+  'arbitrary-length': PRODUCT_APP_ROOTS,
+  'raw-motion-value': PRODUCT_APP_ROOTS,
+  'untokened-z-layer': PRODUCT_APP_ROOTS,
+};
 
 /**
  * The files where §8 earns a border, exempt from `ad-hoc-border`.

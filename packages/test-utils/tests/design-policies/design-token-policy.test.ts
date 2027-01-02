@@ -48,13 +48,13 @@ import { dirname, relative, resolve } from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { DESIGN_LAYOUT_RULES, scanDesignPolicyRoots } from './design-layout-scan';
 import {
   DESIGN_TOKEN_RULES,
   type DesignTokenDebtLedger,
   type DesignTokenViolation,
   diffAgainstLedger,
   formatViolations,
-  scanDesignTokenRoots,
   scanDesignTokens,
   BORDER_EARNED_FILES,
   SHADOW_ALLOWED_FILES,
@@ -86,8 +86,9 @@ function readLedger(): DesignTokenDebtLedger {
   return JSON.parse(readFileSync(LEDGER_PATH, 'utf8')) as DesignTokenDebtLedger;
 }
 
+/** Every violation from the token rules, the layout rules and the stylesheet rules. */
 function scanEnforcedRoots(): DesignTokenViolation[] {
-  return scanDesignTokenRoots(ENFORCED_ROOTS.map((root) => resolve(WORKSPACE_ROOT, root)));
+  return scanDesignPolicyRoots(ENFORCED_ROOTS.map((root) => resolve(WORKSPACE_ROOT, root)));
 }
 
 describe('design token policy', () => {
@@ -277,8 +278,9 @@ describe('design token policy', () => {
       expect(values, `expected the scanner to flag ${expected}`).toContain(expected);
     }
 
-    // Every rule must be exercised by the fixture, so none can rot into a dead regex.
-    for (const rule of DESIGN_TOKEN_RULES) {
+    // Every rule must be exercised by the fixture, so none can rot into a dead regex. The layout
+    // rules are proved the same way in design-layout-policy.test.ts.
+    for (const rule of DESIGN_TOKEN_RULES.filter((name) => !DESIGN_LAYOUT_RULES.includes(name))) {
       expect(
         [...violations, ...overlayViolations, ...borderViolations].some(
           (violation) => violation.rule === rule,
@@ -452,6 +454,10 @@ describe('design token policy', () => {
         'Height/padding/icon size: take them from <ControlGroup> and the CONTROL scale, never inline.',
         'Shadows: only the enumerated overlay primitives may render one.',
         'Colours: use a semantic token; a hex literal cannot follow the theme.',
+        'Spacing: padding, margin and gap take one of the eight steps (0 0.5 1 1.5 2 3 4 6 8).',
+        'Touch size: never set per screen; the control scale and `.touch-target` own it.',
+        'Lengths, motion, stacking: name a token or use the shared component that owns the value.',
+        'Each rule is explained in design-token-scan.ts and design-layout-scan.ts.',
         'The ledger records pre-existing debt only. It may shrink; it may never grow.',
         regressions.join('\n'),
       ].join('\n'),

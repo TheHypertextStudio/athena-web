@@ -7,18 +7,20 @@
  * this is how it is written, so the number in the file is always a measurement rather than a guess.
  *
  * Regenerating can only ever shrink the ledger in a healthy repo — if it grows, the run that grew
- * it introduced debt, and the policy test would have failed first.
+ * it introduced debt, and the policy test would have failed first. The one exception is the change
+ * that adds a rule: it seeds what the new rule finds, once, in the same commit.
  */
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { scanDesignTokenRoots, tallyViolations } from './design-token-scan';
+import { scanDesignPolicyRoots } from './design-layout-scan';
+import { tallyViolations } from './design-token-scan';
 import { WORKSPACE_ROOT } from '../workspace';
 
 const roots = ['apps/web/src', 'apps/admin/src', 'packages/ui/src'].map((root) =>
   resolve(WORKSPACE_ROOT, root),
 );
-const tally = tallyViolations(scanDesignTokenRoots(roots));
+const tally = tallyViolations(scanDesignPolicyRoots(roots));
 const sorted: Record<string, Record<string, number>> = {};
 for (const file of Object.keys(tally).sort()) {
   const rules = tally[file] as Record<string, number>;

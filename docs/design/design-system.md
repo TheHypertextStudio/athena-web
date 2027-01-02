@@ -993,26 +993,34 @@ inside one positioned surface, such as a sticky header over its own scroll body.
 
 `packages/test-utils/tests/design-policies/`
 
-| File                          | Role                                                                                                                                                        |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `design-token-scan.ts`        | the scanner: walks the TypeScript AST and matches inside string literals only, so a doc comment explaining why shadows were removed does not fail the build |
-| `design-token-policy.test.ts` | the CI gate                                                                                                                                                 |
-| `design-token-debt.json`      | the ratchet ledger                                                                                                                                          |
-| `emit-ledger.ts`              | regenerates the ledger after a migration                                                                                                                    |
+| File                           | Role                                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `design-token-scan.ts`         | the scanner: walks the TypeScript AST and matches inside string literals only, so a doc comment explaining why shadows were removed does not fail the build |
+| `design-token-policy.test.ts`  | the CI gate                                                                                                                                                 |
+| `design-layout-scan.ts`        | the second scanner: spacing, touch size, bracketed lengths, motion, stacking, inline `style` objects, and `.css` files, none of which the first one reads   |
+| `design-layout-policy.test.ts` | proves each layout rule fires on a fixture and spares the legal near-misses                                                                                 |
+| `design-token-debt.json`       | the ratchet ledger                                                                                                                                          |
+| `emit-ledger.ts`               | regenerates the ledger after a migration                                                                                                                    |
 
 ### Rules
 
-| Rule                        | Fails on                                                                                                                                                                     |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `raw-type-utility`          | `text-xs`, `text-2xl`, `text-[13px]`, `font-semibold`, `leading-tight`, `leading-[1.1]`, `tracking-widest`, `tracking-[-0.015em]`                                            |
-| `raw-radius-utility`        | `rounded`, `rounded-t`, `rounded-sm`, `rounded-2xl`, `rounded-[3px]` — corners outside the two scales in §1                                                                  |
-| `size-changing-interaction` | `hover:scale-105`, `active:scale-[0.99]`, `group-hover:h-10`, `hover:p-3`, `focus:text-lg`                                                                                   |
-| `shadow-outside-overlay`    | any `shadow-*` outside the allow-set above                                                                                                                                   |
-| `raw-shadow-on-overlay`     | `shadow-md`, `shadow-lg`, `shadow-2xl` _inside_ an allow-set overlay — a float names an MD3 level (`shadow-level0`–`shadow-level5`)                                          |
-| `legacy-color-role`         | `bg-card`, `text-muted-foreground`, `border-border`, `bg-destructive`, `text-primary-foreground`                                                                             |
-| `hardcoded-color`           | `#7a5cff`, `rgb(…)`, `rgba(…)`, `hsl(…)`                                                                                                                                     |
-| `ad-hoc-border`             | `border`, `border-l`, `border-2`, `border-dashed`, `border-outline-variant` — grouping is a tonal step, not a drawn line (§8)                                                |
-| `unscoped-focus-ring`       | `ring-ring` / `outline-ring` with no focus variant on it — `--ring` is the focus-indicator role, so a mark in it that is not behind focus is being painted by something else |
+| Rule                        | Fails on                                                                                                                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `raw-type-utility`          | `text-xs`, `text-2xl`, `text-[13px]`, `font-semibold`, `leading-tight`, `leading-[1.1]`, `tracking-widest`, `tracking-[-0.015em]`                                                               |
+| `raw-radius-utility`        | `rounded`, `rounded-t`, `rounded-sm`, `rounded-2xl`, `rounded-[3px]` — corners outside the two scales in §1                                                                                     |
+| `size-changing-interaction` | `hover:scale-105`, `active:scale-[0.99]`, `group-hover:h-10`, `hover:p-3`, `focus:text-lg`                                                                                                      |
+| `shadow-outside-overlay`    | any `shadow-*` outside the allow-set above                                                                                                                                                      |
+| `raw-shadow-on-overlay`     | `shadow-md`, `shadow-lg`, `shadow-2xl` _inside_ an allow-set overlay — a float names an MD3 level (`shadow-level0`–`shadow-level5`)                                                             |
+| `legacy-color-role`         | `bg-card`, `text-muted-foreground`, `border-border`, `bg-destructive`, `text-primary-foreground`                                                                                                |
+| `hardcoded-color`           | `#7a5cff`, `rgb(…)`, `rgba(…)`, `hsl(…)`                                                                                                                                                        |
+| `ad-hoc-border`             | `border`, `border-l`, `border-2`, `border-dashed`, `border-outline-variant` — grouping is a tonal step, not a drawn line (§8)                                                                   |
+| `unscoped-focus-ring`       | `ring-ring` / `outline-ring` with no focus variant on it — `--ring` is the focus-indicator role, so a mark in it that is not behind focus is being painted by something else                    |
+| `off-scale-spacing`         | `p-5`, `gap-2.5`, `mt-10`, `-mx-px`, `ps-[52px]` — padding, margin and gap take one of eight steps: 0, 2, 4, 6, 8, 12, 16, 24, 32px                                                             |
+| `hand-rolled-touch-size`    | `coarse:min-h-10`, `pointer-coarse:size-10`, `min-h-11`, `max-sm:min-w-10` — touch size belongs to the control scale and `.touch-target`, never to a screen                                     |
+| `arbitrary-length`          | `w-[37rem]`, `max-h-[420px]`, `top-[3.25rem]`, `grid-cols-[12rem_1fr]` — a bracketed length is a number with no name                                                                            |
+| `raw-motion-value`          | `duration-200`, `delay-150`, `ease-in`, `ease-[cubic-bezier(…)]`, and in a stylesheet `320ms` or the `ease-out` keyword — motion is `--dur-fast`/`--dur-base`/`--dur-slow` and the named curves |
+| `untokened-z-layer`         | `z-20` … `z-50`, a stylesheet's `z-index: 40` — the layering scale starts at 20, so a stock value at or above it competes with a named layer                                                    |
+| `inline-style-literal`      | `style={{ width: 320 }}`, `style={{ fontSize: '13px' }}` — a literal length where no class rule can read it                                                                                     |
 
 Legal near-misses the scanner deliberately spares: `text-on-surface-variant` (a colour token),
 `shadow-none`, `text-[var(--radix-x)]` (a token reference), `hover:translate-y-0.5` (movement, not a
@@ -1033,7 +1041,17 @@ permanent box around a picker's current value and then let it follow the mouse.
 
 #### Per-rule scope
 
-`RULE_ROOTS` in `design-token-scan.ts` is now empty: every rule runs across all of `ENFORCED_ROOTS`.
+Every rule in `design-token-scan.ts` runs across all of `ENFORCED_ROOTS`. Five of the six layout
+rules added on 2027-01-02 run on `apps/web/src` and `apps/admin/src` only, and `RULE_ROOTS` says so.
+`packages/ui/src` is held to zero with no ledger, so a rule reaches it only when the tree is clean,
+and on that day the design system still held 42 off-scale paddings, 45 bracketed lengths, 11 touch
+floors, five raw motion values and one stock `z-50`. Each rule moves to every root in the change
+that brings the design system to zero for it. `inline-style-literal` runs everywhere already.
+
+Stylesheets under the enforced roots are read too, declaration by declaration, for
+`hardcoded-color`, `raw-motion-value`, `untokened-z-layer` and a literal `font-size`
+(`raw-type-utility`). `tokens-light.css`, `tokens-dark.css` and `theme.css` are exempt by name:
+holding the raw values is their job.
 
 `ad-hoc-border` was admin-only until 2026-09-07. The cost of that scope was not less debt but
 invisible debt: the web app had reached 519 border utilities against a §8 that says grouping is a

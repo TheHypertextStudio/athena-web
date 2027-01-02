@@ -1,21 +1,127 @@
 {
+  "apps/admin/src/app/(admin)/notifications/compose-stage.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/admin/src/app/(admin)/notifications/notification-console.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/admin/src/app/(admin)/orgs/[id]/page.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/admin/src/app/(admin)/page.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/admin/src/components/admin-feedback.tsx": {
+    "raw-motion-value": 1
+  },
+  "apps/admin/src/components/admin-page.tsx": {
+    "arbitrary-length": 4
+  },
+  "apps/admin/src/components/viewing-as-banner.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(app)/billing/return/page.tsx": {
+    "off-scale-spacing": 1
+  },
   "apps/web/src/app/(app)/billing/start/page.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(app)/calendar/calendar-shared-item-details.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(app)/calendar/calendar-toolbar.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/app/(app)/external-agent/connect/page.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(app)/inbox/inbox-client.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/app/(app)/orgs/[orgId]/cycles/[cycleId]/page.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/app/(app)/orgs/[orgId]/cycles/cycles-client.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/app/(app)/orgs/[orgId]/my-work/my-work-client.tsx": {
+    "off-scale-spacing": 2
   },
   "apps/web/src/app/(app)/orgs/[orgId]/sessions/[sessionId]/page.tsx": {
+    "arbitrary-length": 2,
     "raw-radius-utility": 1
   },
+  "apps/web/src/app/(app)/orgs/[orgId]/settings/statuses/page.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(app)/orgs/[orgId]/settings/work-structure/page.tsx": {
+    "off-scale-spacing": 1
+  },
   "apps/web/src/app/(app)/orgs/[orgId]/teams/[teamId]/team-detail-client.tsx": {
+    "off-scale-spacing": 1,
     "raw-radius-utility": 6
   },
+  "apps/web/src/app/(app)/orgs/[orgId]/teams/teams-client.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(app)/orgs/[orgId]/triage/page.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/app/(app)/orgs/[orgId]/views/page.tsx": {
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
+  },
   "apps/web/src/app/(app)/portfolio/portfolio-client.tsx": {
-    "ad-hoc-border": 8
+    "ad-hoc-border": 8,
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 10,
+    "off-scale-spacing": 1
   },
   "apps/web/src/app/(app)/settings/work-schedule/page.tsx": {
     "ad-hoc-border": 2
   },
+  "apps/web/src/app/(app)/tasks/all-tasks-client.tsx": {
+    "arbitrary-length": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(app)/today/page.tsx": {
+    "off-scale-spacing": 5
+  },
+  "apps/web/src/app/(app)/workspaces/new/page.tsx": {
+    "off-scale-spacing": 2
+  },
   "apps/web/src/app/(auth)/oauth/authorize/page.tsx": {
-    "ad-hoc-border": 6
+    "ad-hoc-border": 6,
+    "hand-rolled-touch-size": 3,
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/app/(auth)/sign-up/atproto-sign-up.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(auth)/sign-up/sign-up-client.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/(marketing)/problems/[code]/page.tsx": {
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/app/(marketing)/problems/page.tsx": {
+    "off-scale-spacing": 4
+  },
+  "apps/web/src/app/(public)/brief.css": {
+    "hardcoded-color": 16,
+    "raw-type-utility": 6
+  },
+  "apps/web/src/app/(public)/not-found.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/app/global-error.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/app/globals.css": {
+    "raw-motion-value": 4
   },
   "apps/web/src/app/layout.tsx": {
     "hardcoded-color": 2
@@ -23,18 +129,44 @@
   "apps/web/src/app/manifest.ts": {
     "hardcoded-color": 2
   },
+  "apps/web/src/app/not-found.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/activity/day-highlight-row.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/agenda/agenda-day-strip.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/agenda/agenda-display-menu.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/agenda/agenda-entry-card.tsx": {
+    "off-scale-spacing": 1,
+    "raw-motion-value": 1,
     "raw-radius-utility": 3
   },
+  "apps/web/src/components/agenda/agenda-header.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/agents/action-diff-view.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
+  },
   "apps/web/src/components/agents/activity-item.tsx": {
-    "ad-hoc-border": 11,
+    "ad-hoc-border": 9,
+    "off-scale-spacing": 1,
     "raw-radius-utility": 1
   },
   "apps/web/src/components/agents/approval-status-badge.tsx": {
     "ad-hoc-border": 4
   },
   "apps/web/src/components/agents/proposal-group-card.tsx": {
+    "off-scale-spacing": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/agents/session-row.tsx": {
+    "hand-rolled-touch-size": 1
   },
   "apps/web/src/components/agents/session-sidebar.tsx": {
     "ad-hoc-border": 2
@@ -44,22 +176,87 @@
   },
   "apps/web/src/components/agents/trust-dial.tsx": {
     "ad-hoc-border": 2,
+    "off-scale-spacing": 1,
     "shadow-outside-overlay": 1
   },
   "apps/web/src/components/app-content-fallback.tsx": {
     "ad-hoc-border": 2
   },
+  "apps/web/src/components/athena/athena-repeating-work.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/athena/athena-work-ledger.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/athena/athena-workspace.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/athena/conversation-composer.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/athena/conversation-thread-controls.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/athena/job-card-parts.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/athena/job-card-steps.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/athena/mail-channel-card.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/athena/pending-comment-review.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/athena/personal-mcp-connections-section.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/athena/proposal-input-rows.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/athena/thread-entries.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/athena/voice-launch.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/billing/billing-recovery.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "untokened-z-layer": 1
   },
   "apps/web/src/components/calendar/calendar-create-failure-notice.tsx": {
     "ad-hoc-border": 2
   },
+  "apps/web/src/components/calendar/calendar-layer-panel.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/calendar/calendar-time-field.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/calendar/calendar-timezone-dialog.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/calendar/calendar-toolbar-control.ts": {
+    "hand-rolled-touch-size": 4
   },
   "apps/web/src/components/calendar/create-block-form.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/calendar/create-block-schedule-editor.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/calendar/item-drawer/calendar-item-workspace.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/calendar/item-drawer/event-core-fields.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/calendar/item-drawer/event-masthead.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/calendar/item-drawer/linked-task-row.tsx": {
     "raw-radius-utility": 1
@@ -67,57 +264,209 @@
   "apps/web/src/components/calendar/item-drawer/relation-row.tsx": {
     "raw-radius-utility": 1
   },
+  "apps/web/src/components/calendar/item-peek/calendar-item-peek.tsx": {
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/canvas/bulk-actions-bar.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/canvas/canvas-bottom-chrome.tsx": {
+    "arbitrary-length": 2
+  },
+  "apps/web/src/components/canvas/canvas-command-notice.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/canvas/canvas-connection-handle.tsx": {
+    "raw-motion-value": 1
+  },
+  "apps/web/src/components/canvas/canvas-inspector.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/canvas/canvas-properties-fields.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/canvas/canvas-selection-frame.tsx": {
+    "hand-rolled-touch-size": 4
+  },
+  "apps/web/src/components/canvas/canvas-viewport-toolbar.tsx": {
+    "hand-rolled-touch-size": 4
+  },
+  "apps/web/src/components/canvas/graph-inspector-host.tsx": {
+    "arbitrary-length": 3
+  },
+  "apps/web/src/components/canvas/graph-view-bar.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/canvas/node-peek.tsx": {
     "raw-radius-utility": 1
   },
   "apps/web/src/components/canvas/project-node.tsx": {
-    "raw-radius-utility": 1
+    "off-scale-spacing": 1,
+    "raw-motion-value": 1,
+    "raw-radius-utility": 1,
+    "untokened-z-layer": 1
   },
   "apps/web/src/components/canvas/task-graph-panel.tsx": {
+    "arbitrary-length": 1,
     "raw-radius-utility": 1
   },
   "apps/web/src/components/canvas/task-node.tsx": {
-    "raw-radius-utility": 4
+    "arbitrary-length": 3,
+    "off-scale-spacing": 3,
+    "raw-radius-utility": 4,
+    "untokened-z-layer": 1
+  },
+  "apps/web/src/components/canvas/use-graph-highlight.ts": {
+    "raw-motion-value": 2
   },
   "apps/web/src/components/clipboard/clipboard-provider.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "untokened-z-layer": 1
   },
   "apps/web/src/components/command-palette/command-palette-trigger.tsx": {
     "ad-hoc-border": 3,
     "raw-radius-utility": 1
   },
   "apps/web/src/components/command-palette/command-palette.tsx": {
-    "ad-hoc-border": 4
+    "ad-hoc-border": 4,
+    "off-scale-spacing": 2
   },
   "apps/web/src/components/command-palette/scope-toggle.tsx": {
     "ad-hoc-border": 2,
+    "arbitrary-length": 1,
     "raw-radius-utility": 2
+  },
+  "apps/web/src/components/composer/composer-expand-toggle.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/composer/composer-shell-regions.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/composer/template-menu.tsx": {
     "ad-hoc-border": 2
   },
+  "apps/web/src/components/cycles/active-cycle-overview.tsx": {
+    "off-scale-spacing": 1
+  },
   "apps/web/src/components/cycles/carryover-row.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/cycles/close-cycle-dialog.tsx": {
     "ad-hoc-border": 4
   },
+  "apps/web/src/components/daily-planning/daily-planning-add.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 3
+  },
+  "apps/web/src/components/daily-planning/daily-planning-agenda.tsx": {
+    "hand-rolled-touch-size": 3
+  },
+  "apps/web/src/components/daily-planning/daily-planning-assessment.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-confirmed.tsx": {
+    "hand-rolled-touch-size": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-entry.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-header.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/daily-planning/daily-planning-missed.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-opening.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-panels.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-plan.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-unplaced.tsx": {
+    "hand-rolled-touch-size": 5
+  },
+  "apps/web/src/components/daily-planning/daily-planning-work.tsx": {
+    "hand-rolled-touch-size": 8,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/daily-planning/daily-planning-yesterday.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/daily-planning/defer-reason-dialog.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/dnd/drag-context.tsx": {
+    "untokened-z-layer": 1
+  },
   "apps/web/src/components/editor/code-block-frame.tsx": {
-    "ad-hoc-border": 4
+    "ad-hoc-border": 4,
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/editor/document-contents.tsx": {
+    "hand-rolled-touch-size": 2
   },
   "apps/web/src/components/editor/document-figure-node-view.tsx": {
-    "ad-hoc-border": 5
+    "ad-hoc-border": 5,
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/editor/document-media-node-view.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/editor/editable-title.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/editor/entity-document.tsx": {
+    "arbitrary-length": 2
   },
   "apps/web/src/components/editor/freeform-text.tsx": {
     "ad-hoc-border": 14,
+    "arbitrary-length": 4,
+    "hand-rolled-touch-size": 3,
+    "off-scale-spacing": 5,
     "raw-radius-utility": 2
+  },
+  "apps/web/src/components/editor/mermaid-block.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/editor/render-markdown-tokens.tsx": {
+    "off-scale-spacing": 2
   },
   "apps/web/src/components/editor/static-markdown.tsx": {
     "ad-hoc-border": 8,
+    "off-scale-spacing": 3,
     "raw-radius-utility": 1
   },
   "apps/web/src/components/editor/table-controls.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 5
+  },
+  "apps/web/src/components/entity-detail/deliverables.tsx": {
+    "hand-rolled-touch-size": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/entity-detail/resource-add-form.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/entity-detail/resource-file-upload.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/entity-detail/resource-row.tsx": {
+    "hand-rolled-touch-size": 5
+  },
+  "apps/web/src/components/entity-detail/resources-tab.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/entity-detail/segmented-list.tsx": {
+    "hand-rolled-touch-size": 1
   },
   "apps/web/src/components/entity-display/entity-icon-picker-loaded.tsx": {
     "ad-hoc-border": 2,
@@ -125,37 +474,169 @@
   },
   "apps/web/src/components/in-page-search/in-page-search-field.tsx": {
     "ad-hoc-border": 4,
+    "hand-rolled-touch-size": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/inbox/activity-row.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/inbox/notification-row.tsx": {
     "ad-hoc-border": 2,
+    "arbitrary-length": 2,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/initiatives/connected-project-row.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/initiatives/initiative-attention-band.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/initiatives/initiative-relationship-panels.tsx": {
+    "hand-rolled-touch-size": 1
   },
   "apps/web/src/components/initiatives/roadmap.tsx": {
     "ad-hoc-border": 10,
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 2,
     "shadow-outside-overlay": 1
   },
+  "apps/web/src/components/library/library-aside.tsx": {
+    "arbitrary-length": 4
+  },
+  "apps/web/src/components/library/library-client.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/library/resource-details.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/library/resource-panel.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/library/resource-surface.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/library/viewers/artifact-frame.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/library/viewers/docx-viewer.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/library/viewers/markdown-viewer.tsx": {
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/library/viewers/mermaid-panel-sheet.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/library/viewers/mermaid-viewer.tsx": {
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/library/viewers/pdf-viewer.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/library/viewers/slide-deck-viewer.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/library/viewers/spreadsheet-viewer.tsx": {
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/library/viewers/third-party-embed.tsx": {
+    "arbitrary-length": 3
+  },
   "apps/web/src/components/mentions/link-upgrade.ts": {
+    "off-scale-spacing": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/mentions/mention-chip.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 3
   },
   "apps/web/src/components/mentions/mention-hovercard.tsx": {
     "ad-hoc-border": 4
   },
+  "apps/web/src/components/mentions/mention-node-view.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/mentions/mention-row.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/my-work/live-session-pill.tsx": {
     "ad-hoc-border": 6
+  },
+  "apps/web/src/components/navigation-progress.tsx": {
+    "untokened-z-layer": 1
+  },
+  "apps/web/src/components/objects/object-group-header.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/offline-state.tsx": {
     "ad-hoc-border": 2
   },
   "apps/web/src/components/onboarding/selectable-card.tsx": {
     "ad-hoc-border": 10,
+    "off-scale-spacing": 1,
+    "raw-motion-value": 3,
     "shadow-outside-overlay": 2
   },
+  "apps/web/src/components/onboarding/step-athena.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/onboarding/step-connect-provider-row.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/onboarding/step-recovery.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/onboarding/step-schedule.tsx": {
+    "off-scale-spacing": 4
+  },
+  "apps/web/src/components/onboarding/wizard-shell.tsx": {
+    "off-scale-spacing": 5,
+    "raw-motion-value": 1
+  },
+  "apps/web/src/components/people/people-list.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/people/person-profile.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/plan-canvas/plan-activity.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/plan-canvas/plan-initiative-node.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/plan-canvas/plan-panel-overlays.tsx": {
+    "arbitrary-length": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/plan-canvas/plan-result-line.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/portfolio/initiative-filter-chips.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 3
+  },
+  "apps/web/src/components/portfolio/org-filter-chips.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
+  },
   "apps/web/src/components/programs/flow-snapshot.tsx": {
-    "ad-hoc-border": 4
+    "ad-hoc-border": 4,
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/programs/program-inline-repeats.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/programs/program-projects-panel.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/project-detail/agents-strip.tsx": {
-    "ad-hoc-border": 4
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/project-detail/overview-summary.tsx": {
     "ad-hoc-border": 2
@@ -163,43 +644,119 @@
   "apps/web/src/components/project-detail/project-dependencies.tsx": {
     "raw-radius-utility": 1
   },
+  "apps/web/src/components/project-detail/project-milestones.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/project-detail/project-tasks-tab.tsx": {
+    "arbitrary-length": 1
+  },
   "apps/web/src/components/property-pickers/property-panel.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/publishing/address-rows.tsx": {
+    "hand-rolled-touch-size": 2,
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/publishing/brief-document.tsx": {
-    "ad-hoc-border": 4
+    "ad-hoc-border": 4,
+    "arbitrary-length": 1,
+    "off-scale-spacing": 5
+  },
+  "apps/web/src/components/publishing/dns-record.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/publishing/publish-action.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/rail/day-tasks-panel.tsx": {
+    "off-scale-spacing": 2
   },
   "apps/web/src/components/recurrence/plan-work-for-event-form.tsx": {
     "ad-hoc-border": 4
   },
+  "apps/web/src/components/recurrence/relative-repeat-fields.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/recurrence/repeat-calendar-pattern.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/recurrence/repeat-project-dialog.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/recurrence/repeat-project-steps.tsx": {
+    "arbitrary-length": 2
+  },
+  "apps/web/src/components/recurrence/repeat-task-control.tsx": {
+    "arbitrary-length": 2
+  },
+  "apps/web/src/components/recurrence/series-management-content.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/recurrence/series-management-regions.tsx": {
+    "hand-rolled-touch-size": 5,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/recurrence/series-occurrence-rows.tsx": {
+    "hand-rolled-touch-size": 6
+  },
+  "apps/web/src/components/scheduling-plan/plan-surface.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/scheduling-plan/scheduling-preferences-section.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/scheduling-plan/week-allocation.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/scheduling/scheduling-all-day-edit-controls.tsx": {
-    "raw-radius-utility": 3
+    "raw-radius-utility": 3,
+    "untokened-z-layer": 2
   },
   "apps/web/src/components/scheduling/scheduling-all-day-item.tsx": {
     "ad-hoc-border": 5,
+    "hand-rolled-touch-size": 1,
     "raw-radius-utility": 9,
-    "raw-z-index": 1
+    "raw-z-index": 1,
+    "untokened-z-layer": 3
   },
   "apps/web/src/components/scheduling/scheduling-all-day-lane.tsx": {
-    "raw-radius-utility": 2
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 3,
+    "raw-radius-utility": 1,
+    "untokened-z-layer": 2
   },
   "apps/web/src/components/scheduling/scheduling-canvas-header.tsx": {
-    "raw-z-index": 2
+    "raw-z-index": 2,
+    "untokened-z-layer": 1
+  },
+  "apps/web/src/components/scheduling/scheduling-canvas-notice.tsx": {
+    "off-scale-spacing": 1,
+    "untokened-z-layer": 1
   },
   "apps/web/src/components/scheduling/scheduling-canvas.tsx": {
     "ad-hoc-border": 2,
+    "arbitrary-length": 1,
     "raw-z-index": 2
   },
+  "apps/web/src/components/scheduling/scheduling-dense-overflow-ui.tsx": {
+    "hand-rolled-touch-size": 3,
+    "untokened-z-layer": 1
+  },
   "apps/web/src/components/scheduling/scheduling-item-body.tsx": {
+    "arbitrary-length": 1,
     "raw-radius-utility": 2
   },
   "apps/web/src/components/scheduling/scheduling-item-card.tsx": {
     "ad-hoc-border": 5,
     "raw-radius-utility": 8,
-    "raw-z-index": 1
+    "raw-z-index": 1,
+    "untokened-z-layer": 9
   },
   "apps/web/src/components/scheduling/scheduling-region-preview.tsx": {
     "ad-hoc-border": 4,
+    "arbitrary-length": 1,
     "raw-radius-utility": 1
   },
   "apps/web/src/components/scheduling/scheduling-relation-slot-lane.tsx": {
@@ -212,82 +769,363 @@
   },
   "apps/web/src/components/search/search-client.tsx": {
     "ad-hoc-border": 6,
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1,
     "raw-radius-utility": 2
+  },
+  "apps/web/src/components/service-worker-provider.tsx": {
+    "off-scale-spacing": 1,
+    "raw-motion-value": 1
+  },
+  "apps/web/src/components/settings/add-person-card.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/settings/automations-tab.tsx": {
     "ad-hoc-border": 2
   },
   "apps/web/src/components/settings/billing-discounts-section.tsx": {
-    "ad-hoc-border": 4
+    "ad-hoc-border": 4,
+    "off-scale-spacing": 2
   },
   "apps/web/src/components/settings/billing-settings.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 2
   },
   "apps/web/src/components/settings/export-request-form.tsx": {
+    "hand-rolled-touch-size": 2,
     "raw-radius-utility": 3
   },
   "apps/web/src/components/settings/google-calendar-settings.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/settings/integration-config-panel.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/settings/invite-form.tsx": {
     "raw-radius-utility": 1
   },
+  "apps/web/src/components/settings/mcp-connectors-section.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 2
+  },
   "apps/web/src/components/settings/mcp-setup-panels.tsx": {
+    "off-scale-spacing": 2,
     "raw-radius-utility": 2
   },
+  "apps/web/src/components/settings/notification-preferences-section.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 4
+  },
+  "apps/web/src/components/settings/notion/notion-mirror-panel.tsx": {
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/settings/notion/notion-people-panel.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/settings/notion/notion-table-designer.tsx": {
+    "arbitrary-length": 2,
+    "off-scale-spacing": 1
+  },
   "apps/web/src/components/settings/product-required-notice.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/settings/provider-group.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/settings/setting-row.tsx": {
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/settings/settings-back.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/settings/settings-pane.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/settings/settings-shell-nav.tsx": {
+    "off-scale-spacing": 6
+  },
+  "apps/web/src/components/settings/settings-shell.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/settings/workspace-general-settings.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/settings/workspace-grants-section.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/settings/workspace-time-reports-section.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/settings/workspace-working-weekdays.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/statuses/status-category-group.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/statuses/status-entity-section.tsx": {
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/statuses/status-settings-row.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/stream/stream-episode.tsx": {
+    "arbitrary-length": 3,
+    "hand-rolled-touch-size": 2,
     "raw-radius-utility": 1
   },
+  "apps/web/src/components/stream/stream-event-detail.tsx": {
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/stream/stream-event-line.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/stream/stream-spine.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1
+  },
   "apps/web/src/components/stream/stream-view.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1,
     "raw-radius-utility": 4
   },
   "apps/web/src/components/task-detail/PriorityGlyph.tsx": {
     "raw-radius-utility": 1
   },
+  "apps/web/src/components/task-detail/task-activity-content.tsx": {
+    "hand-rolled-touch-size": 2
+  },
   "apps/web/src/components/task-detail/task-activity-feed.tsx": {
     "raw-radius-utility": 2
+  },
+  "apps/web/src/components/task-detail/task-activity-session.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/task-detail/task-breadcrumb.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/task-detail/task-graph-tab.tsx": {
+    "arbitrary-length": 1
   },
   "apps/web/src/components/tasks/task-hierarchy-drop.ts": {
     "ad-hoc-border": 3
   },
   "apps/web/src/components/team-detail/capacity-chart.tsx": {
+    "off-scale-spacing": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/team-detail/team-cycle-settings.tsx": {
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/team-detail/team-member-manager.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/team-detail/throughput-chart.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/teams/team-card.tsx": {
+    "off-scale-spacing": 1,
     "raw-radius-utility": 1
   },
+  "apps/web/src/components/teams/team-cover.tsx": {
+    "inline-style-literal": 2
+  },
+  "apps/web/src/components/templates/gallery/gallery-browse.tsx": {
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 4,
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/templates/gallery/gallery-copy-bundle.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/gallery/gallery-entry.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/gallery/gallery-review-organization.tsx": {
+    "hand-rolled-touch-size": 3
+  },
+  "apps/web/src/components/templates/gallery/gallery-review.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/gallery/gallery-work-outline.tsx": {
+    "hand-rolled-touch-size": 4
+  },
+  "apps/web/src/components/templates/gallery/template-tailoring-choices.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/gallery/template-tailoring-context-review.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/gallery/work-template-library-entry.tsx": {
+    "hand-rolled-touch-size": 5
+  },
+  "apps/web/src/components/templates/label-conversion/actions.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/label-conversion/frame.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/label-conversion/page.tsx": {
+    "hand-rolled-touch-size": 2,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/label-conversion/review.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/label-conversion/work-picker.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/templates/label-suggestions/choices.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/label-suggestions/page.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/program-default-schedule-editor.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/program-default-schedule-outline.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/template-definition-action.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/templates/template-definition-navigation.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/template-proposal-review-page.tsx": {
+    "arbitrary-length": 2
+  },
+  "apps/web/src/components/templates/work-template-archive-action.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/work-template-authoring.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/templates/work-template-blueprint-child.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/templates/work-template-blueprint-date-fields.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/templates/work-template-blueprint-outline.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/templates/work-template-blueprint-reference-fields.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/work-template-blueprint-relations.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/work-template-blueprint-workspace.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/work-template-capture-dialog.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/work-template-change-preview.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/work-template-child-changes.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/work-template-definition-review.tsx": {
+    "arbitrary-length": 2,
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/templates/work-template-fields.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/templates/work-template-publication-readiness.tsx": {
+    "hand-rolled-touch-size": 2
+  },
+  "apps/web/src/components/templates/work-template-review-child-details.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/templates/work-template-review-children.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/templates/work-template-sample-fields.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/time-tracking/focus-day-context.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/time-tracking/focus-idle.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/time-tracking/focus-immersive.tsx": {
+    "arbitrary-length": 2,
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/time-tracking/focus-mode-launcher.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/time-tracking/focus-route-frame.tsx": {
+    "arbitrary-length": 1
+  },
   "apps/web/src/components/time-tracking/focus-session.tsx": {
+    "hand-rolled-touch-size": 8,
     "raw-radius-utility": 2
   },
   "apps/web/src/components/time-tracking/focus-task-context.tsx": {
     "ad-hoc-border": 4
   },
   "apps/web/src/components/time-tracking/focus-task-queue.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "hand-rolled-touch-size": 4
   },
   "apps/web/src/components/time-tracking/focus-today.tsx": {
     "ad-hoc-border": 2,
+    "hand-rolled-touch-size": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/time-tracking/time-analytics.tsx": {
+    "off-scale-spacing": 4
+  },
+  "apps/web/src/components/time-tracking/time-record-allocations.tsx": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/time-tracking/time-record-contexts-intervals.tsx": {
+    "arbitrary-length": 1
   },
   "apps/web/src/components/time-tracking/time-session-list.tsx": {
     "ad-hoc-border": 2
+  },
+  "apps/web/src/components/time-tracking/time-share-panel.tsx": {
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/timeline/cascade-proposal.tsx": {
+    "off-scale-spacing": 1
   },
   "apps/web/src/components/timeline/timeline-axis.tsx": {
     "raw-z-index": 1
   },
   "apps/web/src/components/timeline/timeline-bar.tsx": {
     "ad-hoc-border": 1,
+    "off-scale-spacing": 1,
     "raw-radius-utility": 2,
     "raw-z-index": 4
   },
   "apps/web/src/components/timeline/timeline-canvas.tsx": {
-    "raw-z-index": 1
+    "off-scale-spacing": 1,
+    "raw-z-index": 1,
+    "untokened-z-layer": 1
   },
   "apps/web/src/components/timeline/timeline-drag-layer.tsx": {
-    "raw-z-index": 1
+    "arbitrary-length": 1,
+    "off-scale-spacing": 1,
+    "raw-z-index": 1,
+    "untokened-z-layer": 1
   },
   "apps/web/src/components/timeline/timeline-edges.tsx": {
     "raw-z-index": 1
@@ -295,21 +1133,61 @@
   "apps/web/src/components/timeline/timeline-tint.ts": {
     "ad-hoc-border": 4
   },
+  "apps/web/src/components/today/day-plan.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/today/decision-detail.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/today/focus-card.tsx": {
+    "off-scale-spacing": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/today/hub-task-row.tsx": {
+    "hand-rolled-touch-size": 1
   },
   "apps/web/src/components/today/suggested-tasks.tsx": {
     "raw-radius-utility": 1
   },
+  "apps/web/src/components/today/today-empty-state.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/today/today-prompt.tsx": {
+    "arbitrary-length": 2,
+    "off-scale-spacing": 1
+  },
   "apps/web/src/components/triage/suggestions-lane.tsx": {
     "ad-hoc-border": 2
+  },
+  "apps/web/src/components/views/add-filter-menu.tsx": {
+    "arbitrary-length": 3,
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/views/detail-back-breadcrumb.tsx": {
+    "hand-rolled-touch-size": 1
   },
   "apps/web/src/components/views/detail-print-summary.tsx": {
     "ad-hoc-border": 1
   },
+  "apps/web/src/components/views/entity-detail-header-content.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/views/entity-detail-layout.tsx": {
+    "arbitrary-length": 2,
+    "off-scale-spacing": 3
+  },
+  "apps/web/src/components/views/entity-detail-skeleton.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/views/filter-toolbar.tsx": {
     "ad-hoc-border": 2,
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/views/page-layout.tsx": {
+    "off-scale-spacing": 2
   },
   "apps/web/src/components/views/quick-add-row.tsx": {
     "ad-hoc-border": 3
@@ -317,18 +1195,73 @@
   "apps/web/src/components/views/view-list.tsx": {
     "ad-hoc-border": 3
   },
+  "apps/web/src/components/work-graph/work-graph-column.tsx": {
+    "off-scale-spacing": 2,
+    "raw-motion-value": 1
+  },
+  "apps/web/src/components/work-graph/work-graph-inspector.tsx": {
+    "hand-rolled-touch-size": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/work-graph/work-graph-labels.tsx": {
+    "inline-style-literal": 1,
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/work-graph/work-graph-panel.tsx": {
+    "arbitrary-length": 1,
+    "raw-motion-value": 1
+  },
+  "apps/web/src/components/work-location/place-map-picker.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/work-location/schedule-editor-dialog.tsx": {
+    "hand-rolled-touch-size": 1
+  },
   "apps/web/src/components/work-location/work-location-calendar-components.tsx": {
-    "ad-hoc-border": 2
+    "ad-hoc-border": 2,
+    "arbitrary-length": 2,
+    "hand-rolled-touch-size": 9,
+    "inline-style-literal": 1,
+    "untokened-z-layer": 4
+  },
+  "apps/web/src/components/work-location/work-schedule-editor-dialog.tsx": {
+    "arbitrary-length": 3
+  },
+  "apps/web/src/components/work-schedules/schedule-card.tsx": {
+    "arbitrary-length": 1,
+    "off-scale-spacing": 2
+  },
+  "apps/web/src/components/work-schedules/schedule-history.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/work-schedules/schedule-repeat-fields.tsx": {
+    "off-scale-spacing": 1
+  },
+  "apps/web/src/components/work-views/card-styles.ts": {
+    "arbitrary-length": 1
+  },
+  "apps/web/src/components/work-views/display-control-panel.tsx": {
+    "hand-rolled-touch-size": 1
   },
   "apps/web/src/components/work-views/work-board.tsx": {
     "ad-hoc-border": 4,
+    "hand-rolled-touch-size": 1,
     "raw-radius-utility": 1
   },
   "apps/web/src/components/work-views/work-list-columns.tsx": {
+    "arbitrary-length": 1,
     "raw-radius-utility": 1
+  },
+  "apps/web/src/components/work-views/work-list-number-values.tsx": {
+    "hand-rolled-touch-size": 1
+  },
+  "apps/web/src/components/work-views/work-list.tsx": {
+    "untokened-z-layer": 2
   },
   "apps/web/src/components/work-views/work-view-page.tsx": {
     "ad-hoc-border": 2,
+    "arbitrary-length": 1,
+    "hand-rolled-touch-size": 2,
     "raw-radius-utility": 13
   }
 }

@@ -115,7 +115,7 @@ node "$repo_root/scripts/check-staged-lint.mjs"
 # ESLint cannot detect raw visual utilities. Run the focused design-policy gate so a typography,
 # spacing, color, or shadow regression fails at the commit that introduced it instead of reaching
 # CI.
-pnpm --filter @docket/test-utils exec vitest run tests/design-policies/design-token-policy.test.ts --maxWorkers=1
+pnpm --filter @docket/test-utils exec vitest run tests/design-policies --maxWorkers=1
 HOOK
 
 write_hook "$hooks_dir/commit-msg" << 'HOOK'

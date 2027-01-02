@@ -47,7 +47,6 @@ export function VoiceLaunch({
     <>
       <Button
         variant="secondary"
-        className={iconOnly ? undefined : 'min-h-10'}
         iconOnly={iconOnly}
         aria-label={iconOnly ? 'Talk' : undefined}
         title={iconOnly ? 'Talk' : undefined}

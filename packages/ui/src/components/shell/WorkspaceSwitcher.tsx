@@ -115,7 +115,7 @@ export function WorkspaceSwitcher({
           className={
             collapsed
               ? 'size-10 shrink-0 justify-center px-0 py-0'
-              : 'h-auto max-w-full justify-start gap-2 px-2 py-1.5'
+              : 'h-auto max-w-full justify-start gap-2 px-2 py-1'
           }
         >
           <WorkspaceTriggerContent

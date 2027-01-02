@@ -117,7 +117,7 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
             type="button"
             size="sm"
             variant="secondary"
-            className="min-h-10 gap-1.5"
+            className="gap-1.5"
             onClick={() => {
               setAdding((value) => !value);
             }}

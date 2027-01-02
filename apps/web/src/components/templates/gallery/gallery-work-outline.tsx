@@ -40,7 +40,7 @@ function WorkNode({
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
-              className="h-auto min-h-10 w-full justify-start px-0 text-left whitespace-normal"
+              className="h-auto min-h-8 w-full justify-start px-0 text-left whitespace-normal"
             >
               <span className="text-title-medium min-w-0 flex-1">{node.name}</span>
               <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
@@ -127,11 +127,7 @@ function RecurringWork({
               </p>
               <Collapsible>
                 <CollapsibleTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="min-h-10 min-w-10 px-0 sm:min-h-8 sm:min-w-8"
-                  >
+                  <Button variant="ghost" size="sm" className="px-0">
                     Routine details for {schedule.name}{' '}
                     <ChevronDown className="size-4" aria-hidden="true" />
                   </Button>
@@ -170,7 +166,7 @@ function StartingInstructions({
       <h2 className="text-title-medium">Starting work</h2>
       <Collapsible>
         <CollapsibleTrigger asChild>
-          <Button wrapLabel variant="ghost" className="min-h-10 px-0">
+          <Button wrapLabel variant="ghost" className="px-0">
             Read starting instructions <ChevronDown className="size-4" aria-hidden="true" />
           </Button>
         </CollapsibleTrigger>

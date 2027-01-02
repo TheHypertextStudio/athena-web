@@ -80,7 +80,7 @@ export function WorkTemplateReviewNestedVersion({
           it
         </Badge>
         {pending.canEdit ? (
-          <Button asChild variant="ghost" className="min-h-10 self-start">
+          <Button asChild variant="ghost" className="self-start">
             <Link
               href={`${workTemplateHref(orgId)}/${pending.id}?section=review${returnTo ? `&returnTo=${returnTo}${parentContext}` : ''}`}
             >

@@ -83,6 +83,39 @@
 }
 
 /*
+ * A finger needs a 40px target; the control does not need to look 40px tall. On a coarse pointer
+ * this grows what takes the tap, not what is drawn. It sits in the components layer so a control
+ * positioned by a utility (`absolute`, `fixed`) keeps that position.
+ */
+@layer components {
+  @media (pointer: coarse) {
+    .touch-target {
+      position: relative;
+    }
+
+    .touch-target::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+      translate: -50% -50%;
+    }
+
+    /*
+     * Fields still draw 40px on touch, because an input cannot extend its own target. A button on
+     * the same row matches the field, so the two never sit at different heights.
+     */
+    :has(> .field-box, > [data-field]) > .touch-target {
+      min-height: 2.5rem;
+    }
+  }
+}
+
+/*
  * Role-relative inline emphasis. Each MD3 role publishes its emphasized weight (one step heavier)
  * as `--type-emphasis-weight`; `font-emphasis` and <strong> pick it up from the nearest role, so a
  * bold name inside a body-medium sentence gets body-medium-emphasized weight, never an ad hoc one.
@@ -141,4 +174,42 @@
   b {
     font-weight: var(--type-emphasis-weight, 500);
   }
+}
+
+/*
+ * A control whose menu, picker or popover is open stays pressed, so a person can see what they
+ * opened. Popup triggers are matched by the ARIA they already carry, so a new one needs nothing.
+ * These rules are unlayered on purpose: they have to beat the control's own resting colour
+ * utilities. The keyboard focus ring is a box-shadow and is left alone.
+ */
+[aria-haspopup][aria-expanded='true']:not(input, textarea, [contenteditable], [data-fill='solid']) {
+  background-color: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+/* A filled control is already that colour or a stronger one, so it darkens as well. */
+[data-fill][aria-haspopup][aria-expanded='true'],
+[data-chip-variant][data-selected][aria-haspopup][aria-expanded='true'] {
+  background-image: linear-gradient(
+    color-mix(in oklab, currentcolor 16%, transparent),
+    color-mix(in oklab, currentcolor 16%, transparent)
+  );
+}
+
+/* A hover-only trigger must not fade out while the pointer is in its menu. */
+[aria-haspopup][aria-expanded='true'] {
+  opacity: 1;
+}
+
+/*
+ * The row or control that raised a menu without being its ARIA trigger: a right-clicked row, or
+ * the element a picker is anchored to. A tint over its own fill keeps a coloured card readable.
+ */
+[data-menu-open],
+[data-context-trigger][data-state='open'] {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--secondary-container) 75%, transparent),
+    color-mix(in oklab, var(--secondary-container) 75%, transparent)
+  );
+  opacity: 1;
 }

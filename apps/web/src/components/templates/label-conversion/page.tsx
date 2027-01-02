@@ -35,7 +35,7 @@ function ConversionWorkspace(props: Props): JSX.Element {
     <ConversionResultActions command={command} />
   ) : command.phase === 'unknown' ? (
     <Button
-      className="h-auto min-h-10 max-w-full whitespace-normal"
+      className="h-auto min-h-8 max-w-full whitespace-normal"
       disabled={command.pending}
       onClick={() => void command.check()}
     >
@@ -225,7 +225,7 @@ function ConversionResult({ command }: { readonly command: Command }): JSX.Eleme
       {!undone ? (
         <Button
           variant="ghost"
-          className="h-auto min-h-10 max-w-full whitespace-normal"
+          className="h-auto min-h-8 max-w-full whitespace-normal"
           disabled={command.pending}
           onClick={command.reset}
         >

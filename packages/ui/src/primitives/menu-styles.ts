@@ -51,15 +51,20 @@ import { cn } from '../lib/utils';
  * `docs/design/references/md3-menus.md`.
  */
 export const MENU_METRICS = {
-  /** `menu-item.height` — 44dp. */
-  minHeight: 'min-h-11',
+  /** `menu-item.height` — 44dp, on a coarse pointer. */
+  minHeight: 'coarse:min-h-11',
   minHeightPx: 44,
+  /** Docket's row with a mouse or trackpad: the 32dp default control height. */
+  pointerMinHeight: 'min-h-8',
+  pointerMinHeightPx: 32,
   /** `menu-item.leading-space` / `.trailing-space` — 16dp. */
   paddingX: 'px-4',
   paddingXPx: 16,
-  /** `menu-item.top-space` / `.bottom-space` — 8dp. */
-  paddingY: 'py-2',
+  /** `menu-item.top-space` / `.bottom-space` — 8dp, on a coarse pointer. */
+  paddingY: 'coarse:py-2',
   paddingYPx: 8,
+  /** 6dp with a mouse, so a 20dp line of label makes a 32dp row. */
+  pointerPaddingY: 'py-1.5',
   /** `menu-item.between-space` — 12dp. */
   gap: 'gap-3',
   gapPx: 12,
@@ -268,7 +273,8 @@ export function menuContentClass(
  * carries.
  */
 const menuItemBase =
-  'relative flex min-h-11 cursor-default items-center gap-3 px-4 py-2 ' +
+  'relative flex min-h-8 cursor-default items-center gap-3 px-4 py-1.5 ' +
+  'coarse:min-h-11 coarse:py-2 ' +
   'rounded-corner-xs ' +
   'text-label-large transition-colors outline-none select-none ' +
   'data-[disabled]:pointer-events-none data-[disabled]:opacity-38 ' +

@@ -250,7 +250,6 @@ export default function FocusSession({
               aria-label={running ? 'Pause timer' : 'Resume timer'}
               data-testid={running ? 'timer-pause' : 'timer-resume'}
               disabled={controls.transitioning}
-              className="min-h-10 min-w-10"
               onClick={() => {
                 void updateTimer(running ? controls.pause : controls.resume);
               }}
@@ -270,7 +269,6 @@ export default function FocusSession({
               aria-label="Finish tracking"
               data-testid="timer-stop"
               disabled={controls.transitioning}
-              className="min-h-10 min-w-10"
               onClick={() => {
                 const unanchoredTitle = renameDraft.trim();
                 if (unanchored && unanchoredTitle.length === 0) {
@@ -289,12 +287,7 @@ export default function FocusSession({
         {taskHref && !editing ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                iconOnly
-                aria-label="Task actions"
-                className="ml-auto min-h-10 min-w-10"
-              >
+              <Button variant="ghost" iconOnly aria-label="Task actions" className="ml-auto">
                 <Ellipsis aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>

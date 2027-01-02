@@ -24,6 +24,7 @@ import { useMemo, useState } from 'react';
 
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
 import { QueryLoadFailure } from '@/components/feedback';
+import { COMPOSER_LINE_FIELD, ComposerSubmit } from '@/components/entity-detail/composer-line';
 import { DeliverableList, DeliverablePicker } from '@/components/entity-detail/deliverables';
 import { api } from '@/lib/api';
 import { apiInfiniteQueryOptions, queryKeys, useInfiniteApiQuery } from '@/lib/query';
@@ -315,19 +316,8 @@ function TaskCommentBox({
         void post();
       }}
     >
-      <Surface tone="floating" pad="comfortable" className="flex flex-col gap-2">
-        <FreeformTextEditor
-          mentionOrgId={orgId}
-          disabled={posting}
-          value={body}
-          onChange={setBody}
-          placeholder="Leave a comment…"
-          ariaLabel="Add a comment"
-          onSubmit={() => {
-            void post();
-          }}
-          className="rounded-md p-3"
-        />
+      {/* One line until something is typed or attached: the editor grows, and files list above. */}
+      <Surface tone="floating" pad="tight">
         <DeliverablePicker
           orgId={orgId}
           box={box}
@@ -335,14 +325,26 @@ function TaskCommentBox({
           disabled={posting}
           onChange={setFiles}
           onBusy={setFilesBusy}
+          field={
+            <FreeformTextEditor
+              mentionOrgId={orgId}
+              disabled={posting}
+              value={body}
+              onChange={setBody}
+              placeholder="Leave a comment…"
+              ariaLabel="Add a comment"
+              onSubmit={() => {
+                void post();
+              }}
+              className={COMPOSER_LINE_FIELD}
+            />
+          }
           primaryAction={
-            <Button
-              type="submit"
-              size="sm"
-              disabled={posting || filesBusy || body.trim().length === 0}
-            >
-              {posting ? 'Posting…' : 'Comment'}
-            </Button>
+            <ComposerSubmit
+              label="Comment"
+              posting={posting}
+              disabled={filesBusy || body.trim().length === 0}
+            />
           }
         />
       </Surface>

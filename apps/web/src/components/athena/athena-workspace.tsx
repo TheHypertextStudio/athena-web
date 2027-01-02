@@ -163,7 +163,7 @@ function WorkColumn({ queue, jobs, focus, repeating }: WorkColumnProps): JSX.Ele
           <Button
             variant="ghost"
             // Spans the screen edge to edge, so its focus ring draws inside.
-            className={cn('min-h-10 w-full justify-between px-4 md:hidden', focusRingInset)}
+            className={cn('w-full justify-between px-4 md:hidden', focusRingInset)}
           >
             <span>Work</span>
             <span className="text-on-surface-variant text-label-medium">

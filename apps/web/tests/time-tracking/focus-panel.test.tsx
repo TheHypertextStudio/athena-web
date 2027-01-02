@@ -368,8 +368,8 @@ describe('FocusPanel', () => {
     const finish = screen.getByTestId('timer-stop');
     expect(screen.getByText('Pause', { selector: 'span' })).not.toHaveClass('hidden');
     expect(screen.getByText('Finish', { selector: 'span' })).not.toHaveClass('hidden');
-    expect(pause).toHaveClass('min-h-10');
-    expect(finish).toHaveClass('min-h-10');
+    expect(pause).toHaveClass('touch-target');
+    expect(finish).toHaveClass('touch-target');
 
     const taskActions = screen.getByRole('button', { name: 'Task actions' });
     expect(taskActions).toHaveClass('ml-auto');

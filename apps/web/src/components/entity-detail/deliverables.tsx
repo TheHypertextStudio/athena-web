@@ -11,6 +11,7 @@ import {
   TooltipTrigger,
   focusRing,
 } from '@docket/ui/primitives';
+import { cn } from '@docket/ui/lib/utils';
 import { useRef, type JSX, type ReactNode } from 'react';
 import { useDeliverableDraft, type DeliverableDraftState } from '@/lib/use-deliverable-draft';
 
@@ -27,6 +28,11 @@ export interface DeliverablePickerProps {
   readonly primaryAction?: ReactNode;
   /** Optional composer controls such as update health. */
   readonly secondaryActions?: ReactNode;
+  /**
+   * A writing surface to set on the same line as the attach and post buttons, so an empty composer
+   * is one line tall. Without it the buttons take a row of their own under the caller's editor.
+   */
+  readonly field?: ReactNode;
 }
 
 /** Render a compact, named list of authenticated file downloads beneath a post. */
@@ -122,6 +128,7 @@ export function DeliverablePicker({
   onBusy,
   primaryAction,
   secondaryActions,
+  field,
 }: DeliverablePickerProps): JSX.Element {
   const { busy, error, pending, select, retry, cancel, removePending, remove } =
     useDeliverableDraft({ orgId, box, files, disabled, onChange, onBusy });
@@ -143,6 +150,7 @@ export function DeliverablePicker({
         select={select}
         primaryAction={primaryAction}
         secondaryActions={secondaryActions}
+        field={field}
       />
     </div>
   );
@@ -155,6 +163,7 @@ function DeliverableActions({
   select,
   primaryAction,
   secondaryActions,
+  field,
 }: {
   readonly busy: boolean;
   readonly disabled: boolean;
@@ -162,12 +171,15 @@ function DeliverableActions({
   readonly select: (files: readonly File[]) => Promise<void>;
   readonly primaryAction?: ReactNode;
   readonly secondaryActions?: ReactNode;
+  readonly field?: ReactNode;
 }): JSX.Element {
+  const inline = field !== undefined;
   const input = useRef<HTMLInputElement>(null);
   // placeholder: live screen-reader upload status while deliverable attachments upload
   return (
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-1">
+    // `items-end` keeps the buttons beside the last line as the text grows.
+    <div className={cn('flex justify-between gap-2', inline ? 'items-end' : 'items-center')}>
+      <div className={cn('flex min-w-0 gap-1', inline ? 'flex-1 items-end' : 'items-center')}>
         <input
           ref={input}
           type="file"
@@ -188,12 +200,13 @@ function DeliverableActions({
               type="button"
               variant="ghost"
               size="sm"
+              iconOnly={inline}
               aria-label="Attach files"
               disabled={disabled || busy || fileCount >= 10}
               onClick={() => input.current?.click()}
             >
               <Paperclip aria-hidden="true" className="size-4" />
-              <span className="hidden sm:inline">Attach files</span>
+              {inline ? null : <span className="hidden sm:inline">Attach files</span>}
             </Button>
           </TooltipTrigger>
           <TooltipContent>
@@ -202,6 +215,7 @@ function DeliverableActions({
             Unposted files kept privately for 7 days.
           </TooltipContent>
         </Tooltip>
+        {inline ? <div className="min-w-0 flex-1">{field}</div> : null}
         {secondaryActions}
         <span className="sr-only" role="status">
           {busy ? 'Uploading selected files…' : ''}

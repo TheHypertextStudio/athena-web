@@ -39,7 +39,7 @@ function ReviewedWorkButton({
       wrapLabel
       variant="ghost"
       aria-label={`Inspect ${copy.name}`}
-      className="min-h-10 w-full flex-col items-start gap-1 px-0 text-left sm:flex-row sm:items-center sm:justify-between"
+      className="w-full flex-col items-start gap-1 px-0 text-left sm:flex-row sm:items-center sm:justify-between"
       onClick={() => {
         onInspect(copy);
       }}
@@ -119,7 +119,7 @@ function CategoryGroup({
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
-              className="h-auto min-h-10 w-full justify-between px-0 text-left whitespace-normal"
+              className="h-auto min-h-8 w-full justify-between px-0 text-left whitespace-normal"
             >
               <span className="text-title-large">{name}</span>{' '}
               <span className="text-label-large text-on-surface-variant">
@@ -197,7 +197,7 @@ export function GalleryRequiredCopies({
       <CollapsibleTrigger asChild>
         <Button
           variant="ghost"
-          className="group h-auto min-h-10 gap-2 px-3 text-left whitespace-normal sm:px-0"
+          className="group h-auto min-h-8 gap-2 px-3 text-left whitespace-normal sm:px-0"
         >
           <ChevronDown
             aria-hidden="true"

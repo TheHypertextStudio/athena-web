@@ -44,7 +44,7 @@ import { taskDetailDef } from '@/lib/use-task-detail';
 import { userErrorMessage } from '@/lib/problem';
 import { queryKeys, unwrap, useApiListQuery, useApiMutation } from '@/lib/query';
 
-import { capturePickerAnchor, type LabelPickerRequest } from './picker-overlay';
+import { usePickerAnchor, type LabelPickerRequest } from './picker-overlay';
 
 /** Props for {@link LabelPickerOverlay}. */
 export interface LabelPickerOverlayProps {
@@ -203,14 +203,12 @@ export function LabelPickerOverlay({ request, onClose }: LabelPickerOverlayProps
 
   // Computed once at mount (this component remounts fresh per open() call), matching the timing
   // Radix needs to measure the popover's initial position correctly.
-  const capturedAnchor = useRef(
-    capturePickerAnchor(
-      request.anchor ??
-        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null),
-    ),
-  ).current;
+  const capturedAnchor = usePickerAnchor(
+    request.anchor,
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
   const anchorRef = useRef<PopoverVirtualAnchor | null>(capturedAnchor.virtual);
 
   const readError = detailFailed

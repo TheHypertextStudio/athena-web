@@ -253,7 +253,7 @@ function PendingReference({
         published version.
       </p>
       {draft.canEdit ? (
-        <Button asChild variant="ghost" className="min-h-10 self-start">
+        <Button asChild variant="ghost" className="self-start">
           <Link href={`${workTemplateHref(orgId)}/${draft.id}?section=review`}>
             Review {draft.definition.name}
           </Link>

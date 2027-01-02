@@ -379,7 +379,7 @@ function DraftMenu({ onAddSubtask, subtaskAllowed, onRemove }: DraftMenuProps): 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" controlSize="xl" iconOnly aria-label="More actions">
+        <Button variant="ghost" iconOnly aria-label="More actions">
           <Ellipsis aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

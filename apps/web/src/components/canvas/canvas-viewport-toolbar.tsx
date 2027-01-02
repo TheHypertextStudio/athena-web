@@ -113,7 +113,6 @@ function PanControls(): React.JSX.Element {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" width="sm">
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             panBy(0, PAN_STEP);
           }}
@@ -121,7 +120,6 @@ function PanControls(): React.JSX.Element {
           <ChevronUp /> Pan up
         </DropdownMenuItem>
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             panBy(0, -PAN_STEP);
           }}
@@ -129,7 +127,6 @@ function PanControls(): React.JSX.Element {
           <ChevronDown /> Pan down
         </DropdownMenuItem>
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             panBy(PAN_STEP, 0);
           }}
@@ -137,7 +134,6 @@ function PanControls(): React.JSX.Element {
           <ChevronLeft /> Pan left
         </DropdownMenuItem>
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             panBy(-PAN_STEP, 0);
           }}

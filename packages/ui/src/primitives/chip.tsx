@@ -74,7 +74,7 @@ import * as React from 'react';
 
 import { Check, X } from '../icons';
 import { cn } from '../lib/utils';
-import { CONTROL, CONTROL_RADIUS, type ControlSize, useControlSize } from './control';
+import { CONTROL, CONTROL_RADIUS, type ControlSize, TOUCH_TARGET, useControlSize } from './control';
 import { focusRing } from './focus';
 import { typeClass } from './text';
 
@@ -239,7 +239,7 @@ export function Chip({
     typeClass(metrics.labelToken),
     metrics.iconApply,
     '[&_svg]:shrink-0 [&_svg]:pointer-events-none',
-    chipSurface(tone, selected),
+    cn(chipSurface(tone, selected), TOUCH_TARGET),
     'disabled:pointer-events-none disabled:opacity-50',
     className,
   );

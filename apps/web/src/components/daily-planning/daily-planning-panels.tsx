@@ -68,7 +68,7 @@ export function PlanningPanelControls({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="min-h-10 sm:min-h-8">
+        <Button variant="ghost" size="sm">
           Panels
         </Button>
       </DropdownMenuTrigger>

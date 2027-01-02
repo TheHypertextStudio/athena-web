@@ -9,24 +9,16 @@ import { workTemplateHref } from '../work-template-navigation';
 export function LibraryDefineEntry({ orgId }: { readonly orgId: string }): JSX.Element {
   return (
     <ControlGroup className="max-w-full flex-wrap gap-2">
-      <Button asChild className="min-h-10">
+      <Button asChild>
         <Link href={workTemplateHref(orgId, '/new')} navigation="activity">
           <Plus aria-hidden="true" className="size-4" />
           Define work
         </Link>
       </Button>
-      <Button
-        asChild
-        variant="ghost"
-        className="coarse:h-auto h-auto min-h-10 py-2 whitespace-normal"
-      >
+      <Button asChild variant="ghost" className="h-auto min-h-8 py-1 whitespace-normal">
         <Link href={workTemplateHref(orgId, '/gallery')}>Browse starting points</Link>
       </Button>
-      <Button
-        asChild
-        variant="ghost"
-        className="coarse:h-auto h-auto min-h-10 py-2 whitespace-normal"
-      >
+      <Button asChild variant="ghost" className="h-auto min-h-8 py-1 whitespace-normal">
         <Link href={workTemplateHref(orgId, '/suggest-from-labels')} navigation="activity">
           Suggest from labels
         </Link>

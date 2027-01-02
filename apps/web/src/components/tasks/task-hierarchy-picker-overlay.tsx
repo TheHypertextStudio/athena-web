@@ -14,7 +14,7 @@ import {
 import { type JSX, useCallback, useMemo, useRef } from 'react';
 
 import {
-  capturePickerAnchor,
+  usePickerAnchor,
   type TaskHierarchyPickerRequest,
 } from '@/components/pickers/picker-overlay';
 import { createTaskHierarchy } from '@/components/tasks/task-hierarchy-model';
@@ -83,14 +83,12 @@ export function TaskHierarchyPickerOverlay({
     });
   }, [projectsQ.data, selectedIds, tasks, teamsQ.data]);
 
-  const capturedAnchor = useRef(
-    capturePickerAnchor(
-      request.anchor ??
-        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null),
-    ),
-  ).current;
+  const capturedAnchor = usePickerAnchor(
+    request.anchor,
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
   const anchorRef = useRef<PopoverVirtualAnchor | null>(capturedAnchor.virtual);
   const closedRef = useRef(false);
   const close = useCallback(() => {

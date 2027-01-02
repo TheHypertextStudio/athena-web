@@ -342,7 +342,7 @@ function PortfolioViewportControls({ viewport }: PortfolioViewportControlsProps)
         label="Pan earlier"
         size="sm"
         variant="ghost"
-        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        className="text-on-surface-variant hover:text-on-surface"
         onClick={viewport.panEarlier}
       >
         <ChevronLeft className="size-4" aria-hidden="true" />
@@ -350,7 +350,7 @@ function PortfolioViewportControls({ viewport }: PortfolioViewportControlsProps)
       <Button
         variant="ghost"
         size="sm"
-        className="text-on-surface-variant hover:text-on-surface min-h-10 px-2 @2xl:min-h-8"
+        className="text-on-surface-variant hover:text-on-surface px-2"
         onClick={viewport.resetToToday}
       >
         Today
@@ -359,7 +359,7 @@ function PortfolioViewportControls({ viewport }: PortfolioViewportControlsProps)
         label="Pan later"
         size="sm"
         variant="ghost"
-        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        className="text-on-surface-variant hover:text-on-surface"
         onClick={viewport.panLater}
       >
         <ChevronRight className="size-4" aria-hidden="true" />
@@ -369,7 +369,7 @@ function PortfolioViewportControls({ viewport }: PortfolioViewportControlsProps)
         label="Zoom out"
         size="sm"
         variant="ghost"
-        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        className="text-on-surface-variant hover:text-on-surface"
         onClick={viewport.zoomOut}
       >
         <Minus className="size-4" aria-hidden="true" />
@@ -378,7 +378,7 @@ function PortfolioViewportControls({ viewport }: PortfolioViewportControlsProps)
         label="Zoom in"
         size="sm"
         variant="ghost"
-        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        className="text-on-surface-variant hover:text-on-surface"
         onClick={viewport.zoomIn}
       >
         <Plus className="size-4" aria-hidden="true" />
@@ -406,7 +406,7 @@ function PortfolioDisplayMenu({
         <Button
           variant="ghost"
           size="sm"
-          className="text-on-surface-variant hover:text-on-surface min-h-10 gap-1.5 @2xl:min-h-8"
+          className="text-on-surface-variant hover:text-on-surface gap-1.5"
         >
           <TuneRounded className="size-4" aria-hidden="true" />
           <span className="hidden @2xl:inline">Display</span>

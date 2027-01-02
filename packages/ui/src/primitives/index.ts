@@ -58,6 +58,7 @@ export {
   type ControlSize,
   controlChrome,
   DEFAULT_CONTROL_SIZE,
+  TOUCH_TARGET,
   useControlMetrics,
   useControlSize,
 } from './control';
@@ -260,3 +261,5 @@ export {
 } from './exclusive-choice';
 
 export { Timeline, TimelineItem, TimelineMarker, type TimelineItemProps } from './timeline';
+
+export { OPENER_ATTRIBUTE, useMarkOpener } from './opener';

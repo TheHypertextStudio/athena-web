@@ -66,7 +66,7 @@ export function InitiativeFilterChips({
           <Button
             variant={activeInitiative ? 'secondary' : 'ghost'}
             size="sm"
-            className="text-on-surface-variant hover:text-on-surface min-h-10 max-w-[16rem] gap-1.5 @2xl:min-h-8"
+            className="text-on-surface-variant hover:text-on-surface max-w-[16rem] gap-1.5"
           >
             {activeInitiative ? (
               <OrgAccentDot orgId={activeInitiative.organizationId} />
@@ -83,7 +83,6 @@ export function InitiativeFilterChips({
           label="Clear initiative spotlight"
           size="sm"
           variant="ghost"
-          className="min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
           onClick={() => {
             onSelect(null);
           }}

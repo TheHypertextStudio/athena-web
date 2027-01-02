@@ -90,7 +90,7 @@ export function CodeBlockFrame({
           size="sm"
           aria-label="Copy code"
           data-copy-state={copyState}
-          className="relative min-h-10 min-w-16"
+          className="relative min-w-16"
           onClick={() => {
             void copyText(code);
           }}

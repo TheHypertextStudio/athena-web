@@ -30,7 +30,7 @@ export function AgendaDisplayMenu(): JSX.Element {
           variant="ghost"
           controlSize="sm"
           aria-label={`${viewLabel} view options`}
-          className="min-h-10 shrink-0 px-2"
+          className="shrink-0 px-2"
         >
           {viewLabel}
           <ChevronDown aria-hidden="true" className="size-4" />

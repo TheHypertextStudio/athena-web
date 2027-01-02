@@ -47,7 +47,6 @@ function WorkSchedulingActions({
     <>
       {session ? (
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             plan.setEditing({ taskId: entry.taskId, sessionId: session.id });
           }}
@@ -57,7 +56,6 @@ function WorkSchedulingActions({
       ) : null}
       {remaining > 0 ? (
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             plan.setEditing({ taskId: entry.taskId });
           }}
@@ -89,13 +87,7 @@ function WorkRowMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          className="min-h-10 min-w-10 sm:min-h-8 sm:min-w-8"
-          aria-label={`Actions for ${title}`}
-        >
+        <Button variant="ghost" size="sm" iconOnly aria-label={`Actions for ${title}`}>
           <Ellipsis aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -311,7 +303,7 @@ function WorkRow({
             variant="ghost"
             size="sm"
             iconOnly
-            className={`${drag.className} coarse:min-w-10 min-h-10 min-w-8 sm:min-h-8 sm:min-w-6`}
+            className={`${drag.className} min-w-8 sm:min-w-6`}
             data-object-id={entry.taskId}
             data-drag-state={drag['data-drag-state']}
             aria-label={`Drag ${title} to reorder or schedule`}

@@ -128,15 +128,8 @@ describe('composer body editor parity', () => {
       'disabled:text-on-surface-variant',
       'disabled:opacity-100',
     );
-    expect(expand).toHaveClass(
-      'hidden',
-      'h-7',
-      'w-7',
-      'sm:inline-flex',
-      'coarse:h-10',
-      'coarse:w-10',
-    );
-    expect(createMore).toHaveClass('coarse:min-h-10');
+    expect(expand).toHaveClass('hidden', 'h-7', 'w-7', 'sm:inline-flex', 'touch-target');
+    expect(createMore).toHaveClass('touch-target');
     expect(expand.querySelector('[data-testid="FullscreenOutlinedIcon"]')).not.toBeNull();
     expect(screen.queryByRole('tablist', { name: 'Composer sections' })).toBeNull();
 

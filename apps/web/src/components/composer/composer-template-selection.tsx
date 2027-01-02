@@ -14,6 +14,7 @@ export function ComposerTemplateSelection({
   selection,
   disabled,
   application,
+  onManage,
 }: {
   orgId: string;
   kind: TemplateTargetType;
@@ -21,6 +22,7 @@ export function ComposerTemplateSelection({
   selection: WorkTemplateDraftFields | undefined;
   disabled: boolean;
   application: TemplateApplication;
+  onManage?: (() => void) | undefined;
 }): JSX.Element {
   return (
     <>
@@ -32,6 +34,9 @@ export function ComposerTemplateSelection({
         selectedVersionId={selection?.workTypeVersionId}
         disabled={disabled}
         onSelect={application.choose}
+        includeDrafts
+        matchTeam
+        onManage={onManage}
       />
       {application.startingDraft ? (
         <span className="text-body-medium text-on-surface-variant">

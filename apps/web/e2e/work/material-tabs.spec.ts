@@ -96,7 +96,7 @@ test('content tabs preserve panel associations and reach every destination at na
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(orgHref(fixture.orgId, 'projects'));
-  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await page.getByRole('button', { name: 'Create project', exact: true }).click();
   const composer = page.getByRole('dialog', { name: 'New project' });
   const sections = composer.getByRole('tablist', { name: 'Composer sections' });
   await expect(sections).toBeVisible();

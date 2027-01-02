@@ -10,7 +10,8 @@
  * editable. The composer additionally captures the team's framing fields: a description body, a
  * Triage toggle (a team's intake queue, on by default), and optional agent guidance (a short brief
  * the team's agents follow). The team is created with the API's default five-state workflow. Built
- * on the shared {@link ComposerShell}; the key + Triage controls sit in its property strip.
+ * on the shared {@link ComposerShell}: the key sits with the name, Triage in the property strip, and
+ * agent guidance in a section beside the description.
  *
  * The dialog is *controlled* by the host page so its header "New team" button and empty-state CTA
  * open the *same* dialog. Teams have no detail route, so on success the parent simply prepends the
@@ -25,15 +26,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type JSX, useCallback, useState } from 'react';
 
 import { useAppRouter } from '@/lib/interactions/navigation';
-import { api } from '@/lib/api';
 import { ComposerShell } from '@/components/composer/composer-shell';
 import { useComposerContinuation } from '@/components/composer/use-composer-continuation';
 import { useComposerDraft } from '@/components/composer/use-composer-draft';
 import { withComposerReset } from '@/components/composer/reset-on-open';
-import {
-  completeCreateObject,
-  runConfirmedCreateCallback,
-} from '@/components/create-object/create-object-completion';
+import { completeCreateObject } from '@/components/create-object/create-object-completion';
 import {
   type CreateTeamRequest,
   useCreateObject,
@@ -42,12 +39,12 @@ import { useCreationContext } from '@/components/create-object/creation-context'
 import { useResumeDraft } from '@/components/create-object/use-resume-draft';
 import { WorkspacePicker } from '@/components/create-object/workspace-picker';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
-import { creationFailureMessage, rejectedMessage } from '@/lib/failure-presentation';
 import { queryKeys } from '@/lib/query';
 
-import { TeamComposerFields } from './team-composer-fields';
+import { teamGuidanceSection, TeamKeyField, TeamTriageProperty } from './team-composer-fields';
 import { teamNamePatch } from './team-draft-codec';
 import { useTeamDraftPersistence } from './use-team-draft-persistence';
+import { useTeamSubmission } from './use-team-submission';
 
 /** Every field the team composer holds, as one value. */
 export interface TeamDraft {
@@ -70,16 +67,6 @@ const EMPTY_TEAM_DRAFT: TeamDraft = {
   summary: '',
   description: '',
   triageEnabled: true,
-  agentGuidance: '',
-};
-
-/** The text a "Create more" continuation clears; the Triage choice carries over. */
-const CONTINUATION_RESET: Partial<TeamDraft> = {
-  name: '',
-  key: '',
-  keyDirty: false,
-  summary: '',
-  description: '',
   agentGuidance: '',
 };
 
@@ -136,7 +123,6 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
 
   const { draft, setField, updateDraft } = useComposerDraft<TeamDraft>(EMPTY_TEAM_DRAFT);
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const continuation = useComposerContinuation({
     creating,
     successMessage: `${teamNoun} created. Ready to create another.`,
@@ -165,68 +151,19 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
     destinationReady &&
     (globalCreation?.canManage ?? true);
 
-  /** Create the team with the default workflow, then prepend it via the parent. */
-  const submit = useCallback(
-    async (continueCreating = false): Promise<void> => {
-      if (!canSubmit || !continuation.beginSubmission()) return;
-      setCreating(true);
-      setError(null);
-      let saved = false;
-      try {
-        const trimmedDescription = draft.description.trim();
-        const trimmedGuidance = draft.agentGuidance.trim();
-        const res = await api.v1.orgs[':orgId'].teams.$post({
-          param: { orgId },
-          json: {
-            name: draft.name.trim(),
-            key: draft.key.trim().toUpperCase(),
-            triageEnabled: draft.triageEnabled,
-            ...(draft.summary.trim().length > 0 ? { summary: draft.summary.trim() } : {}),
-            ...(trimmedDescription.length > 0 ? { description: trimmedDescription } : {}),
-            ...(trimmedGuidance.length > 0 ? { agentGuidance: trimmedGuidance } : {}),
-          },
-        });
-        if (!res.ok) {
-          setError(await rejectedMessage(res, `Could not create the ${teamNounLower}.`));
-          return;
-        }
-        saved = true;
-        const created = await res.json();
-        await persistence.commit();
-        if (globalCreation !== undefined) {
-          globalCreation.onCreated(created, continueCreating);
-        } else {
-          runConfirmedCreateCallback(() => {
-            onCreated(created);
-          });
-        }
-        if (continueCreating) {
-          continuation.completeContinuation(() => {
-            updateDraft(() => CONTINUATION_RESET);
-          });
-          return;
-        }
-        onOpenChange(false);
-      } catch (caught) {
-        setError(creationFailureMessage(caught, teamNounLower, saved));
-      } finally {
-        continuation.finishSubmission();
-        setCreating(false);
-      }
-    },
-    [
-      canSubmit,
-      draft,
-      orgId,
-      onOpenChange,
-      onCreated,
-      globalCreation,
-      persistence,
-      teamNounLower,
-      continuation,
-      updateDraft,
-    ],
-  );
+  const { error, keyError, submit } = useTeamSubmission({
+    setCreating,
+    orgId,
+    draft,
+    teamNounLower,
+    canSubmit,
+    continuation,
+    persistence,
+    updateDraft,
+    onOpenChange,
+    onCreated,
+    globalCreation,
+  });
 
   return (
     <ComposerShell
@@ -240,7 +177,6 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
           </EntityMetadataItem>
         ) : undefined
       }
-      propertyLayout="freeform"
       continuation={{
         checked: continuation.createMore,
         onCheckedChange: continuation.setCreateMore,
@@ -249,6 +185,17 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
         },
       }}
       title={draft.name}
+      titleDetail={
+        <TeamKeyField
+          value={draft.key}
+          teamNoun={teamNoun}
+          disabled={creating}
+          error={keyError}
+          onChange={(key) => {
+            updateDraft(() => ({ keyDirty: true, key }));
+          }}
+        />
+      }
       onTitleChange={onNameChange}
       titleInputRef={continuation.titleInputRef}
       titlePlaceholder={`${teamNoun} name`}
@@ -265,6 +212,11 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
       }}
       bodyPlaceholder={`What does this ${teamNounLower} own? (optional)`}
       mentionOrgId={orgId}
+      supplementalSections={[
+        teamGuidanceSection(draft.agentGuidance, (next) => {
+          setField('agentGuidance', next);
+        }),
+      ]}
       error={error ?? globalCreation?.loadError ?? null}
       drafts={persistence.controls}
       draftNoun={teamNounLower}
@@ -274,12 +226,12 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
       onSubmit={() => void submit(continuation.createMore)}
       submitLabel={`Create ${teamNounLower}`}
     >
-      <TeamComposerFields
-        draft={draft}
-        teamNoun={teamNoun}
+      <TeamTriageProperty
+        enabled={draft.triageEnabled}
         disabled={creating}
-        setField={setField}
-        updateDraft={updateDraft}
+        onChange={(next) => {
+          setField('triageEnabled', next);
+        }}
       />
     </ComposerShell>
   );

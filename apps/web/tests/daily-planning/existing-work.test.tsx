@@ -94,7 +94,7 @@ it('offers continuation beyond the first page and explicit responsibility filter
 it('opens the normal task composer from the task actions menu', async () => {
   render(<AddWorkStage plan={plan()} />);
   await userEvent.click(screen.getByRole('button', { name: 'More task actions' }));
-  await userEvent.click(screen.getByRole('menuitem', { name: 'New task' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Create task' }));
   expect(openCreate).toHaveBeenCalledWith(
     expect.objectContaining({ kind: 'task' }),
     expect.any(HTMLButtonElement),

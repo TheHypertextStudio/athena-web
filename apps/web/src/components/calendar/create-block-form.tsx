@@ -370,13 +370,13 @@ export default function CreateBlockForm({
           className={CALENDAR_CONTROL_CLASS}
           size="sm"
           variant="default"
-          aria-label={`New ${intent}`}
+          aria-label={`Create ${intent}`}
           onClick={() => {
             handleOpenChange(true);
           }}
         >
           <Plus className="size-4" aria-hidden="true" />
-          <span className="hidden @2xl:inline">New {intent}</span>
+          <span className="hidden @2xl:inline">Create {intent}</span>
         </Button>
       ) : null}
       <Dialog open={open} modal={desktopHosted === null} onOpenChange={handleOpenChange}>

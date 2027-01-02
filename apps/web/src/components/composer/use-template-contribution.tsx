@@ -5,17 +5,12 @@ import { useTemplateApplication } from './use-template-application';
 import { ComposerTemplateSelection } from './composer-template-selection';
 
 /**
- * `useComposerTemplateContribution` — the template control a create composer shows in its empty
- * description.
+ * `useComposerTemplate` — the one template control a create composer shows, in its property strip.
  *
  * @remarks
- * The task, project, initiative, and program composers each mount the same
- * {@link ComposerTemplateControl} inside their body editor through an {@link EditorContribution},
- * and each derived the control's props from the same host facts in the same way. This hook owns
- * that derivation so a composer only names its kind, its merge rule, and the facts it has.
- *
- * The editor keys contributions by `id` and renders the empty-state action afresh each time, so
- * the contribution is rebuilt per render and its callbacks may close over the latest props.
+ * The task, project, initiative, and program composers each need the same picker, derived from the
+ * same host facts. This hook owns that derivation so a composer only names its kind, its merge
+ * rule, and the facts it has.
  *
  * Loading a saved draft never re-applies a launcher's `defaultTemplateId`: the draft is the whole
  * of what the composer should show, and a template merged on top of it would change a draft the
@@ -23,27 +18,18 @@ import { ComposerTemplateSelection } from './composer-template-selection';
  */
 import type { TemplateDraft, TemplateTargetType } from '@docket/work/template-contract';
 
-import type { EditorContribution } from '@/components/editor/editor-contribution';
 import { type PartialWithUndefined, type TemplateMergeRule } from '@/components/templates/merge';
 
-import { ComposerTemplateControl } from './template-menu';
-
-/** The facts a shell-global host contributes; a page-mounted composer has none. */
-export interface TemplateHostFacts {
-  /** The signed-in member's Actor id in the destination, for personal templates. */
-  readonly currentActorId: string | null;
-}
-
 /** What the hook needs from the composer. */
-export interface ComposerTemplateContributionOptions<T extends object> {
+export interface ComposerTemplateOptions<T extends object> {
   readonly kind: TemplateTargetType;
   readonly selection?: WorkTemplateDraftFields | undefined;
   readonly orgId: string;
   readonly open: boolean;
   /** Whether the destination workspace and its creation data have resolved. */
   readonly destinationReady: boolean;
-  /** The global host's facts, or undefined for a page-mounted composer. */
-  readonly host: TemplateHostFacts | undefined;
+  /** Whether a shell-global host mounted the composer, which must close before settings open. */
+  readonly hosted: boolean;
   /** Whether the launcher's contextual defaults still apply to the selected destination. */
   readonly contextualDefaultsApply: boolean;
   /** A template the launcher asked to apply on open. */
@@ -63,18 +49,14 @@ export interface ComposerTemplateContributionOptions<T extends object> {
   readonly rule: TemplateMergeRule<T>;
 }
 
-/**
- * Build the body editor's template contribution for one composer.
- *
- * @returns an {@link EditorContribution} for the composer's `bodyContributions`.
- */
-export function useComposerTemplateContribution<T extends object>({
+/** Build one composer's template picker. */
+export function useComposerTemplate<T extends object>({
   kind,
   selection,
   orgId,
   open,
   destinationReady,
-  host,
+  hosted,
   contextualDefaultsApply,
   defaultTemplateId,
   resumeDraftId,
@@ -85,52 +67,34 @@ export function useComposerTemplateContribution<T extends object>({
   updateDraft,
   patch,
   rule,
-}: ComposerTemplateContributionOptions<T>): EditorContribution & { selection: ReactNode } {
+}: ComposerTemplateOptions<T>): ReactNode {
   const resuming = resumeDraftId !== null && resumeDraftId !== undefined;
-  const hosted = host !== undefined;
 
   const application = useTemplateApplication({
     orgId,
     kind,
     teamId,
     open: open && destinationReady,
+    autoApplyId: contextualDefaultsApply && !resuming ? defaultTemplateId : null,
     updateDraft,
     patch,
     rule,
   });
-  return {
-    id: `composer-description-templates-${kind}`,
-    selection: (
-      <ComposerTemplateSelection
-        orgId={orgId}
-        kind={kind}
-        teamId={teamId}
-        selection={selection}
-        disabled={creating || committed || !destinationReady}
-        application={application}
-      />
-    ),
-    renderEmptyAction: () => (
-      <ComposerTemplateControl
-        orgId={orgId}
-        kind={kind}
-        open={open && destinationReady}
-        autoApplyId={contextualDefaultsApply && !resuming ? defaultTemplateId : null}
-        currentActorId={host?.currentActorId}
-        teamId={hosted ? teamId : undefined}
-        inline
-        onManage={
-          hosted
-            ? () => {
-                onOpenChange(false);
-              }
-            : undefined
-        }
-        canonicalTemplates={application.publications}
-        applicationReady={application.ready}
-        onApply={application.legacy}
-        disabled={creating || committed || !destinationReady}
-      />
-    ),
-  };
+  return (
+    <ComposerTemplateSelection
+      orgId={orgId}
+      kind={kind}
+      teamId={teamId}
+      selection={selection}
+      disabled={creating || committed || !destinationReady}
+      application={application}
+      onManage={
+        hosted
+          ? () => {
+              onOpenChange(false);
+            }
+          : undefined
+      }
+    />
+  );
 }

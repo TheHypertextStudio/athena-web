@@ -206,7 +206,7 @@ export function useCanvasMenus(options: CanvasMenuOptions): CanvasMenus {
                   }}
                 >
                   <Plus />
-                  New {commands.objectKind === 'project' ? 'Project' : 'Task'}
+                  Create {commands.objectKind === 'project' ? 'project' : 'task'}
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem

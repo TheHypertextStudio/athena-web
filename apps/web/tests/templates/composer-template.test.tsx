@@ -1,10 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { Editor } from '@tiptap/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { useComposerTemplateContribution } from '@/components/composer/use-template-contribution';
+import { useComposerTemplate } from '@/components/composer/use-template-contribution';
 
-const mocks = vi.hoisted(() => ({ automatic: false }));
 const publication = {
   id: 'event',
   targetType: 'task',
@@ -24,7 +22,7 @@ vi.mock('@/components/statuses/queries', () => ({
   statusSetsDef: () => ({ queryKey: ['statuses'] }),
 }));
 vi.mock('@/lib/query', () => ({
-  useApiQuery: (options: { queryKey: unknown[] }) => ({
+  useApiQuery: (options: QueryOptions) => ({
     isSuccess: true,
     data: {
       items: options.queryKey.includes('definitions')
@@ -43,7 +41,7 @@ vi.mock('@/lib/query', () => ({
   }),
 }));
 vi.mock('@/components/composer/work-template-picker', () => ({
-  WorkTemplatePicker: ({ onSelect }: { onSelect: (value: unknown, status: string) => void }) => (
+  WorkTemplatePicker: ({ onSelect }: PickerProps) => (
     <button
       onClick={() => {
         onSelect(publication, 'doing');
@@ -53,31 +51,17 @@ vi.mock('@/components/composer/work-template-picker', () => ({
     </button>
   ),
 }));
-vi.mock('@/components/composer/template-menu', () => ({
-  ComposerTemplateControl: ({
-    onApply,
-  }: {
-    onApply: (value: unknown, automatic: boolean) => void;
-  }) => (
-    <button
-      onClick={() => {
-        onApply(
-          {
-            id: 'event',
-            scope: 'organization',
-            workTypeVersionId: 'v1',
-            payload: publication.definition.payload,
-          },
-          mocks.automatic,
-        );
-      }}
-    >
-      Inline Event
-    </button>
-  ),
-}));
+interface QueryOptions {
+  queryKey: unknown[];
+}
+interface PickerProps {
+  onSelect: (value: unknown, status: string) => void;
+}
+interface ComposerProps {
+  openWith?: string | null;
+}
 
-function Composer(): React.JSX.Element {
+function Composer({ openWith = null }: ComposerProps): React.JSX.Element {
   const [draft, setDraft] = useState({
     title: 'My title',
     description: 'My notes',
@@ -86,14 +70,14 @@ function Composer(): React.JSX.Element {
     state: 'todo',
     dueDate: '2026-10-20',
   });
-  const contribution = useComposerTemplateContribution({
+  const picker = useComposerTemplate({
     kind: 'task',
     orgId: 'org',
     open: true,
     destinationReady: true,
-    host: undefined,
+    hosted: false,
     contextualDefaultsApply: true,
-    defaultTemplateId: null,
+    defaultTemplateId: openWith,
     resumeDraftId: null,
     teamId: null,
     creating: false,
@@ -106,8 +90,7 @@ function Composer(): React.JSX.Element {
   });
   return (
     <>
-      {contribution.selection}
-      {contribution.renderEmptyAction?.({} as Editor)}
+      {picker}
       <output>{JSON.stringify(draft)}</output>
     </>
   );
@@ -115,7 +98,6 @@ function Composer(): React.JSX.Element {
 
 describe('template field ownership during creation', () => {
   it('keeps authored properties and dates when only identity is selected', () => {
-    mocks.automatic = false;
     render(<Composer />);
     fireEvent.click(screen.getByRole('button', { name: 'Choose Event' }));
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('My notes');
@@ -126,9 +108,8 @@ describe('template field ownership during creation', () => {
     expect(screen.getByRole('status')).toHaveTextContent('"workTypeId":"event"');
   });
   it('applies fields only after confirmation, appending prose and preserving dates', () => {
-    mocks.automatic = false;
     render(<Composer />);
-    fireEvent.click(screen.getByRole('button', { name: 'Inline Event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Event' }));
     fireEvent.click(screen.getByRole('button', { name: 'Apply starting fields' }));
     expect(screen.getByRole('status')).toHaveTextContent('My notes\\n\\nOutline');
     expect(screen.getByRole('status')).toHaveTextContent('"priority":"low"');
@@ -136,11 +117,10 @@ describe('template field ownership during creation', () => {
     expect(screen.getByRole('status')).toHaveTextContent('"state":"doing"');
     expect(screen.getByRole('status')).toHaveTextContent('2026-10-20');
   });
-  it('uses canonical status defaults for an automatic command launch', () => {
-    mocks.automatic = true;
-    render(<Composer />);
-    fireEvent.click(screen.getByRole('button', { name: 'Inline Event' }));
+  it('applies the template a command asked for without asking', () => {
+    render(<Composer openWith="event" />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('"state":"doing"');
+    expect(screen.getByRole('status')).toHaveTextContent('"workTypeId":"event"');
   });
 });

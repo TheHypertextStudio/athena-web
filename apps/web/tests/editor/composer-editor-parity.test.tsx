@@ -76,7 +76,7 @@ describe('composer body editor parity', () => {
         creating={false}
         canSubmit={false}
         onSubmit={vi.fn()}
-        submitLabel="Create Initiative"
+        submitLabel="Create initiative"
       >
         <button type="button">No health</button>
       </ComposerShell>,
@@ -87,7 +87,7 @@ describe('composer body editor parity', () => {
     const summary = screen.getByRole('textbox', { name: 'One-sentence summary' });
     const editor = screen.getByRole('textbox', { name: 'Add a description' });
     const dialogBody = editor.closest('[data-overlay-scroll-owner]');
-    const create = screen.getByRole('button', { name: 'Create Initiative' });
+    const create = screen.getByRole('button', { name: 'Create initiative' });
     const actionRow = create.parentElement;
     const footer = actionRow?.parentElement;
     const expand = screen.getByRole('button', { name: 'Expand editor' });
@@ -169,7 +169,7 @@ describe('composer body editor parity', () => {
         creating={false}
         canSubmit
         onSubmit={vi.fn()}
-        submitLabel="Create Project"
+        submitLabel="Create project"
       >
         <button type="button">Planned</button>
       </ComposerShell>,
@@ -184,7 +184,7 @@ describe('composer body editor parity', () => {
       milestonesTab.getAttribute('aria-controls') ?? '',
     );
     const properties = screen.getByRole('group', { name: 'Project properties' });
-    const submit = screen.getByRole('button', { name: 'Create Project' });
+    const submit = screen.getByRole('button', { name: 'Create project' });
 
     expect(descriptionTab.querySelector('[data-tab-indicator="secondary"]')).not.toBeNull();
     expect(descriptionTab).toHaveAttribute('aria-selected', 'true');
@@ -243,7 +243,7 @@ describe('composer body editor parity', () => {
           creating={false}
           canSubmit
           onSubmit={vi.fn()}
-          submitLabel="Create Project"
+          submitLabel="Create project"
         >
           <button type="button">Planned</button>
         </ComposerShell>
@@ -317,7 +317,7 @@ describe('composer body editor parity', () => {
             creating={false}
             canSubmit={false}
             onSubmit={vi.fn()}
-            submitLabel="Create Project"
+            submitLabel="Create project"
           >
             <button type="button">Planned</button>
           </ComposerShell>
@@ -341,40 +341,6 @@ describe('composer body editor parity', () => {
         'true',
       );
     });
-  });
-
-  it('renders a composer contribution in the shared inline empty state', async () => {
-    renderEditor(
-      <ComposerShell
-        open
-        onOpenChange={vi.fn()}
-        heading="New project"
-        title=""
-        onTitleChange={vi.fn()}
-        titlePlaceholder="Project name"
-        body=""
-        onBodyChange={vi.fn()}
-        bodyPlaceholder="Add a description"
-        bodyContributions={[
-          {
-            id: 'template-action',
-            renderEmptyAction: () => <button type="button">Start from template</button>,
-          },
-        ]}
-        creating={false}
-        canSubmit={false}
-        onSubmit={vi.fn()}
-        submitLabel="Create project"
-      >
-        <div />
-      </ComposerShell>,
-    );
-
-    const action = await screen.findByRole('button', { name: 'Start from template' });
-    const emptyState = action.closest('[data-editor-empty-actions]');
-    expect(emptyState).toHaveTextContent('Add a description');
-    expect(emptyState).toContainElement(action);
-    expect(emptyState).toHaveClass('flex-col', 'items-start');
   });
 
   it('keeps slash commands enabled inside the shared composer', async () => {

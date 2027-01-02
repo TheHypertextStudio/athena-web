@@ -108,14 +108,14 @@ export function ProjectGraphBar({
             type="button"
             size="sm"
             variant="secondary"
-            aria-label="New project"
+            aria-label="Create project"
             style={transitionNameStyle(PROJECT_LENS_TRANSITION.create)}
             onClick={(event) => {
               onCreate(event.currentTarget);
             }}
           >
             <Plus aria-hidden className="size-4" />
-            <span className="hidden @lg:inline">New project</span>
+            <span className="hidden @lg:inline">Create project</span>
           </Button>
         )
       }

@@ -242,7 +242,7 @@ test('rejects a stale nested publication preview and retains the authored Projec
   await publishNextBlueprint(page, orgId, nested.publication, nestedDefinition);
   const before = await childRows(page, orgId, 'project');
   const rejected = waitForApiResponse(page, /\/projects$/, { method: 'POST' });
-  await composer.getByRole('button', { name: 'Create Project', exact: true }).click();
+  await composer.getByRole('button', { name: 'Create project', exact: true }).click();
   expect((await rejected).status()).toBe(409);
   await expect(review).toBeVisible();
   await expect(optional).not.toBeChecked();
@@ -252,7 +252,7 @@ test('rejects a stale nested publication preview and retains the authored Projec
   await review.getByRole('button', { name: 'Keep these choices', exact: true }).click();
   await expect(composer.getByPlaceholder('Project name', { exact: true })).toHaveValue(name);
   const accepted = waitForApiResponse(page, /\/projects$/, { method: 'POST' });
-  await composer.getByRole('button', { name: 'Create Project', exact: true }).click();
+  await composer.getByRole('button', { name: 'Create project', exact: true }).click();
   expect((await accepted).ok()).toBe(true);
   const created = (await (await accepted).json()) as WorkRow;
   expect(created.name).toBe(name);

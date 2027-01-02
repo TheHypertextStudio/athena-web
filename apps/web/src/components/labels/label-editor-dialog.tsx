@@ -30,6 +30,7 @@ import { LabelChip } from '@docket/ui/components';
 import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { LabelColorPicker } from './label-color-picker';
+import { LabelPreview } from './label-preview';
 import { findNameCollision, useCreateLabel, useMergeLabel, useUpdateLabel } from './queries';
 
 /** Props for {@link LabelEditorDialog}. */
@@ -225,10 +226,7 @@ export function LabelEditorDialog({
                 <LabelColorPicker value={color} onChange={setColor} />
               </Field>
 
-              <div className="flex items-center gap-2">
-                <span className="text-on-surface-variant text-label-large">Preview</span>
-                <LabelChip name={trimmed || 'label'} color={color} />
-              </div>
+              <LabelPreview name={trimmed || 'label'} color={color} />
             </DialogBody>
 
             <DialogFooter>

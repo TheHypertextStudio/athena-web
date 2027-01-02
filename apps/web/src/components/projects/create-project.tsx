@@ -1,5 +1,5 @@
 'use client';
-import { ComposerTemplateRow } from '@/components/composer/composer-template-row';
+import { ComposerTemplateProperty } from '@/components/composer/composer-template-property';
 import { useBlueprintCreationReview } from '@/components/composer/use-blueprint-creation-review';
 import { useComposerWorkspaceReset } from '@/components/composer/use-composer-workspace-reset';
 import { usesInitialWorkspace } from '@/components/composer/uses-initial-workspace';
@@ -40,7 +40,7 @@ import { api } from '@/lib/api';
 import { ComposerShell } from '@/components/composer/composer-shell';
 import { useComposerContinuation } from '@/components/composer/use-composer-continuation';
 import { useComposerDraft } from '@/components/composer/use-composer-draft';
-import { useComposerTemplateContribution } from '@/components/composer/use-template-contribution';
+import { useComposerTemplate } from '@/components/composer/use-template-contribution';
 import { withComposerReset } from '@/components/composer/reset-on-open';
 import { useResumeDraft } from '@/components/create-object/use-resume-draft';
 import {
@@ -205,13 +205,13 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
     options,
     teams,
   });
-  const templateContribution = useComposerTemplateContribution<ProjectDraft>({
+  const templatePicker = useComposerTemplate<ProjectDraft>({
     kind: 'project',
     selection: draft,
     orgId,
     open,
     destinationReady,
-    host: globalCreation,
+    hosted: globalCreation !== undefined,
     contextualDefaultsApply: defaultsApply,
     defaultTemplateId,
     resumeDraftId,
@@ -342,12 +342,6 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
     <ComposerShell
       open={open}
       onOpenChange={onOpenChange}
-      leadingFields={
-        <ComposerTemplateRow
-          selection={templateContribution.selection}
-          review={blueprintReview.dialog}
-        />
-      }
       heading={`New ${projectNounLower}`}
       propertyAriaLabel={`${projectNoun} properties`}
       contextRow={
@@ -398,7 +392,6 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
         setField('description', next);
       }}
       bodyPlaceholder="Add a description"
-      bodyContributions={[templateContribution]}
       mentionOrgId={orgId}
       drafts={persistence.controls}
       draftNoun={projectNounLower}
@@ -412,8 +405,9 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
       creating={creating}
       canSubmit={canSubmit}
       onSubmit={() => void submit(continuation.createMore)}
-      submitLabel={`Create ${projectNoun}`}
+      submitLabel={`Create ${projectNounLower}`}
     >
+      <ComposerTemplateProperty selection={templatePicker} review={blueprintReview.dialog} />
       <ProjectComposerPickers
         orgId={orgId}
         status={draft.status}

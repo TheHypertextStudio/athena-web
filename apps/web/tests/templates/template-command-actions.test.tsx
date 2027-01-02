@@ -47,10 +47,10 @@ describe('template command discovery', () => {
   it('offers published New Event and private-draft commands in the current team context', () => {
     const { result } = renderHook(() => useCommandActions({ open: true, close: mocks.close }));
     expect(result.current.map((item) => item.label)).toEqual([
-      'New Event',
-      'New task from My outline · Draft',
+      'Create Event',
+      'Create task from My outline · Draft',
     ]);
-    result.current.find((item) => item.label === 'New Event')?.run();
+    result.current.find((item) => item.label === 'Create Event')?.run();
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'project',

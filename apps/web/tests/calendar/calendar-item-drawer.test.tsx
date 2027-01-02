@@ -540,7 +540,7 @@ describe('CalendarItemDrawer', () => {
 
     // The band a person adds to decides the role, which is what retired the relationship select.
     await userEvent.click(screen.getByRole('button', { name: 'Add follow-up' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'New task' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Create task' }));
 
     expect(openCreate).toHaveBeenCalledWith({
       kind: 'task',
@@ -574,7 +574,7 @@ describe('CalendarItemDrawer', () => {
     await screen.findByRole('dialog', { name: 'Design review' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Add prep' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'New task' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Create task' }));
     const request = openCreate.mock.calls[0]?.[0] as {
       afterCreate?: (task: TaskOut) => Promise<void>;
     };

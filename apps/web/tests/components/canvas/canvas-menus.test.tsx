@@ -168,7 +168,7 @@ describe('canvas pane menu', () => {
       screen.getByRole('button', { name: 'Open pane menu' }).click();
     });
 
-    expect(screen.queryByRole('menuitem', { name: 'New Project' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Create project' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Select area' })).toBeEnabled();
     expect(screen.getByRole('menuitem', { name: 'Undo' })).toBeDisabled();
     expect(screen.getByRole('menuitem', { name: 'Redo' })).toBeDisabled();
@@ -193,7 +193,7 @@ describe('canvas pane menu', () => {
     const launcher = screen.getByRole('button', { name: 'Open pane menu' });
 
     fireEvent.contextMenu(launcher, { clientX: 10, clientY: 10 });
-    fireEvent.click(screen.getByRole('menuitem', { name: 'New Project' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Create project' }));
 
     expect(state.commands.createObject).toHaveBeenCalledWith(
       launcher.closest('[data-canvas-selection-frame]'),

@@ -10,7 +10,7 @@ import type { AppCapability, CapabilityContext } from './types';
 export const ACTION_CAPABILITIES: readonly AppCapability[] = [
   {
     id: 'action:new:task',
-    label: (context) => `New ${context.vocabulary.task.toLocaleLowerCase()}`,
+    label: (context) => `Create ${context.vocabulary.task.toLocaleLowerCase()}`,
     description: 'Create a task in the current workspace.',
     aliases: ['new task', 'create task', 'add issue'],
     icon: Plus,
@@ -20,7 +20,7 @@ export const ACTION_CAPABILITIES: readonly AppCapability[] = [
   },
   {
     id: 'action:new:project',
-    label: (context) => `New ${context.vocabulary.project.toLocaleLowerCase()}`,
+    label: (context) => `Create ${context.vocabulary.project.toLocaleLowerCase()}`,
     description: 'Create a project in the current workspace.',
     aliases: ['new project', 'create project'],
     icon: Plus,
@@ -30,7 +30,7 @@ export const ACTION_CAPABILITIES: readonly AppCapability[] = [
   },
   {
     id: 'action:new:initiative',
-    label: (context) => `New ${context.vocabulary.initiative.toLocaleLowerCase()}`,
+    label: (context) => `Create ${context.vocabulary.initiative.toLocaleLowerCase()}`,
     description: 'Create a strategic initiative in the current workspace.',
     aliases: ['new initiative', 'create initiative', 'new goal'],
     icon: Plus,
@@ -40,7 +40,7 @@ export const ACTION_CAPABILITIES: readonly AppCapability[] = [
   },
   {
     id: 'action:new:program',
-    label: (context) => `New ${context.vocabulary.program.toLocaleLowerCase()}`,
+    label: (context) => `Create ${context.vocabulary.program.toLocaleLowerCase()}`,
     description: 'Create an ongoing program in the current workspace.',
     aliases: ['new program', 'create program', 'new stream'],
     icon: Plus,

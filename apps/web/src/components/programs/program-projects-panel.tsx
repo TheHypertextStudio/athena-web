@@ -161,7 +161,7 @@ export function ProgramProjectsPanel({
               }}
             >
               <Plus aria-hidden className="size-4" />
-              New {projectNounLower}
+              Create {projectNounLower}
             </Button>
           </div>
         ) : null}

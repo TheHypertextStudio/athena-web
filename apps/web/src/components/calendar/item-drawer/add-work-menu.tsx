@@ -89,7 +89,7 @@ export function AddWorkMenu({
             }}
           >
             <Plus aria-hidden="true" />
-            New task
+            Create task
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onLinkExisting}>
             <LinkIcon aria-hidden="true" />

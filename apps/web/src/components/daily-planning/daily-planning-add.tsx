@@ -200,7 +200,7 @@ function BrowserToolbar({
               );
             }}
           >
-            New task
+            Create task
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onSelect}>Select tasks</DropdownMenuItem>
         </DropdownMenuContent>

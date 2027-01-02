@@ -1,5 +1,5 @@
 'use client';
-import { ComposerTemplateRow } from '@/components/composer/composer-template-row';
+import { ComposerTemplateProperty } from '@/components/composer/composer-template-property';
 import { useBlueprintCreationReview } from '@/components/composer/use-blueprint-creation-review';
 import { useComposerWorkspaceReset } from '@/components/composer/use-composer-workspace-reset';
 import { initiativeCreateBody } from './initiative-create-body';
@@ -50,7 +50,7 @@ import { api } from '@/lib/api';
 import { ComposerShell } from '@/components/composer/composer-shell';
 import { useComposerContinuation } from '@/components/composer/use-composer-continuation';
 import { useComposerDraft } from '@/components/composer/use-composer-draft';
-import { useComposerTemplateContribution } from '@/components/composer/use-template-contribution';
+import { useComposerTemplate } from '@/components/composer/use-template-contribution';
 import { withComposerReset } from '@/components/composer/reset-on-open';
 import { useResumeDraft } from '@/components/create-object/use-resume-draft';
 import {
@@ -201,13 +201,13 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
     onDraftIdChange,
     options,
   });
-  const templateContribution = useComposerTemplateContribution<InitiativeDraft>({
+  const templatePicker = useComposerTemplate<InitiativeDraft>({
     kind: 'initiative',
     selection: draft,
     orgId,
     open,
     destinationReady,
-    host: globalCreation,
+    hosted: globalCreation !== undefined,
     contextualDefaultsApply: contextualRequestDefaultsApply,
     defaultTemplateId,
     resumeDraftId,
@@ -310,12 +310,6 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
     <ComposerShell
       open={open}
       onOpenChange={onOpenChange}
-      leadingFields={
-        <ComposerTemplateRow
-          selection={templateContribution.selection}
-          review={blueprintReview.dialog}
-        />
-      }
       heading={`New ${initiativeNounLower}`}
       propertyAriaLabel={`${initiativeNoun} properties`}
       contextRow={
@@ -365,7 +359,6 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
         setField('description', next);
       }}
       bodyPlaceholder="Add a description"
-      bodyContributions={[templateContribution]}
       mentionOrgId={orgId}
       error={error ?? planningCalendar.error ?? globalCreation?.loadError ?? null}
       drafts={persistence.controls}
@@ -374,8 +367,9 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
       creating={creating}
       canSubmit={canSubmit}
       onSubmit={() => void submit(continuation.createMore)}
-      submitLabel={`Create ${initiativeNoun}`}
+      submitLabel={`Create ${initiativeNounLower}`}
     >
+      <ComposerTemplateProperty selection={templatePicker} review={blueprintReview.dialog} />
       <InitiativeComposerPickers
         orgId={orgId}
         actorOptions={options.actorOptions}

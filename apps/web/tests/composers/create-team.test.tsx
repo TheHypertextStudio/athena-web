@@ -194,7 +194,7 @@ describe('GlobalTeamComposer', () => {
       fireEvent.input(description);
     });
     fireEvent.click(screen.getByRole('switch', { name: 'Triage queue' }));
-    fireEvent.change(screen.getByLabelText('Agent guidance'), {
+    fireEvent.change(screen.getByLabelText('Guidance for agents'), {
       target: { value: 'Preserve this guidance.' },
     });
 
@@ -246,7 +246,7 @@ describe('GlobalTeamComposer', () => {
     fireEvent.change(screen.getByLabelText('One-sentence summary'), {
       target: { value: 'Clear this.' },
     });
-    fireEvent.change(screen.getByLabelText('Agent guidance'), {
+    fireEvent.change(screen.getByLabelText('Guidance for agents'), {
       target: { value: 'Clear this too.' },
     });
     fireEvent.click(screen.getByRole('switch', { name: 'Triage queue' }));
@@ -257,7 +257,7 @@ describe('GlobalTeamComposer', () => {
       expect(screen.getByLabelText('Team name')).toHaveValue('');
       expect(screen.getByLabelText('Team key')).toHaveValue('');
       expect(screen.getByLabelText('One-sentence summary')).toHaveValue('');
-      expect(screen.getByLabelText('Agent guidance')).toHaveValue('');
+      expect(screen.getByLabelText('Guidance for agents')).toHaveValue('');
     });
     expect(screen.getByRole('switch', { name: 'Triage queue' })).toHaveAttribute(
       'aria-checked',

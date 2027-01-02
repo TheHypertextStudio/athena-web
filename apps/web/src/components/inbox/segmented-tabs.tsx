@@ -34,7 +34,11 @@ export function SegmentedTabs<TId extends string>({
   onChange,
 }: SegmentedTabsProps<TId>): JSX.Element {
   return (
+    // Content-width tabs, so every category fits on one line. The list is pulled out by a tab's own
+    // padding, which puts the first label on the page's left edge.
     <Tabs
+      density="compact"
+      className="-ms-2"
       label={label}
       value={value}
       onValueChange={(next) => {

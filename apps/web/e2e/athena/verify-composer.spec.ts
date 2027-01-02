@@ -22,7 +22,7 @@ test.describe('new-task composer', () => {
     await expect(page.getByRole('heading', { name: 'My Work' })).toBeVisible();
 
     const dialog = page.getByRole('dialog');
-    const newTaskButton = page.getByRole('button', { name: 'New task' }).first();
+    const newTaskButton = page.getByRole('button', { name: 'Create task' }).first();
     // `domcontentloaded` — and the heading check above, which is satisfied by the server-rendered
     // HTML alone — both resolve before React has necessarily finished hydrating and attached this
     // button's click handler. A click that lands in that gap is silently dropped: nothing throws,
@@ -38,8 +38,12 @@ test.describe('new-task composer', () => {
     const editor = dialog.locator('[contenteditable="true"][aria-label="Add a description"]');
     const editorSurface = dialog.locator('[data-editor-surface]').first();
     const emptyState = dialog.locator('[data-editor-empty-actions]');
-    const templateButton = dialog.getByRole('button', { name: 'Start from template' });
     const propertyStrip = dialog.getByRole('group', { name: 'Task properties' });
+    // The template is the strip's first property, named by whichever template is in use.
+    const templateButton = propertyStrip
+      .locator('[data-entity-metadata-priority="0"]')
+      .getByRole('button')
+      .first();
     const title = dialog.getByPlaceholder('Task title');
     const createButton = dialog.getByRole('button', { name: 'Create task' });
     await editor.evaluate((node) => {
@@ -59,23 +63,12 @@ test.describe('new-task composer', () => {
     expect(compact.width).toBeLessThanOrEqual(compact.maxWidth + 1);
     expect(compact.overflowY).toBe('hidden');
     await expect(templateButton).toBeVisible();
-    await expect(templateButton).not.toHaveCSS('text-decoration-line', 'underline');
-    await expect(templateButton).toHaveCSS('border-top-width', '1px');
     await expect(emptyState).toContainText('Add a description');
-    await expect(emptyState).toContainText('Start from template');
     const [editorBounds, emptyBounds] = await Promise.all([
       editorSurface.evaluate((node) => node.getBoundingClientRect()),
       emptyState.evaluate((node) => node.getBoundingClientRect()),
     ]);
     expect(emptyBounds.left).toBeGreaterThan(editorBounds.left);
-    const [placeholderBounds, templateBounds] = await Promise.all([
-      emptyState
-        .locator(':scope > span')
-        .first()
-        .evaluate((node) => node.getBoundingClientRect()),
-      templateButton.evaluate((node) => node.getBoundingClientRect()),
-    ]);
-    expect(templateBounds.top).toBeGreaterThanOrEqual(placeholderBounds.bottom);
     // Every pixel of the painted body is a writing target, its inset included. The inset used to
     // swallow clicks outright, and the first repair sent them to the end of the document — which
     // is the older bug of scrolling a long draft to its last line. So this checks both halves: a

@@ -345,7 +345,7 @@ function StartFreshThreadButton({
         freshThread.mutate(undefined);
       }}
     >
-      New thread
+      Start thread
     </Button>
   );
 }

@@ -54,7 +54,7 @@ test.describe('composer drafts visuals', () => {
         await expect(page.getByRole('heading', { name: 'My Work' })).toBeVisible();
 
         const dialog = page.getByRole('dialog');
-        const newTask = page.getByRole('button', { name: 'New task' }).first();
+        const newTask = page.getByRole('button', { name: 'Create task' }).first();
         await expect(async () => {
           await newTask.click();
           await expect(dialog.getByPlaceholder('Task title')).toBeVisible({ timeout: 5_000 });

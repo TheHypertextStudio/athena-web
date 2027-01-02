@@ -149,7 +149,7 @@ describe('ReadinessList', () => {
     );
     expect(screen.getByText('No tasks yet')).toBeVisible();
 
-    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
     expect(onCreateProject).toHaveBeenCalledOnce();
   });
 
@@ -157,7 +157,7 @@ describe('ReadinessList', () => {
     mocks.data = { projects: [] };
     renderList(false);
     expect(screen.getByText('No projects yet.')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'New project' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument();
   });
 
   it('says readiness failed to load and offers a retry', async () => {

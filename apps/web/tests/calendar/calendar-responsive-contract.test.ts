@@ -65,7 +65,7 @@ describe('Calendar responsive layout contract', () => {
     expect(toolbar).toContain('flex-nowrap');
     expect(toolbar).toContain("'h-10 w-10 min-w-10");
     expect(control).toContain("'min-h-10 w-10 min-w-10");
-    expect(create).toContain('aria-label={`New ${intent}`}');
+    expect(create).toContain('aria-label={`Create ${intent}`}');
     expect(toolbar).not.toContain("'h-9 w-9 min-w-9");
   });
 

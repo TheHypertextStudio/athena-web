@@ -259,7 +259,7 @@ export const CreateCycleDialog = withComposerReset(function CreateCycleComposer(
       creating={creating}
       canSubmit={canSubmit}
       onSubmit={() => void submit(continuation.createMore)}
-      submitLabel={`Create ${cycleNoun}`}
+      submitLabel={`Create ${cycleNounLower}`}
     >
       <EntityMetadataItem priority={1}>
         <TeamPicker teams={teams} value={teamId} onChange={setTeamOverride} disabled={creating} />

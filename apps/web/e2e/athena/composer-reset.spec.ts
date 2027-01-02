@@ -34,7 +34,7 @@ test.describe('create composers reopen pristine', () => {
     // Create a project, which lands on its detail screen.
     await page.goto(orgHref(orgId, 'projects'), { waitUntil: 'domcontentloaded' });
     await page
-      .getByRole('button', { name: /New project/i })
+      .getByRole('button', { name: /Create project/i })
       .first()
       .click();
     const projectDialog = page.getByRole('dialog');
@@ -78,7 +78,7 @@ test.describe('create composers reopen pristine', () => {
     await page.goto(myWorkHref(orgId), { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: 'My Work' })).toBeVisible();
     await page
-      .getByRole('button', { name: /New task/i })
+      .getByRole('button', { name: /Create task/i })
       .first()
       .click();
 
@@ -95,7 +95,7 @@ test.describe('create composers reopen pristine', () => {
     await expect(dialog).toBeHidden({ timeout: 20_000 });
 
     await page
-      .getByRole('button', { name: /New task/i })
+      .getByRole('button', { name: /Create task/i })
       .first()
       .click();
     const reopened = page.getByRole('dialog');

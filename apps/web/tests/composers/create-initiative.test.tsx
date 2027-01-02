@@ -4,12 +4,12 @@ import { chooseEntity } from '../support/pickers';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type JSX, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { offerTemplates } from './blank-template-routes';
 
 const {
   initiativePost,
   membersGet,
   agentsGet,
-  templatesGet,
   settingsGet,
   creationState,
   createObjectState,
@@ -23,7 +23,6 @@ const {
     initiativePost: vi.fn(),
     membersGet: vi.fn(),
     agentsGet: vi.fn(),
-    templatesGet: vi.fn(),
     settingsGet: vi.fn(),
     creationState,
     createObjectState,
@@ -44,8 +43,8 @@ vi.mock('../../src/lib/api', async () => ({
           initiatives: { $post: initiativePost },
           members: { $get: membersGet },
           agents: { $get: agentsGet },
+          statuses: (await import('./blank-template-routes')).emptyStatusRoutes,
           templates: {
-            $get: templatesGet,
             definitions: (await import('./blank-template-routes')).blankTemplateRoutes,
           },
           settings: { 'work-structure': { $get: settingsGet } },
@@ -117,7 +116,7 @@ beforeEach(() => {
   initiativePost.mockReset();
   membersGet.mockReset().mockResolvedValue(jsonResponse(true, { items: MEMBERS }));
   agentsGet.mockReset().mockResolvedValue(jsonResponse(true, { items: [] }));
-  templatesGet.mockReset().mockResolvedValue(jsonResponse(true, { items: [] }));
+  offerTemplates();
   settingsGet.mockReset().mockResolvedValue(
     jsonResponse(true, {
       autoArchiveCompletedProjects: false,
@@ -224,28 +223,6 @@ function renderGlobalInitiative({
   return { client, closeCreate, onCreated };
 }
 
-/** Make an Initiative template fixture for scope-filter behavior. */
-function initiativeTemplate(
-  name: string,
-  scope: 'organization' | 'personal' | 'team',
-  ownerActorId: string | null,
-  teamId: string | null,
-) {
-  return {
-    id: `${name.replaceAll(' ', '_')}_id`,
-    organizationId: ORG_ID,
-    targetType: 'initiative',
-    name,
-    description: null,
-    scope,
-    ownerActorId,
-    teamId,
-    payload: { targetType: 'initiative' },
-    isSeed: false,
-    createdAt: '2026-01-01T00:00:00Z',
-  };
-}
-
 describe('GlobalInitiativeComposer', () => {
   it('states empty initiative properties as current values', () => {
     renderGlobalInitiative();
@@ -255,20 +232,16 @@ describe('GlobalInitiativeComposer', () => {
     expect(screen.getByText('Health')).toBeVisible();
   });
 
-  it('renders Workspace, Owner, then Start from template above the title with no duplicate Owner', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [
-          initiativeTemplate('My theme', 'personal', OWNER_ID, null),
-          initiativeTemplate('Team theme', 'team', OWNER_ID, 'TEAM0000000000000000000005'),
-        ],
-      }),
+  it('leads with the destination and the name, then offers the templates it can use', async () => {
+    offerTemplates(
+      { name: 'My theme', scope: 'personal' },
+      { name: 'Team theme', scope: 'team', teamId: 'TEAM0000000000000000000005' },
     );
     renderGlobalInitiative();
 
     const workspace = screen.getByRole('combobox', { name: 'Workspace' });
     const owner = screen.getByRole('button', { name: /Owner/ });
-    const template = await screen.findByRole('button', { name: 'Start from template' });
+    const template = await screen.findByRole('button', { name: 'Blank work' });
     const title = screen.getByLabelText('Initiative name');
 
     expect(
@@ -290,7 +263,7 @@ describe('GlobalInitiativeComposer', () => {
       renderGlobalInitiative({ destination });
       fireEvent.change(screen.getByLabelText('Initiative name'), { target: { value: 'Blocked' } });
 
-      expect(screen.getByRole('button', { name: 'Create Initiative' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Create initiative' })).toBeDisabled();
       expect(initiativePost).not.toHaveBeenCalled();
     },
   );
@@ -307,7 +280,7 @@ describe('GlobalInitiativeComposer', () => {
       const { onCreated } = renderGlobalInitiative({ request: { sameWorkspaceCompletion } });
 
       fireEvent.change(screen.getByLabelText('Initiative name'), { target: { value: 'Origin' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Create Initiative' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Create initiative' }));
 
       await waitFor(() => {
         expect(initiativePost).toHaveBeenCalledTimes(1);
@@ -356,9 +329,9 @@ describe('GlobalInitiativeComposer', () => {
         param: { orgId: TARGET_ORG_ID },
         query: { limit: '100' },
       });
-      expect(screen.getByRole('button', { name: 'Create Engagement' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Create engagement' })).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Engagement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create engagement' }));
 
     await waitFor(() => {
       expect(initiativePost).toHaveBeenCalledTimes(1);
@@ -396,7 +369,7 @@ describe('GlobalInitiativeComposer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Priority — No priority' }));
     fireEvent.click(await screen.findByText('High priority'));
     fireEvent.click(screen.getByRole('switch', { name: 'Create more' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Initiative' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create initiative' }));
 
     await waitFor(() => {
       expect(screen.getByLabelText('Initiative name')).toHaveValue('');
@@ -423,7 +396,7 @@ describe('GlobalInitiativeComposer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Initiative target/ }));
     fireEvent.click(screen.getByRole('option', { name: 'December 2026' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Initiative' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create initiative' }));
 
     await waitFor(() => {
       expect(initiativePost).toHaveBeenCalledTimes(1);

@@ -255,7 +255,7 @@ async function createReviewedProgram(
 ): Promise<{ id: string }> {
   const orgId = path.split('/').at(-1);
   await page.goto(`/orgs/${orgId}/programs`, { waitUntil: 'commit', timeout: TIMEOUTS.pageReady });
-  await page.getByRole('button', { name: 'New program', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Create program', exact: true }).first().click();
   const composer = page.getByRole('dialog', { name: 'New program', exact: true });
   await composer
     .getByRole('group', { name: 'Work template', exact: true })
@@ -284,7 +284,7 @@ async function createReviewedProgram(
   ).toContainText(/needs? a date anchor/);
   await review.getByRole('button', { name: 'Keep these choices', exact: true }).click();
   const creation = waitForApiResponse(page, /\/programs$/, { method: 'POST' });
-  await composer.getByRole('button', { name: 'Create Program', exact: true }).click();
+  await composer.getByRole('button', { name: 'Create program', exact: true }).click();
   const response = await creation;
   expect(response.ok()).toBe(true);
   return (await response.json()) as { id: string };

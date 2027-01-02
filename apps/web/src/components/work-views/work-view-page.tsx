@@ -632,7 +632,7 @@ export function WorkViewPage<TTarget extends ViewTarget>({
                 create();
               }}
             >
-              <Plus aria-hidden className="size-4" /> New {copy.singular}
+              <Plus aria-hidden className="size-4" /> Create {copy.singular}
             </Button>
           ) : null
         }

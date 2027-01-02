@@ -731,7 +731,7 @@ export default function TaskGraphPanel({
                     <EmptyState
                       icon={Workflow}
                       title="No tasks to map yet"
-                      body="Right-click the canvas or use the New Task command to add the first Task."
+                      body="Right-click the canvas or use Create task to add the first Task."
                     />
                   </CanvasOverlayPanel>
                 ) : null}

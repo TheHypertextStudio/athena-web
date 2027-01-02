@@ -475,6 +475,8 @@ export function FreeformTextEditor({
         multiple
         accept="image/png,image/jpeg,image/gif,image/webp"
         aria-label="Choose images to insert"
+        // The insert menu opens it. A Tab stop here would be one nobody can see.
+        tabIndex={-1}
         className="sr-only"
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
@@ -488,6 +490,8 @@ export function FreeformTextEditor({
         type="file"
         multiple
         aria-label="Choose media or file to insert"
+        // The insert menu opens it. A Tab stop here would be one nobody can see.
+        tabIndex={-1}
         className="sr-only"
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);

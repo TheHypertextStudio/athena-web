@@ -6,6 +6,7 @@ import { cn } from '@docket/ui/lib/utils';
 import { Button, Dialog, DialogClose, DialogContent, DialogTitle } from '@docket/ui/primitives';
 import type { JSX, ReactNode } from 'react';
 
+import { MediaFacts } from './media-facts';
 import { useMediaOrigin } from './media-origin';
 import { useViewerControls } from './use-viewer-controls';
 
@@ -15,7 +16,7 @@ export interface MediaViewerProps {
   readonly onOpenChange: (open: boolean) => void;
   readonly name: string;
   /** One short line: what it is and how big. */
-  readonly facts: string;
+  readonly facts: readonly string[];
   /** Where the original opens in a tab of its own, when it can. */
   readonly openHref?: string | undefined;
   /** Where it downloads from, when it can be. */
@@ -146,7 +147,9 @@ function ViewerHeader(props: ViewerHeaderProps): JSX.Element {
       </DialogClose>
       <div className="min-w-0 flex-1 pt-1.5">
         <DialogTitle className="text-title-medium line-clamp-2 wrap-anywhere">{name}</DialogTitle>
-        <p className="text-body-medium tabular-nums">{props.facts}</p>
+        <p className="text-body-medium tabular-nums">
+          <MediaFacts facts={props.facts} />
+        </p>
         {origin ? <p className="text-body-medium line-clamp-2">{origin}</p> : null}
       </div>
       {openHref ? (

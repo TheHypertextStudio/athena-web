@@ -33,7 +33,7 @@ export function VideoCard(props: VideoCardProps): JSX.Element {
   const player = usePlayback(media);
   const [open, setOpen] = useState(false);
   const { duration } = player.playback;
-  const facts = duration > 0 ? `Video · ${clock(duration)}` : 'Video';
+  const facts = duration > 0 ? ['Video', clock(duration)] : ['Video'];
   return (
     <>
       <FileCard

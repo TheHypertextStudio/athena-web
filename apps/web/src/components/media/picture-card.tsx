@@ -56,7 +56,7 @@ export function PictureCard(props: PictureCardProps): JSX.Element {
       <MediaRow
         icon={FileImage}
         title={name}
-        meta={size ? `Image · ${size}` : 'Image'}
+        facts={size ? ['Image', size] : ['Image']}
         onOpen={show}
         actions={
           <PictureActions

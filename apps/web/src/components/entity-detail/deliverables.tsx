@@ -252,7 +252,7 @@ function PendingDeliverables({
           <MediaRow
             icon={fileFormatIcon(item.file.type, item.file.name)}
             title={item.file.name}
-            meta={pendingStatus(item)}
+            facts={pendingStatus(item)}
             onOpen={null}
             actions={
               item.state === 'uploading' || item.state === 'queued' ? (
@@ -328,11 +328,11 @@ function PendingAction({
 }
 
 /** What is happening to the file, and how big it is while it is on its way. */
-function pendingStatus(item: DeliverableDraftState['pending'][number]): string {
+function pendingStatus(item: DeliverableDraftState['pending'][number]): readonly string[] {
   const size = formatBytes(item.file.size);
-  if (item.state === 'uploading') return `Uploading · ${size}`;
-  if (item.state === 'queued') return `Waiting to upload · ${size}`;
+  if (item.state === 'uploading') return ['Uploading', size];
+  if (item.state === 'queued') return ['Waiting to upload', size];
   return item.state === 'cancelled'
-    ? 'Upload cancelled. Retry or remove this file.'
-    : 'Upload failed. Retry or remove this file.';
+    ? ['Upload cancelled. Retry or remove this file.']
+    : ['Upload failed. Retry or remove this file.'];
 }

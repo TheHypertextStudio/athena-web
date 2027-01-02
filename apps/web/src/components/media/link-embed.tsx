@@ -45,7 +45,7 @@ export function LinkEmbed({ embed, label }: LinkEmbedProps): JSX.Element {
     <MediaRow
       icon={video ? FileVideo : Globe}
       title={title}
-      meta={embed.providerLabel}
+      facts={[embed.providerLabel]}
       onOpen={null}
       actions={
         <Button asChild variant="ghost" controlSize="sm" iconOnly>

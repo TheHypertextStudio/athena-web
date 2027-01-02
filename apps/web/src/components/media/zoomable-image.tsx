@@ -52,7 +52,7 @@ export function ImageViewer({
         onOpenChange(next);
       }}
       name={alt || 'Image'}
-      facts={pixels ? `Image · ${String(pixels.width)} × ${String(pixels.height)}` : 'Image'}
+      facts={pixels ? ['Image', `${String(pixels.width)} × ${String(pixels.height)}`] : ['Image']}
       openHref={src}
       downloadHref={downloadHref}
       tools={<ZoomTools zoom={zoom} />}

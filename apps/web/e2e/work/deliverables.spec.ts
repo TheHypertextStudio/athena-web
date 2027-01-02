@@ -143,7 +143,7 @@ test('keyboard upload controls preserve other files through failure, cancellatio
 }, testInfo) => {
   const { orgId } = sessionPath
     ? (JSON.parse(readFileSync(`${sessionPath}.meta.json`, 'utf8')) as { orgId: string })
-    : await signUpAndOnboard(page, 'Upload recovery');
+    : await signUpAndOnboard(page, 'UploadRecovery');
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await apiJson(page, '/v1/hub/preferences', { method: 'PATCH', body: { timezone: 'UTC' } });
   await openPlan(page, new Date().toISOString().slice(0, 10));
@@ -169,6 +169,8 @@ test('keyboard upload controls preserve other files through failure, cancellatio
   ]);
   expect(Math.abs((attachBounds?.y ?? -1) - (submitBounds?.y ?? -100))).toBeLessThanOrEqual(1);
   await submit.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(editor).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(attach).toBeFocused();
   await captureUploadState(page, testInfo, 'keyboard-picker-focus', attach);
@@ -224,13 +226,32 @@ test('keyboard upload controls preserve other files through failure, cancellatio
   await submit.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('link', { name: `Download ${name}`, exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'task-detail.jpg', exact: true })).toBeVisible();
   for (const fileName of [name, 'task-detail.jpg']) {
-    const bounds = await page.getByRole('link', { name: fileName, exact: true }).boundingBox();
-    expect(bounds?.height).toBeGreaterThanOrEqual(40);
-    expect(bounds?.width).toBeGreaterThanOrEqual(40);
+    const download = page.getByRole('link', { name: `Download ${fileName}`, exact: true });
+    await expect(download).toBeVisible();
+    expect(await undersizedTargets(download)).toEqual([]);
   }
 });
+
+/**
+ * The names of controls a finger could miss: those under 40px either way, counting the invisible
+ * area that a small button extends around itself on touch.
+ */
+async function undersizedTargets(controls: Locator): Promise<(string | null)[]> {
+  return controls.evaluateAll((elements) =>
+    elements
+      // A card's name repeats the button beside it and is out of the tab order.
+      .filter((element) => element.getAttribute('tabindex') !== '-1')
+      .filter((element) => {
+        const drawn = element.getBoundingClientRect();
+        const around = getComputedStyle(element, '::after');
+        const width = Math.max(drawn.width, parseFloat(around.width) || 0);
+        const height = Math.max(drawn.height, parseFloat(around.height) || 0);
+        return width < 40 || height < 40;
+      })
+      .map((element) => element.getAttribute('aria-label') ?? element.textContent),
+  );
+}
 
 /** Capture the real upload state and check the shared composer in each theme. */
 async function captureUploadState(
@@ -256,15 +277,7 @@ async function captureUploadState(
         ).violations,
     );
     expect(violations).toEqual([]);
-    const undersized = await page.locator('form button:visible').evaluateAll((buttons) =>
-      buttons
-        .filter((button) => {
-          const bounds = button.getBoundingClientRect();
-          return bounds.height < 40 || bounds.width < 40;
-        })
-        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
-    );
-    expect(undersized).toEqual([]);
+    expect(await undersizedTargets(page.locator('form button:visible'))).toEqual([]);
     await attachShot(testInfo, page, `${name}-${colorScheme}`);
   }
 }

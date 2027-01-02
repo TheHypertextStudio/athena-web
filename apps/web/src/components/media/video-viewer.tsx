@@ -10,7 +10,7 @@ import { MediaViewer } from './media-viewer';
 export interface VideoViewerProps {
   readonly src: string;
   readonly name: string;
-  readonly facts: string;
+  readonly facts: readonly string[];
   readonly fileName: string;
   readonly downloadHref?: string | undefined;
   readonly open: boolean;

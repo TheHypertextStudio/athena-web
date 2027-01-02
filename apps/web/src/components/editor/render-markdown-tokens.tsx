@@ -132,7 +132,7 @@ function renderPublishedMedia(
       <p key={key}>
         {media.fileName}
         {media.caption ? ` — ${media.caption}` : ''}
-        <span className="brief-muted"> · Not shared on this page</span>
+        <span className="brief-muted ms-3">Not shared on this page</span>
       </p>
     );
   }

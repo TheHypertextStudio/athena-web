@@ -6,6 +6,8 @@ import { cn } from '@docket/ui/lib/utils';
 import { focusRing, Surface } from '@docket/ui/primitives';
 import { type JSX, type ReactNode, useCallback } from 'react';
 
+import { MediaFacts } from './media-facts';
+
 /** Props for {@link MediaRow}. */
 export interface MediaRowProps {
   /** What assistive technology calls the row, when its title alone is not enough. */
@@ -13,7 +15,7 @@ export interface MediaRowProps {
   readonly icon: LucideIcon;
   readonly title: string;
   /** One short line under the title: a type and size, or a provider. */
-  readonly meta: string;
+  readonly facts: readonly string[];
   /** What pressing the title does, when it does anything. */
   readonly onOpen: (() => void) | null;
   /** Icon buttons at the end of the row. */
@@ -32,14 +34,16 @@ export interface MediaRowProps {
  * button, so the name keeps the width.
  */
 export function MediaRow(props: MediaRowProps): JSX.Element {
-  const { icon: Icon, title, meta, onOpen } = props;
+  const { icon: Icon, title, facts, onOpen } = props;
   const layout = 'flex min-w-0 flex-1 items-center gap-2.5 text-left';
   const identity = (
     <>
       <Icon aria-hidden className="text-on-surface-variant size-5 shrink-0" />
       <span className="min-w-0">
         <span className="text-on-surface text-title-small block wrap-anywhere">{title}</span>
-        <span className="text-on-surface-variant text-label-medium block tabular-nums">{meta}</span>
+        <span className="text-on-surface-variant text-label-medium block tabular-nums">
+          <MediaFacts facts={facts} />
+        </span>
       </span>
     </>
   );

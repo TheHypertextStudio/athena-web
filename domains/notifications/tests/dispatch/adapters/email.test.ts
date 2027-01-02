@@ -78,6 +78,7 @@ describe('deliverEmailNotification', () => {
 
     const result = await deliverEmailNotification(db, {
       deliveryId,
+      category: 'security',
       subject: 'Hello',
       body: { text: 'Plain text', html: '<p>Rich</p>' },
       now,
@@ -85,7 +86,13 @@ describe('deliverEmailNotification', () => {
     });
 
     expect(sent).toEqual([
-      { to: 'recipient@example.test', subject: 'Hello', html: '<p>Rich</p>', text: 'Plain text' },
+      {
+        to: 'recipient@example.test',
+        senderRole: 'security',
+        subject: 'Hello',
+        html: '<p>Rich</p>',
+        text: 'Plain text',
+      },
     ]);
     expect(result).toMatchObject({ status: 'sent' });
     expect(result.sentAt).toEqual(now);
@@ -103,13 +110,18 @@ describe('deliverEmailNotification', () => {
 
     await deliverEmailNotification(db, {
       deliveryId,
+      category: 'account',
       subject: 'Hello',
       body: {},
       now: new Date(),
       mailer,
     });
 
-    expect(sent[0]).toEqual({ to: 'text-only@example.test', subject: 'Hello' });
+    expect(sent[0]).toEqual({
+      to: 'text-only@example.test',
+      senderRole: 'support',
+      subject: 'Hello',
+    });
   });
 
   it('marks the delivery failed when there is no active verified email contact point', async () => {

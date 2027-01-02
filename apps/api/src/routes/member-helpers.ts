@@ -8,6 +8,7 @@ import type {
   MemberInvite,
   MemberOut,
 } from '@docket/identity-access/member-contract';
+import { workspaceInvitationEmail } from '@docket/mail';
 import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -291,15 +292,6 @@ export async function acceptInvitationByToken(
  * @throws {NotFoundError} when the org or the target role does not exist.
  * @throws {ConflictError} when inviting into a personal organization.
  */
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
 /**
  * Create a workspace invitation, optionally bound to a person record that has no account yet.
  *
@@ -365,27 +357,18 @@ export async function createInvitation(
   if (!row) throw new Error('invitation insert returned no row');
 
   const acceptUrl = invitationAcceptUrl(row.token);
-  const guestSuffix = row.asGuest ? ' as a guest' : '';
-  const text = [
-    `You have been invited to join ${org.name} on Docket${guestSuffix} with the ${targetRole.name} role.`,
-    '',
-    `Accept the invitation: ${acceptUrl}`,
-    '',
-    `This invitation expires in ${INVITATION_TTL_DAYS} days.`,
-  ].join('\n');
-  const html = [
-    `<p>You have been invited to join <strong>${escapeHtml(org.name)}</strong> on Docket${guestSuffix} with the <strong>${escapeHtml(targetRole.name)}</strong> role.</p>`,
-    `<p><a href="${escapeHtml(acceptUrl)}">Accept invitation</a></p>`,
-    `<p>If the link does not open directly, copy and paste this URL into your browser: ${escapeHtml(acceptUrl)}</p>`,
-    `<p>This invitation expires in ${INVITATION_TTL_DAYS} days.</p>`,
-  ].join('\n');
+  const email = workspaceInvitationEmail({
+    workspaceName: org.name,
+    roleName: targetRole.name,
+    asGuest: row.asGuest,
+    acceptUrl,
+    expiresInDays: INVITATION_TTL_DAYS,
+  });
 
   try {
     await getContainer().mailer.send({
       to: row.email,
-      subject: `You are invited to join ${org.name} on Docket`,
-      text,
-      html,
+      ...email,
     });
   } catch (error) {
     // Mail delivery failures must not discard a persisted invitation because the caller also receives the copyable link.

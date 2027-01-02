@@ -372,8 +372,8 @@ describe('cloud secret normalization', () => {
     expect(normalizeCloudSecret('  client.apps.googleusercontent.com\r\n')).toBe(
       'client.apps.googleusercontent.com',
     );
-    expect(normalizeCloudSecret('  Docket <no-reply@example.com>  ')).toBe(
-      'Docket <no-reply@example.com>',
+    expect(normalizeCloudSecret('  Docket <hello@example.com>  ')).toBe(
+      'Docket <hello@example.com>',
     );
   });
 

@@ -670,7 +670,7 @@ export const PROVIDER_GROUPS: readonly ProviderGroup[] = [
             '1) In Resend, verify a sending domain and create a domain-restricted sending API key.',
             '2) Enter at the prompts below:',
             '     • RESEND_API_KEY = the restricted Resend sending key',
-            '     • MAIL_FROM = a VERIFIED sender, e.g. "Docket <no-reply@your-domain.com>"',
+            '     • MAIL_FROM = a VERIFIED replyable sender, e.g. "Docket <hello@your-domain.com>"',
           ],
   },
   {

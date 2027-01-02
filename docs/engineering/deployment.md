@@ -467,35 +467,55 @@ non-secret product values to the production targets; there is no manual Vercel c
 
 ### Transactional email and notification delivery providers
 
-Passwordless account creation requires transactional email in production. Docket sends it through
-Cloudflare Email Service, which needs no key:
+Passwordless account creation, workspace invitations, security notices, account-lifecycle notices,
+and daily digests send through Cloudflare Email Service on `clearthedocket.com`, which needs no key:
 
 1. `CloudflareMailer` in the API container posts each message to `http://mail.docket.internal/send`.
    That name exists only inside the container.
 2. The API's Worker (`apps/api/cloudflare/worker.mjs`) hands those requests to its `DocketMail`
    entrypoint, which has no public route.
-3. `DocketMail` sends the message with the `DOCKET_EMAIL` binding. The binding accepts only the
-   address in `MAIL_FROM`.
+3. `DocketMail` sends the message with the `DOCKET_EMAIL` binding. The binding accepts all three
+   replyable sender addresses configured in `apps/api/cloudflare.config.ts`.
 
-`MAIL_FROM` is set in `apps/api/cloudflare.config.ts`. Its domain must be onboarded to Cloudflare
-Email Service before a release that uses it, or every send is refused. Onboarding adds the
-domain's bounce, DKIM and DMARC records. The DMARC record makes receivers reject mail from
-`clearthedocket.com` that another service sends without its own DKIM or SPF records.
+Every transactional sender is a real, replyable address forwarded by Cloudflare Email Routing to a
+monitored Hypertext Studio inbox. `buildMailerFromEnv` and `resolveMailSenders` in `@docket/mail`
+reject `no-reply@`, `noreply@`, `do-not-reply@`, and `mailer-daemon@` at boot so no unattended
+sender can ship:
 
-Setting `RESEND_API_KEY` sends mail through Resend instead. Production without `MAIL_FROM` cannot
-send, and asking for a verification code fails; the service must never claim to send one through an
-in-memory capture adapter.
+| Role       | Env var              | Production sender                               | Forwards to                | Used for                                                 |
+| ---------- | -------------------- | ----------------------------------------------- | -------------------------- | -------------------------------------------------------- |
+| `default`  | `MAIL_FROM`          | `Docket <hello@clearthedocket.com>`             | `contact@hypertext.studio` | Verification codes, workspace invitations, digests       |
+| `support`  | `MAIL_SUPPORT_FROM`  | `Docket Support <support@clearthedocket.com>`   | `support@hypertext.studio` | Data exports, account deletion scheduled and canceled    |
+| `security` | `MAIL_SECURITY_FROM` | `Docket Security <security@clearthedocket.com>` | `support@hypertext.studio` | Passkey added, recovery codes, email-change confirmation |
+
+`MAIL_SUPPORT_FROM` and `MAIL_SECURITY_FROM` are optional and fall back to `MAIL_FROM`. All ten
+transactional templates live in `packages/mail/src/templates/` and share one blueprint HTML/text
+layout with safe escaping and a footer inviting direct replies. Preview all templates locally with:
+
+```bash
+pnpm --filter @docket/mail preview
+```
+
+That writes a standalone gallery to `/tmp/docket-mail-preview/index.html` with zero database or
+server dependencies.
+
+Athena's two-way email channel sends separately from `mail.clearthedocket.com` through Resend when
+`ATHENA_MAIL_SEND_API_KEY` is set (`buildAthenaMailerFromEnv` in `@docket/mail`). Setting
+`RESEND_API_KEY` switches all transactional mail from Cloudflare Email Service to Resend instead;
+do not set `RESEND_API_KEY` while `MAIL_FROM` uses `@clearthedocket.com`. Production without
+`MAIL_FROM` cannot send, and asking for a verification code fails; the service must never claim to
+send one through an in-memory capture adapter.
 
 The notification service always writes durable intents, recipient snapshots, delivery rows, web
 inbox rows, preferences, contact points, and inbound-event rows. External delivery adapters light
 up only when their provider env is real-shaped; blank, `mock`, `placeholder`, or `changeme` values
 select capture adapters.
 
-| Channel | Env vars                                                                         | Runtime behavior                                                                                                       |
-| ------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Email   | Production: `MAIL_FROM`, optional `RESEND_API_KEY`; local: `SMTP_*`, `MAIL_FROM` | Production uses Resend when it has a key, otherwise Cloudflare; local uses Mailpit when configured, otherwise capture. |
-| SMS     | `SMS_ENDPOINT`, `SMS_API_KEY`, `SMS_FROM`                                        | All three select the HTTP SMS adapter; otherwise `CaptureSmsSender` is used.                                           |
-| Push    | `PUSH_ENDPOINT`, `PUSH_API_KEY`, `PUSH_APP_ID`                                   | All three select the HTTP push adapter; otherwise `CapturePushSender` is used.                                         |
+| Channel | Env vars                                                                                                                    | Runtime behavior                                                                                          |
+| ------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Email   | Production: `MAIL_FROM`, optional `MAIL_SUPPORT_FROM`, `MAIL_SECURITY_FROM`, `RESEND_API_KEY`; local: `SMTP_*`, `MAIL_FROM` | Production uses Resend when `RESEND_API_KEY` is set, otherwise Cloudflare; local uses Mailpit or capture. |
+| SMS     | `SMS_ENDPOINT`, `SMS_API_KEY`, `SMS_FROM`                                                                                   | All three select the HTTP SMS adapter; otherwise `CaptureSmsSender` is used.                              |
+| Push    | `PUSH_ENDPOINT`, `PUSH_API_KEY`, `PUSH_APP_ID`                                                                              | All three select the HTTP push adapter; otherwise `CapturePushSender` is used.                            |
 
 The generated `API_SECRET_BINDINGS` manifest injects email values collected by the integration
 wizard into Cloud Run. SMS and push are not wizard providers yet; configure their complete variable

@@ -72,4 +72,27 @@ describe('toAppRuntimeEnv', () => {
   it('carries every configured field through onto the runtime env projection', () => {
     expect(toAppRuntimeEnv()).toEqual(FULL_ENV);
   });
+
+  it('omits undefined and empty strings while preserving false booleans and newer env keys', async () => {
+    vi.resetModules();
+    vi.doMock('../../src/env', () => ({
+      env: {
+        APP_MODE: 'production',
+        BILLING_ENABLED: false,
+        NOTION_WEBHOOK_TOKEN: 'notion-token',
+        MAIL_SUPPORT_FROM: 'Docket Support <support@clearthedocket.com>',
+        MAIL_SECURITY_FROM: 'Docket Security <security@clearthedocket.com>',
+        SMTP_HOST: undefined,
+        SMTP_USER: '',
+      },
+    }));
+    const { toAppRuntimeEnv: loadFilteredEnv } = await import('../../src/container-runtime-env');
+    expect(loadFilteredEnv()).toEqual({
+      APP_MODE: 'production',
+      BILLING_ENABLED: false,
+      NOTION_WEBHOOK_TOKEN: 'notion-token',
+      MAIL_SUPPORT_FROM: 'Docket Support <support@clearthedocket.com>',
+      MAIL_SECURITY_FROM: 'Docket Security <security@clearthedocket.com>',
+    });
+  });
 });

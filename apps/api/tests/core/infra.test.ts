@@ -457,7 +457,7 @@ describe('container', () => {
     const container = buildAppContainer({
       APP_MODE: 'production',
       RESEND_API_KEY: 're_test_key',
-      MAIL_FROM: 'Docket <noreply@example.com>',
+      MAIL_FROM: 'Docket <hello@example.com>',
     });
 
     expect(container.mailer).toBe(container.mailer);

@@ -23,6 +23,7 @@ import nodemailer from 'nodemailer';
 
 import type { Mailer, OutboundMessage, SentMessage } from './index';
 import { defaultHttpClient, type HttpClient } from './http';
+import { senderForRole, type MailSenderDirectory, type MailSenderEnv } from './senders';
 
 /** Validated configuration for {@link RealMailer} (sourced from env). */
 export interface RealMailerConfig {
@@ -30,8 +31,10 @@ export interface RealMailerConfig {
   readonly endpoint: string;
   /** Provider API key/token. */
   readonly apiKey: string;
-  /** From address all messages are sent as. */
+  /** From address all messages are sent as when no role-specific sender applies. */
   readonly from: string;
+  /** Optional role-based sender directory (`hello@`, `support@`, `security@`). */
+  readonly senders?: MailSenderDirectory;
 }
 
 /** Resend's stable transactional email send endpoint. */
@@ -65,7 +68,8 @@ export class RealMailer implements Mailer {
    */
   async send(message: OutboundMessage): Promise<SentMessage | undefined> {
     if (isUndeliverableAddress(message.to)) return undefined;
-    const { idempotencyKey, replyTo, ...payload } = message;
+    const { idempotencyKey, replyTo, senderRole, from: messageFrom, ...payload } = message;
+    const from = messageFrom ?? senderForRole(this.config.senders ?? this.config.from, senderRole);
     const res = await this.http(this.config.endpoint, {
       method: 'POST',
       signal: AbortSignal.timeout(15_000),
@@ -75,7 +79,7 @@ export class RealMailer implements Mailer {
         ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
       },
       body: JSON.stringify({
-        from: this.config.from,
+        from,
         ...payload,
         ...(replyTo === undefined ? {} : { reply_to: replyTo }),
       }),
@@ -104,6 +108,8 @@ export interface SmtpMailerConfig {
   readonly secure: boolean;
   /** From address all messages are sent as (`"Name <addr>"` or a bare address). */
   readonly from: string;
+  /** Optional role-based sender directory (`hello@`, `support@`, `security@`). */
+  readonly senders?: MailSenderDirectory;
   /** SMTP auth username; omitted for unauthenticated relays such as Mailpit. */
   readonly user?: string;
   /** SMTP auth password; omitted for unauthenticated relays such as Mailpit. */
@@ -115,7 +121,7 @@ export interface SmtpMailerConfig {
  * (the validated env keeps them lenient); parsing here decides whether a usable config
  * exists and coerces the port/secure fields.
  */
-export interface SmtpEnv {
+export interface SmtpEnv extends MailSenderEnv {
   /** `SMTP_HOST`. */
   readonly SMTP_HOST?: string;
   /** `SMTP_PORT` (string form; defaults to 587 when absent/blank). */
@@ -126,8 +132,6 @@ export interface SmtpEnv {
   readonly SMTP_USER?: string;
   /** `SMTP_PASS` (optional; omit for unauthenticated relays). */
   readonly SMTP_PASS?: string;
-  /** `MAIL_FROM` — the from-address every message is sent as. */
-  readonly MAIL_FROM?: string;
 }
 
 /**
@@ -326,7 +330,8 @@ export class SmtpMailer implements Mailer {
   /** {@inheritDoc Mailer.send} */
   async send(message: OutboundMessage): Promise<SentMessage | undefined> {
     if (isUndeliverableAddress(message.to)) return undefined;
-    const options = toSendMailOptions(this.config.from, message);
+    const defaultFrom = senderForRole(this.config.senders ?? this.config.from, message.senderRole);
+    const options = toSendMailOptions(defaultFrom, message);
     let info: { readonly messageId?: string; readonly rejected?: readonly unknown[] };
     try {
       /* v8 ignore next */

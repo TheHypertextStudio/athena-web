@@ -10,6 +10,8 @@
  * in this package knows what a message *means* or who it belongs to.
  */
 
+import type { MailSenderRole } from './senders';
+
 /** Validated private attachment encoded as base64 bytes. */
 export interface OutboundAttachment {
   filename: string;
@@ -21,6 +23,8 @@ export interface OutboundAttachment {
 export interface OutboundMessage {
   /** Sender override for an authorized channel identity. */
   readonly from?: string;
+  /** Logical sender role used when `from` is omitted (`hello@`, `support@`, `security@`). */
+  readonly senderRole?: MailSenderRole;
   /** Address used for replies. */
   readonly replyTo?: string;
   /** RFC message headers, including thread references. */
@@ -79,7 +83,63 @@ export {
   smtpConfigFromEnv,
   toSendMailOptions,
 } from './smtp';
-export { buildMailerFromEnv } from './transport';
+export { buildAthenaMailerFromEnv, buildMailerFromEnv } from './transport';
+export {
+  assertReplyableSender,
+  isNoReplyAddress,
+  resolveMailSenders,
+  senderForRole,
+} from './senders';
+export type { MailSenderDirectory, MailSenderEnv, MailSenderRole } from './senders';
+export {
+  assertSafeEmailUrl,
+  escapeEmailHtml,
+  formatGreeting,
+  linkSpan,
+  renderEmailDocument,
+  strongSpan,
+  textSpan,
+} from './templates/layout';
+export type {
+  EmailBlock,
+  EmailButtonBlock,
+  EmailCalloutBlock,
+  EmailCodeBlock,
+  EmailDetailRow,
+  EmailDetailsBlock,
+  EmailDigestBlock,
+  EmailDocument,
+  EmailLinkSpan,
+  EmailParagraphBlock,
+  EmailPlainSpan,
+  EmailStrongSpan,
+  EmailTextSegment,
+  RenderedEmail,
+} from './templates/layout';
+export {
+  changeEmailConfirmationEmail,
+  dailyDigestEmail,
+  deletionCanceledEmail,
+  deletionScheduledEmail,
+  exportReadyEmail,
+  passkeyAddedEmail,
+  recoveryCodesRegeneratedEmail,
+  recoveryCodeUsedEmail,
+  verificationCodeEmail,
+  workspaceInvitationEmail,
+} from './templates/catalog';
+export type {
+  ChangeEmailConfirmationEmailParams,
+  DailyDigestEmailParams,
+  DeletionCanceledEmailParams,
+  DeletionScheduledEmailParams,
+  ExportReadyEmailParams,
+  PasskeyAddedEmailParams,
+  RecoveryCodesRegeneratedEmailParams,
+  RecoveryCodeUsedEmailParams,
+  VerificationCodeEmailParams,
+  WorkspaceInvitationEmailParams,
+} from './templates/catalog';
 export { isUndeliverableAddress } from './deliverable';
 export type {
   RealMailerConfig,
@@ -89,7 +149,7 @@ export type {
   SmtpTransport,
   SmtpTransportFactory,
 } from './smtp';
-export type { MailerEnv } from './transport';
+export type { AthenaMailerEnv, MailerEnv } from './transport';
 
 export { htmlToText, mailboxHostOf, mailboxKeyOf, parseAddress, snippetOf } from './inbound';
 export type {

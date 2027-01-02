@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { CLOUDFLARE_MAIL_ENDPOINT, CloudflareMailer } from '../../src/cloudflare';
 import type { HttpClient } from '../../src/http';
 
-const FROM = 'Docket <no-reply@example.com>';
+const FROM = 'Docket <hello@example.com>';
+const SENDERS = {
+  default: FROM,
+  support: 'Docket Support <support@example.com>',
+  security: 'Docket Security <security@example.com>',
+};
 const code = { to: 'new@person.dev', subject: 'Your code', html: '<p>123456</p>', text: '123456' };
 
 /** An HTTP edge that answers `response` and keeps what it was asked to send. */
@@ -22,7 +27,16 @@ describe('CloudflareMailer', () => {
       to: code.to,
     });
     expect(http.mock.calls[0]?.[0]).toBe(CLOUDFLARE_MAIL_ENDPOINT);
-    expect(sent()).toEqual({ ...code, from: { email: 'no-reply@example.com', name: 'Docket' } });
+    expect(sent()).toEqual({ ...code, from: { email: 'hello@example.com', name: 'Docket' } });
+  });
+
+  it('routes messages by senderRole when configured with a sender directory', async () => {
+    const { http, sent } = edge(() => Response.json({ id: 'msg_sec' }));
+    await new CloudflareMailer(SENDERS, http).send({ ...code, senderRole: 'security' });
+    expect(sent()).toEqual({
+      ...code,
+      from: { email: 'security@example.com', name: 'Docket Security' },
+    });
   });
 
   it('carries a reply address, thread headers and attachments in the form Cloudflare takes', async () => {

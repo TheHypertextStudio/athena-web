@@ -332,7 +332,7 @@ export async function ensureCloudSession(target: CloudTarget): Promise<void> {
  * @remarks
  * Provider credentials are single logical values, so surrounding clipboard whitespace is never
  * meaningful. Trimming here prevents an invisible trailing newline from becoming part of an OAuth
- * client id while preserving internal spaces such as `Docket <no-reply@example.com>`.
+ * client id while preserving internal spaces such as `Docket <hello@example.com>`.
  *
  * @param value - Raw operator input.
  * @returns Trimmed non-empty secret string.

@@ -428,7 +428,16 @@ export const opsServer = {
   /** SMTP auth password (omit for unauthenticated relays such as Mailpit). */
   SMTP_PASS: z.string().min(1).optional(),
   /** From-address every transactional email is sent as (`"Name <addr>"` or a bare address). */
+  /**
+   * Default from-address for transactional email (`MAIL_FROM`), e.g.
+   * `"Docket <hello@clearthedocket.com>"`. Must accept human replies; `no-reply@` addresses are
+   * rejected at boot.
+   */
   MAIL_FROM: z.string().min(1).optional(),
+  /** Support from-address for account-lifecycle and data-export mail (`MAIL_SUPPORT_FROM`). */
+  MAIL_SUPPORT_FROM: z.string().min(1).optional(),
+  /** Security from-address for passkey, recovery, and email-change notices (`MAIL_SECURITY_FROM`). */
+  MAIL_SECURITY_FROM: z.string().min(1).optional(),
   /** HTTP SMS provider send endpoint. Absent/placeholder ⇒ the mock SMS sender is used. */
   SMS_ENDPOINT: z.string().min(1).optional(),
   /** HTTP SMS provider API key. */

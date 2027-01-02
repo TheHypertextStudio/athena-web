@@ -19,7 +19,7 @@ afterEach(() => {
 function deployed(key: string | undefined): void {
   Object.assign(env, {
     APP_MODE: 'production',
-    MAIL_FROM: 'Docket <no-reply@clearthedocket.com>',
+    MAIL_FROM: 'Docket <hello@clearthedocket.com>',
     ATHENA_MAIL_SEND_API_KEY: key,
   });
 }

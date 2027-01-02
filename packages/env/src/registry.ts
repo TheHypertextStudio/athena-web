@@ -12,12 +12,13 @@
 import { CORE_VARS } from './registry-vars-core';
 import type { Target } from './registry-types';
 import { INFRA_VARS } from './registry-vars-infra';
+import { MAIL_VARS } from './registry-vars-mail';
 import { SERVICE_VARS } from './registry-vars-services';
 
 export type { Scope, Slice, Target, VarSpec } from './registry-types';
 
 /** The single declaration of every environment variable Docket reads. */
-export const VAR_REGISTRY = [...CORE_VARS, ...SERVICE_VARS, ...INFRA_VARS] as const;
+export const VAR_REGISTRY = [...CORE_VARS, ...SERVICE_VARS, ...INFRA_VARS, ...MAIL_VARS] as const;
 
 /** Look up a single var spec by name. */
 export function findVar(name: string) {

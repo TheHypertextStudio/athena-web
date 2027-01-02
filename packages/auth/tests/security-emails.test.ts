@@ -155,11 +155,11 @@ describe('security email templates', () => {
     expect(named.subject).toBe('A new passkey was added to your Docket account');
     expect(named.text).toContain('Hi Ada,');
     expect(named.text).toContain('Settings → Security');
-    expect(named.html).toContain('Settings &rarr; Security');
+    expect(named.html).toContain('Settings → Security');
 
     const unnamed = passkeyAddedEmail({ name: null });
     expect(unnamed.text).toContain('Hi,');
-    expect(unnamed.html).toContain('<p>Hi,</p>');
+    expect(unnamed.html).toContain('>Hi,</p>');
   });
 
   it('renders recoveryCodeUsedEmail with session revocation and Settings -> Security guidance', () => {
@@ -168,7 +168,7 @@ describe('security email templates', () => {
     expect(notice.text).toContain('Hi Grace,');
     expect(notice.text).toContain('All of your other active sessions have been signed out');
     expect(notice.text).toContain('Settings → Security');
-    expect(notice.html).toContain('Settings &rarr; Security');
+    expect(notice.html).toContain('Settings → Security');
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Database, notificationDelivery } from '@docket/db';
-import type { Mailer } from '@docket/mail';
+import type { Mailer, MailSenderRole } from '@docket/mail';
 
-import type { NotificationContent } from '../../schemas';
+import type { NotificationCategory, NotificationContent } from '../../schemas';
 
 import {
   activeDeliveryContactPoint,
@@ -17,6 +17,10 @@ type NotificationDeliveryRow = typeof notificationDelivery.$inferSelect;
 export interface DeliverEmailNotificationInput {
   /** Delivery row to mark sent/failed. */
   readonly deliveryId: string;
+  /** Notification category used to pick a real sender role (`security@`, `support@`, `hello@`). */
+  readonly category?: NotificationCategory;
+  /** Explicit sender role override. */
+  readonly senderRole?: MailSenderRole;
   /** Subject line from the notification intent. */
   readonly subject: string;
   /** Intent body rendered into email text/html parts. */
@@ -25,6 +29,13 @@ export interface DeliverEmailNotificationInput {
   readonly now: Date;
   /** Optional injected mailer for focused adapter tests. */
   readonly mailer?: Mailer;
+}
+
+/** Map a notification category to its replyable sender identity. */
+export function senderRoleForCategory(category?: NotificationCategory): MailSenderRole {
+  if (category === 'security') return 'security';
+  if (category === 'account') return 'support';
+  return 'default';
 }
 
 /** Sends one email delivery through the Mailer port and records the delivery result. */
@@ -40,6 +51,7 @@ export async function deliverEmailNotification(
   try {
     await mailer.send({
       to: point.value,
+      senderRole: input.senderRole ?? senderRoleForCategory(input.category),
       subject: input.subject,
       ...(input.body.html ? { html: input.body.html } : {}),
       ...(input.body.text ? { text: input.body.text } : {}),

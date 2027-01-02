@@ -57,7 +57,7 @@ import { configureNotificationTransports } from '@docket/notifications/dispatch'
 import type { TaskSynthesizer } from '@docket/work/task-drafting';
 
 import { buildBlobStore } from './container-blob-store';
-import { toAppRuntimeEnv } from './container-runtime-env';
+import { toAppRuntimeEnv, type AppRuntimeEnv } from './container-runtime-env';
 import {
   CapturePhoneVerificationProvider,
   type PhoneVerificationProvider,
@@ -75,78 +75,6 @@ import {
   type PlaceGeocoder,
 } from './services/work-location/place-geocoder';
 import { configureDayBoundaryPort } from './container-day-boundary';
-
-/** Runtime configuration values used to choose local mocks or production services. */
-export interface AppRuntimeEnv {
-  readonly APP_MODE?: 'local' | 'test' | 'staging' | 'production';
-  readonly PHONE_VERIFICATION_ENABLED?: boolean;
-  readonly PHONE_VERIFICATION_CANARY_EMAILS?: string;
-  readonly BILLING_ENABLED?: boolean;
-  readonly BILLING_CANARY_EMAILS?: string;
-  readonly STRIPE_SECRET_KEY?: string;
-  readonly STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID?: string;
-  readonly STRIPE_WEBHOOK_SECRET?: string;
-  readonly STRIPE_PRICE_DOCKET_PRO?: string;
-  readonly DOCKET_PRICE_LOOKUP_DOCKET_PRO?: string;
-  readonly STRIPE_PRICE_DOCKET_TEAMS?: string;
-  readonly DOCKET_PRICE_LOOKUP_DOCKET_TEAMS?: string;
-  /** @deprecated One-release compatibility alias for Docket Pro. */
-  readonly STRIPE_PRICE_TEAM?: string;
-  /** @deprecated One-release compatibility alias for Docket Pro. */
-  readonly DOCKET_PRICE_LOOKUP_TEAM?: string;
-  readonly STRIPE_BILLING_PORTAL_CONFIG_ID?: string;
-  readonly STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT?: string;
-  readonly ANTHROPIC_API_KEY?: string;
-  readonly CLOUDFLARE_AI_GATEWAY_BASE_URL?: string;
-  readonly CLOUDFLARE_AI_GATEWAY_TOKEN?: string;
-  readonly GOOGLE_CLOUD_PROJECT?: string;
-  readonly GOOGLE_CLOUD_LOCATION?: string;
-  readonly ATHENA_MODEL?: string;
-  readonly LINEAR_WEBHOOK_SECRET?: string;
-  readonly NOTION_WEBHOOK_TOKEN?: string;
-  readonly GITHUB_APP_WEBHOOK_SECRET?: string;
-  readonly SLACK_SIGNING_SECRET?: string;
-  readonly RESEND_API_KEY?: string;
-  readonly ATHENA_MAIL_SEND_API_KEY?: string;
-  readonly RESEND_RECEIVING_API_KEY?: string;
-  readonly RESEND_INBOUND_WEBHOOK_SECRET?: string;
-  readonly RESEND_RECEIVING_API_BASE?: string;
-  readonly SMTP_HOST?: string;
-  readonly SMTP_PORT?: string;
-  readonly SMTP_SECURE?: string;
-  readonly SMTP_USER?: string;
-  readonly SMTP_PASS?: string;
-  readonly MAIL_FROM?: string;
-  readonly SMS_ENDPOINT?: string;
-  readonly SMS_API_KEY?: string;
-  readonly SMS_FROM?: string;
-  readonly PUSH_ENDPOINT?: string;
-  readonly PUSH_API_KEY?: string;
-  readonly PUSH_APP_ID?: string;
-  readonly GCS_BLOB_BUCKET?: string;
-  readonly R2_BLOB_BUCKET?: string;
-  readonly R2_ACCOUNT_ID?: string;
-  readonly R2_ACCESS_KEY_ID?: string;
-  readonly R2_SECRET_ACCESS_KEY?: string;
-  readonly WEB_URL?: string;
-  readonly GITHUB_API_BASE?: string;
-  readonly LINEAR_API_BASE?: string;
-  readonly GOOGLE_GMAIL_API_BASE?: string;
-  readonly GOOGLE_CALENDAR_API_BASE?: string;
-  readonly GOOGLE_TASKS_API_BASE?: string;
-  readonly OPENAI_API_KEY?: string;
-  readonly OPENAI_API_BASE?: string;
-  readonly VOICE_REALTIME_MODEL?: string;
-  readonly VOICE_REALTIME_VOICE?: string;
-  readonly TWILIO_ACCOUNT_SID?: string;
-  readonly TWILIO_AUTH_TOKEN?: string;
-  readonly TWILIO_PHONE_NUMBER?: string;
-  readonly TWILIO_VERIFY_API_KEY_SID?: string;
-  readonly TWILIO_VERIFY_API_KEY_SECRET?: string;
-  readonly TWILIO_VERIFY_SERVICE_SID?: string;
-  readonly MAPBOX_ACCESS_TOKEN?: string;
-  readonly DAY_BOUNDARY_MCP_URL?: string;
-}
 
 /** Service dependencies shared by API route handlers and background execution paths. */
 export interface AppContainer {
@@ -220,6 +148,7 @@ export function anthropicConfigFromEnv(runtimeEnv: AppRuntimeEnv): AnthropicClie
 }
 
 export { toAppRuntimeEnv } from './container-runtime-env';
+export type { AppRuntimeEnv } from './container-runtime-env';
 
 /** Build the real Stripe boundary without consulting the public Checkout feature flag. */
 export function buildStripeBillingGateway(runtimeEnv: AppRuntimeEnv): BillingGateway {
@@ -396,6 +325,8 @@ function buildMailer(runtimeEnv: AppRuntimeEnv): Mailer {
     ...(runtimeEnv.SMTP_USER ? { SMTP_USER: runtimeEnv.SMTP_USER } : {}),
     ...(runtimeEnv.SMTP_PASS ? { SMTP_PASS: runtimeEnv.SMTP_PASS } : {}),
     ...(runtimeEnv.MAIL_FROM ? { MAIL_FROM: runtimeEnv.MAIL_FROM } : {}),
+    ...(runtimeEnv.MAIL_SUPPORT_FROM ? { MAIL_SUPPORT_FROM: runtimeEnv.MAIL_SUPPORT_FROM } : {}),
+    ...(runtimeEnv.MAIL_SECURITY_FROM ? { MAIL_SECURITY_FROM: runtimeEnv.MAIL_SECURITY_FROM } : {}),
   });
 }
 

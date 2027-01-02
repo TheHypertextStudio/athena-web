@@ -22,6 +22,7 @@ import { dailyDigest, db, event, hub, user } from '@docket/db';
 import type { ActorRef, DigestStats, EntityRef } from '@docket/db';
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 
+import { dailyDigestEmail } from '@docket/mail';
 import { dispatchSystemUserNotification } from '../services/notifications/system';
 
 /** The default local send time when a Hub enabled digests without choosing one. */
@@ -74,6 +75,14 @@ interface ZonedParts {
   readonly d: number;
   readonly h: number;
   readonly mi: number;
+}
+
+interface DigestEmailDeliveryInput {
+  readonly userId: string;
+  readonly email: string;
+  readonly dateLabel: string;
+  readonly html: string;
+  readonly markdown: string;
 }
 
 /**
@@ -281,6 +290,31 @@ export async function nextDigestAt(now: Date): Promise<Date | null> {
   return times.length > 0 ? new Date(Math.min(...times)) : null;
 }
 
+async function deliverDigestEmail(input: DigestEmailDeliveryInput): Promise<void> {
+  const email = dailyDigestEmail({
+    dateLabel: input.dateLabel,
+    summaryHtml: input.html,
+    summaryMarkdown: input.markdown,
+  });
+
+  const delivery = await dispatchSystemUserNotification(db, {
+    userId: input.userId,
+    email: input.email,
+    category: 'digest',
+    priority: 'normal',
+    channels: ['email'],
+    subject: email.subject,
+    body: {
+      html: email.html,
+      text: email.text,
+    },
+    preferenceMode: 'skip_user_preferences',
+  });
+  if (delivery.status !== 'sent') {
+    throw new Error('digest notification delivery failed');
+  }
+}
+
 /** Generate, send, and persist one user's digest for their local day. Returns the outcome. */
 async function generateForUser(
   candidate: { userId: string; email: string; name: string | null; tz: string; sendAt: string },
@@ -361,24 +395,13 @@ async function generateForUser(
       highlights,
     });
     const html = markdownToHtml(markdown);
-
-    const subject = `Your Docket digest — ${dateLabel}`;
-    const delivery = await dispatchSystemUserNotification(db, {
+    await deliverDigestEmail({
       userId: candidate.userId,
       email: candidate.email,
-      category: 'digest',
-      priority: 'normal',
-      channels: ['email'],
-      subject,
-      body: {
-        html,
-        text: markdown,
-      },
-      preferenceMode: 'skip_user_preferences',
+      dateLabel,
+      html,
+      markdown,
     });
-    if (delivery.status !== 'sent') {
-      throw new Error('digest notification delivery failed');
-    }
 
     await db
       .update(dailyDigest)

@@ -2209,7 +2209,7 @@ describe('buildAuthOptions env-gating', () => {
 describe('index.ts module-level env-driven wiring', () => {
   it('forwards every optional mail env var to buildMailerFromEnv when set', async () => {
     vi.stubEnv('RESEND_API_KEY', 're_test_key');
-    vi.stubEnv('MAIL_FROM', 'Docket <noreply@example.com>');
+    vi.stubEnv('MAIL_FROM', 'Docket <hello@example.com>');
     vi.stubEnv('SMTP_HOST', 'smtp.example.com');
     vi.stubEnv('SMTP_PORT', '587');
     vi.stubEnv('SMTP_SECURE', 'true');
@@ -2237,7 +2237,7 @@ describe('index.ts module-level env-driven wiring', () => {
       expect(capturedEnv).toMatchObject({
         APP_MODE: 'test',
         RESEND_API_KEY: 're_test_key',
-        MAIL_FROM: 'Docket <noreply@example.com>',
+        MAIL_FROM: 'Docket <hello@example.com>',
         SMTP_HOST: 'smtp.example.com',
         SMTP_PORT: '587',
         SMTP_SECURE: 'true',

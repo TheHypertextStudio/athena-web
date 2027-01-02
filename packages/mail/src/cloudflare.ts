@@ -4,6 +4,7 @@ import { defaultHttpClient, type HttpClient } from './http';
 import { parseAddress } from './inbound';
 import type { Mailer, OutboundMessage, SentMessage } from './index';
 import { MailSendError } from './send-error';
+import { senderForRole, type MailSenderDirectory } from './senders';
 
 /**
  * Where the API container posts its mail.
@@ -41,15 +42,15 @@ function acceptedId(result: unknown): string | null {
  * caller that repeats a send whose answer was lost can deliver the message twice.
  */
 export class CloudflareMailer implements Mailer {
-  private readonly from: string;
+  private readonly senders: MailSenderDirectory | string;
   private readonly http: HttpClient;
 
   /**
-   * @param from - The address messages are sent as; its domain must be onboarded for sending.
+   * @param senders - Single sender or role-based directory; every domain must be onboarded for sending.
    * @param http - HTTP transport (defaults to the platform `fetch`).
    */
-  constructor(from: string, http: HttpClient = defaultHttpClient) {
-    this.from = from;
+  constructor(senders: MailSenderDirectory | string, http: HttpClient = defaultHttpClient) {
+    this.senders = senders;
     this.http = http;
   }
 
@@ -61,19 +62,22 @@ export class CloudflareMailer implements Mailer {
    */
   async send(message: OutboundMessage): Promise<SentMessage | undefined> {
     if (isUndeliverableAddress(message.to)) return undefined;
+    const { senderRole, ...wireMessage } = message;
     const res = await this.http(CLOUDFLARE_MAIL_ENDPOINT, {
       method: 'POST',
       signal: AbortSignal.timeout(15_000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: toCloudflareAddress(message.from ?? this.from),
-        to: message.to,
-        subject: message.subject,
-        html: message.html,
-        text: message.text,
-        headers: message.headers,
-        ...(message.replyTo === undefined ? {} : { replyTo: toCloudflareAddress(message.replyTo) }),
-        attachments: message.attachments?.map((file) => ({
+        from: toCloudflareAddress(wireMessage.from ?? senderForRole(this.senders, senderRole)),
+        to: wireMessage.to,
+        subject: wireMessage.subject,
+        html: wireMessage.html,
+        text: wireMessage.text,
+        headers: wireMessage.headers,
+        ...(wireMessage.replyTo === undefined
+          ? {}
+          : { replyTo: toCloudflareAddress(wireMessage.replyTo) }),
+        attachments: wireMessage.attachments?.map((file) => ({
           filename: file.filename,
           content: file.content,
           type: file.content_type,

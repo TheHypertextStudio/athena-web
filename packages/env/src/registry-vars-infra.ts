@@ -172,17 +172,6 @@ export const INFRA_VARS: readonly VarSpec[] = [
     sensitive: true,
   },
   {
-    name: 'MAIL_FROM',
-    slice: 'ops',
-    scope: 'server',
-    targets: ['api'],
-    required: false,
-    zod: opsServer.MAIL_FROM,
-    where:
-      'From-address for transactional email, e.g. "Athena <no-reply@$ATHENA_INBOUND_MAIL_HOST>". ' +
-      'Must be a Docket/Athena-owned mail domain with SPF, DKIM, and DMARC published.',
-  },
-  {
     name: 'SMS_ENDPOINT',
     slice: 'ops',
     scope: 'server',

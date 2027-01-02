@@ -269,7 +269,12 @@ async function deliverChannel(context: ChannelDeliveryContext): Promise<ChannelD
     now,
   };
   if (decision.channel === 'email') {
-    return { delivery: await deliverEmailNotification(db, adapterInput) };
+    return {
+      delivery: await deliverEmailNotification(db, {
+        ...adapterInput,
+        category: intent.category,
+      }),
+    };
   }
   if (decision.channel === 'sms') {
     return { delivery: await deliverSmsNotification(db, adapterInput) };

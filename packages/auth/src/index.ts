@@ -140,6 +140,8 @@ const mailerEnv = {
   ...(env.SMTP_USER ? { SMTP_USER: env.SMTP_USER } : {}),
   ...(env.SMTP_PASS ? { SMTP_PASS: env.SMTP_PASS } : {}),
   ...(env.MAIL_FROM ? { MAIL_FROM: env.MAIL_FROM } : {}),
+  ...(env.MAIL_SUPPORT_FROM ? { MAIL_SUPPORT_FROM: env.MAIL_SUPPORT_FROM } : {}),
+  ...(env.MAIL_SECURITY_FROM ? { MAIL_SECURITY_FROM: env.MAIL_SECURITY_FROM } : {}),
 };
 let resolvedMailer: Mailer | undefined =
   env.APP_MODE !== 'production' || Boolean(env.MAIL_FROM)

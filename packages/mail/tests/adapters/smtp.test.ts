@@ -58,7 +58,7 @@ describe('RealMailer', () => {
       {
         endpoint: RESEND_EMAIL_ENDPOINT,
         apiKey: 're_secret',
-        from: 'Docket <no-reply@example.com>',
+        from: 'Docket <hello@example.com>',
       },
       async (input, init) => {
         requests.push({ input, ...(init ? { init } : {}) });
@@ -79,7 +79,7 @@ describe('RealMailer', () => {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            from: 'Docket <no-reply@example.com>',
+            from: 'Docket <hello@example.com>',
             to: 'person@example.com',
             subject: 'Code',
             text: '123456',
@@ -273,7 +273,7 @@ describe('SmtpMailer', () => {
     host: 'localhost',
     port: 1025,
     secure: false,
-    from: 'Docket <no-reply@service.hypertext.studio>',
+    from: 'Docket <hello@clearthedocket.com>',
   };
 
   it('builds the transport from config via the injected factory once', () => {
@@ -292,7 +292,7 @@ describe('SmtpMailer', () => {
     await mailer.send({ to: 'a@b.com', subject: 'Welcome', html: '<p>hi</p>', text: 'hi' });
     expect(sent).toEqual([
       {
-        from: 'Docket <no-reply@service.hypertext.studio>',
+        from: 'Docket <hello@clearthedocket.com>',
         to: 'a@b.com',
         subject: 'Welcome',
         html: '<p>hi</p>',

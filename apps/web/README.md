@@ -113,9 +113,12 @@ the separately approved cutover.
 ## Automated staging workflow
 
 `Deploy Docket staging` (`.github/workflows/deploy-workers-staging.yml`) runs automatically on
-`workflow_run` after green `CI` on `main` and also accepts `workflow_dispatch`. It migrates the
-non-default Neon `staging` branch (never falling back to production) and deploys all six isolated
-Cloudflare staging Workers: `docket-api-staging`, `docket-athena-runner-staging`,
+`workflow_run` after green `CI` on `main` and also accepts `workflow_dispatch`. It creates a
+schema-only non-default Neon `staging` branch if none exists (never falling back to production),
+migrates it, syncs runtime Worker secrets onto `docket-api-staging` and
+`docket-athena-runner-staging` (using `CLOUDFLARE_STAGING_ARTIFACTS_R2_ACCESS_KEY_ID` and
+`CLOUDFLARE_STAGING_ARTIFACTS_R2_SECRET_ACCESS_KEY` for `docket-artifacts-staging`), and deploys all
+six isolated Cloudflare staging Workers: `docket-api-staging`, `docket-athena-runner-staging`,
 `docket-web-staging`, `docket-admin-staging`, `docket-site-staging`, and `athena-site-staging`.
 
 Public compile values come from the `staging` entry in `hosting/deployments.ts`, including the

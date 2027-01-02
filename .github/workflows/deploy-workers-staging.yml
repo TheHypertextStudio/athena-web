@@ -111,7 +111,7 @@ jobs:
         with:
           filter: '--filter @docket/db...'
 
-      - name: Run Drizzle migrations against Neon staging branch
+      - name: Ensure non-default Neon staging branch exists and run Drizzle migrations
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
@@ -121,44 +121,67 @@ jobs:
           set -euo pipefail
           set +x
           if [[ -n "${NEON_API_KEY:-}" && -n "${NEON_PROJECT_ID:-}" ]]; then
-            branches="$(curl --fail --silent --show-error \
-              -H "Authorization: Bearer $NEON_API_KEY" \
-              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches")"
-            branch_id="$(printf '%s' "$branches" | node --input-type=module -e '
-              import { readFileSync } from "node:fs";
-              const data = JSON.parse(readFileSync(0, "utf8"));
-              const matches = data.branches.filter((b) => b.name === "staging" && !b.default);
-              if (matches.length !== 1) {
-                throw new Error(`Expected exactly one non-default Neon branch named "staging", found ${matches.length}`);
+            DATABASE_URL_UNPOOLED="$(node --input-type=module <<'NODE'
+            const apiKey = process.env.NEON_API_KEY;
+            const projectId = process.env.NEON_PROJECT_ID;
+            const base = `https://console.neon.tech/api/v2/projects/${projectId}`;
+            const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+            async function neon(path, init = {}) {
+              const res = await fetch(`${base}${path}`, { ...init, headers: { ...headers, ...(init.headers ?? {}) } });
+              if (!res.ok) throw new Error(`Neon API ${init.method ?? 'GET'} ${path} failed: HTTP ${res.status}`);
+              return res.json();
+            }
+            const { branches } = await neon('/branches');
+            const matches = branches.filter((b) => b.name === 'staging' && !b.default);
+            if (matches.length > 1) {
+              throw new Error(`Expected at most one non-default Neon branch named "staging", found ${matches.length}`);
+            }
+            let branchId = matches[0]?.id;
+            if (!branchId) {
+              const parent = branches.find((b) => b.default);
+              if (!parent) throw new Error('No default Neon branch found to create schema-only staging branch');
+              const created = await neon('/branches', {
+                method: 'POST',
+                body: JSON.stringify({
+                  branch: { name: 'staging', parent_id: parent.id, init_source: 'schema-only' },
+                  endpoints: [{ type: 'read_write' }],
+                }),
+              });
+              branchId = created.branch?.id;
+              if (!branchId) throw new Error('Neon branch creation returned no branch id');
+              console.error(`Created schema-only Neon staging branch id=${branchId}`);
+            }
+            let uri;
+            let dbName;
+            let roleName;
+            for (let attempt = 1; attempt <= 24; attempt++) {
+              try {
+                const { databases } = await neon(`/branches/${branchId}/databases`);
+                const db = databases[0];
+                if (!db) throw new Error('No database ready on Neon staging branch yet');
+                dbName = db.name;
+                roleName = db.owner_name;
+                const conn = await neon(
+                  `/connection_uri?branch_id=${encodeURIComponent(branchId)}&database_name=${encodeURIComponent(dbName)}&role_name=${encodeURIComponent(roleName)}&pooled=false`,
+                );
+                if (!conn.uri) throw new Error('Connection URI not ready yet');
+                uri = conn.uri;
+                break;
+              } catch (err) {
+                if (attempt === 24) throw err;
+                await new Promise((r) => setTimeout(r, 2500));
               }
-              console.log(matches[0].id);
-            ')"
-            dbs="$(curl --fail --silent --show-error \
-              -H "Authorization: Bearer $NEON_API_KEY" \
-              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/$branch_id/databases")"
-            read -r db_name role_name <<<"$(printf '%s' "$dbs" | node --input-type=module -e '
-              import { readFileSync } from "node:fs";
-              const data = JSON.parse(readFileSync(0, "utf8"));
-              const db = data.databases[0];
-              if (!db) throw new Error("No database found on Neon staging branch");
-              console.log(`${db.name} ${db.owner_name}`);
-            ')"
-            uri_json="$(curl --fail --silent --show-error \
-              -H "Authorization: Bearer $NEON_API_KEY" \
-              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/connection_uri?branch_id=$branch_id&database_name=$db_name&role_name=$role_name&pooled=false")"
-            DATABASE_URL_UNPOOLED="$(printf '%s' "$uri_json" | node --input-type=module -e '
-              import { readFileSync } from "node:fs";
-              const data = JSON.parse(readFileSync(0, "utf8"));
-              if (!data.uri) throw new Error("Missing connection URI from Neon API");
-              console.log(data.uri);
-            ')"
+            }
+            const host = new URL(uri).hostname;
+            console.error(`Migrating Neon staging project=${projectId} branch=${branchId} db=${dbName} role=${roleName} host=${host}`);
+            process.stdout.write(uri);
+            NODE
+            )"
             echo "::add-mask::$DATABASE_URL_UNPOOLED"
             export DATABASE_URL="$DATABASE_URL_UNPOOLED"
             export DATABASE_URL_UNPOOLED
-            db_host="$(node --input-type=module -e 'console.log(new URL(process.env.DATABASE_URL_UNPOOLED).hostname)')"
-            echo "Migrating Neon staging project=$NEON_PROJECT_ID branch=$branch_id db=$db_name role=$role_name host=$db_host"
           else
-            : "${DATABASE_URL:?Configure NEON_API_KEY/NEON_PROJECT_ID with a non-default staging branch or staging DATABASE_URL secret first.}"
+            : "${DATABASE_URL:?Configure NEON_API_KEY/NEON_PROJECT_ID or staging DATABASE_URL secret first.}"
           fi
           pnpm --filter @docket/db db:migrate
 
@@ -195,6 +218,74 @@ jobs:
           set -euo pipefail
           : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_STAGING_API_TOKEN first.}"
           pnpm exec cf deploy --mode staging --provision=false
+
+      - name: Sync staging API Worker runtime secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          STAGING_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_STAGING_ARTIFACTS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_STAGING_ARTIFACTS_R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          set +x
+          node --input-type=module <<'NODE'
+          const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const cfToken = process.env.CLOUDFLARE_API_TOKEN;
+          const worker = 'docket-api-staging';
+          if (!cfToken) throw new Error('Missing CLOUDFLARE_STAGING_API_TOKEN');
+          let databaseUrl = process.env.STAGING_DATABASE_URL;
+          if (process.env.NEON_API_KEY && process.env.NEON_PROJECT_ID) {
+            const base = `https://console.neon.tech/api/v2/projects/${process.env.NEON_PROJECT_ID}`;
+            const neonHeaders = { Authorization: `Bearer ${process.env.NEON_API_KEY}` };
+            const bRes = await fetch(`${base}/branches`, { headers: neonHeaders });
+            if (!bRes.ok) throw new Error(`Neon branches failed: HTTP ${bRes.status}`);
+            const { branches } = await bRes.json();
+            const matches = branches.filter((b) => b.name === 'staging' && !b.default);
+            if (matches.length !== 1) throw new Error(`Expected 1 non-default staging branch, found ${matches.length}`);
+            const branchId = matches[0].id;
+            const dRes = await fetch(`${base}/branches/${branchId}/databases`, { headers: neonHeaders });
+            if (!dRes.ok) throw new Error(`Neon databases failed: HTTP ${dRes.status}`);
+            const { databases } = await dRes.json();
+            const db = databases[0];
+            if (!db) throw new Error('No database found on Neon staging branch');
+            const uRes = await fetch(
+              `${base}/connection_uri?branch_id=${encodeURIComponent(branchId)}&database_name=${encodeURIComponent(db.name)}&role_name=${encodeURIComponent(db.owner_name)}&pooled=true`,
+              { headers: neonHeaders },
+            );
+            if (!uRes.ok) throw new Error(`Neon connection_uri failed: HTTP ${uRes.status}`);
+            const conn = await uRes.json();
+            databaseUrl = conn.uri;
+          }
+          const secrets = {
+            DATABASE_URL: databaseUrl,
+            BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+            CREDENTIALS_ENCRYPTION_KEY: process.env.CREDENTIALS_ENCRYPTION_KEY,
+            CRON_SECRET: process.env.CRON_SECRET,
+            R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+            R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+          };
+          for (const [name, text] of Object.entries(secrets)) {
+            if (!text) throw new Error(`Missing staging secret input: ${name}`);
+            const res = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${worker}/secrets`,
+              {
+                method: 'PUT',
+                headers: {
+                  Authorization: `Bearer ${cfToken}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ name, text, type: 'secret_text' }),
+              },
+            );
+            if (!res.ok) throw new Error(`Failed setting ${name} on ${worker}: HTTP ${res.status}`);
+            console.log(`Synced ${name} on ${worker}: HTTP ${res.status}`);
+          }
+          NODE
 
       - name: Verify live staging API health and revision
         env:
@@ -249,6 +340,41 @@ jobs:
           set -euo pipefail
           : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_STAGING_API_TOKEN first.}"
           pnpm exec cf deploy --mode staging
+
+      - name: Sync staging runner Worker runtime secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          set +x
+          node --input-type=module <<'NODE'
+          const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const cfToken = process.env.CLOUDFLARE_API_TOKEN;
+          const worker = 'docket-athena-runner-staging';
+          if (!cfToken) throw new Error('Missing CLOUDFLARE_STAGING_API_TOKEN');
+          const secrets = {
+            CRON_SECRET: process.env.CRON_SECRET,
+            DOCKET_API_URL: 'https://api-staging.clearthedocket.com',
+            DOCKET_CRON_MODE: 'off',
+          };
+          for (const [name, text] of Object.entries(secrets)) {
+            if (!text) throw new Error(`Missing staging secret input: ${name}`);
+            const res = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${worker}/secrets`,
+              {
+                method: 'PUT',
+                headers: {
+                  Authorization: `Bearer ${cfToken}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ name, text, type: 'secret_text' }),
+              },
+            );
+            if (!res.ok) throw new Error(`Failed setting ${name} on ${worker}: HTTP ${res.status}`);
+            console.log(`Synced ${name} on ${worker}: HTTP ${res.status}`);
+          }
+          NODE
 
       - name: Verify live staging runner health and revision
         env:

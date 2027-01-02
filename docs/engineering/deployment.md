@@ -68,9 +68,11 @@ workflow `docket-athena-execution-staging`. Set `ATHENA_ASYNC_RUNNER_ENABLED=fal
 directional HMAC secrets exist on staging API and runner.
 
 `Deploy Docket staging` (`.github/workflows/deploy-workers-staging.yml`) runs automatically on
-`workflow_run` after green `CI` on `main` and also supports manual `workflow_dispatch`. It migrates
-strictly the non-default Neon `staging` branch (never falling back to the default/production branch)
-and deploys all six staging Workers with `CLOUDFLARE_STAGING_API_TOKEN`.
+`workflow_run` after green `CI` on `main` and also supports manual `workflow_dispatch`. It ensures
+a non-default schema-only Neon branch named `staging` exists (never falling back to the
+default/production branch), migrates it, syncs the staging runtime Worker secrets (using
+`CLOUDFLARE_STAGING_ARTIFACTS_R2_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` for
+`docket-artifacts-staging`), and deploys all six staging Workers with `CLOUDFLARE_STAGING_API_TOKEN`.
 
 Production releases stay manual. `.github/workflows/ci.yml` no longer deploys marketing sites on
 push; `.github/workflows/deploy-cloudflare.yml` promotes the complete production stack (`api`,

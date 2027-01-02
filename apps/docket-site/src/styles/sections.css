@@ -317,40 +317,83 @@
   margin-top: 24px;
 }
 
-/* Comparison / Surfaces / Athena companion chapter */
-.surfaces-chapter > .wrap,
+/* Contrast ledger (#why) and unified device strip (#surfaces) */
 .contrast-chapter > .wrap {
+  display: grid;
+  grid-template-columns: round(down, calc((var(--content) - 48px) * 0.4), 24px) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+}
+
+.contrast-chapter .chapter-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.contrast-chapter .chapter-heading > p {
+  margin-top: 0;
+}
+
+.contrast-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-right: 24px;
+}
+
+.contrast-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 24px;
+  min-width: 0;
+  box-shadow: inset 0 -1px var(--grid-rail);
+}
+
+.contrast-item:first-child {
+  box-shadow:
+    inset 0 1px var(--grid-rail),
+    inset 0 -1px var(--grid-rail);
+}
+
+.contrast-item h3 {
+  font-size: 24px;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.contrast-item p {
+  color: var(--muted);
+}
+
+.surfaces-chapter > .wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 48px;
 }
 
-.surfaces-chapter .chapter-heading,
-.contrast-chapter .chapter-heading {
+.surfaces-chapter .chapter-heading {
   display: grid;
   grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
   gap: 24px 48px;
   align-items: start;
 }
 
-.surfaces-chapter .chapter-heading > p,
-.contrast-chapter .chapter-heading > p {
+.surfaces-chapter .chapter-heading > p {
   margin-top: 0;
   max-width: round(down, 54ch, 24px);
 }
 
-.surface-grid {
-  --grid-3-col: round(down, calc((var(--content) - 48px) / 3), 24px);
+.surface-strip {
   position: relative;
   display: grid;
-  grid-template-columns: var(--grid-3-col) var(--grid-3-col) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: auto 1fr auto;
-  gap: 24px;
-  align-items: stretch;
+  background: var(--sheet);
+  box-shadow: var(--shadow-card-rest);
 }
 
-.surface-card {
-  position: relative;
+.surface-cell {
   display: grid;
   grid-row: span 3;
   grid-template-columns: minmax(0, 1fr);
@@ -358,40 +401,31 @@
   gap: 24px;
   padding: 24px;
   min-width: 0;
-  background: var(--sheet);
-  box-shadow: var(--shadow-card-rest);
-  transition:
-    box-shadow var(--dur-base) var(--ease-out),
-    transform var(--dur-base) var(--ease-spring);
 }
 
-.surface-card:hover,
-.surface-card:focus-within {
-  transform: translateY(-2px) scale(1.012);
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    var(--shadow-card-hover);
+.surface-cell + .surface-cell {
+  box-shadow: inset 1px 0 0 var(--grid-rail);
 }
 
-.surface-card .card-icon,
+.surface-cell .card-icon,
 .pricing-option .card-icon {
   transition: transform var(--dur-base) var(--ease-spring);
 }
 
-.surface-card:hover .card-icon,
-.surface-card:focus-within .card-icon,
+.surface-cell:hover .card-icon,
+.surface-cell:focus-within .card-icon,
 .pricing-option:hover .card-icon,
 .pricing-option:focus-within .card-icon {
   transform: scale(1.12);
 }
 
-.surface-card h3 {
+.surface-cell h3 {
   font-size: 24px;
   line-height: 24px;
   color: var(--ink);
 }
 
-.surface-card p {
+.surface-cell p {
   color: var(--muted);
 }
 
@@ -769,14 +803,24 @@
   .product-chapter .chapter-heading > p {
     max-width: round(down, 56ch, 24px);
   }
-  .surface-grid,
+  .surface-strip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .surface-cell {
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .surface-cell + .surface-cell {
+    box-shadow: inset 0 1px 0 var(--grid-rail);
+  }
   .pricing-options,
   .pricing-options-full {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
     gap: 24px;
   }
-  .surface-card,
   .pricing-option,
   .pricing-options-full .pricing-option {
     grid-row: auto;
@@ -795,10 +839,16 @@
   .athena-briefing {
     margin-top: 48px;
   }
+  .contrast-chapter > .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  .contrast-list {
+    padding-inline: 24px;
+  }
   .portfolio-chapter .chapter-heading,
   .pricing-section .chapter-heading,
   .surfaces-chapter .chapter-heading,
-  .contrast-chapter .chapter-heading,
   .pricing-contrast {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -817,6 +867,7 @@
 @media (max-width: 820px) {
   .outcome-hero,
   .chapter-heading,
+  .contrast-list,
   .product-reading-note,
   .entry-expectation {
     padding-inline: 0;
@@ -906,8 +957,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-stage-window,
-  .surface-card,
-  .surface-card .card-icon,
+  .surface-cell .card-icon,
   .pricing-option,
   .pricing-option .card-icon,
   .pricing-contrast,
@@ -917,10 +967,8 @@
     transition: none;
   }
   .hero-stage-frame:hover .hero-stage-window,
-  .surface-card:hover,
-  .surface-card:focus-within,
-  .surface-card:hover .card-icon,
-  .surface-card:focus-within .card-icon,
+  .surface-cell:hover .card-icon,
+  .surface-cell:focus-within .card-icon,
   .pricing-option:hover,
   .pricing-option:focus-within,
   .pricing-option:hover .card-icon,

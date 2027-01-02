@@ -50,6 +50,7 @@ html {
 
 body {
   position: relative;
+  isolation: isolate;
   overflow-x: clip;
   margin: 0;
   background-color: var(--page);
@@ -90,28 +91,34 @@ body::before {
 .app-capture::before,
 .wrap > .subpage-card::before,
 .solution-callout::before {
-  --ext-x: var(--drawing-origin);
+  --ext-left: var(--drawing-origin);
+  --ext-right: var(--drawing-origin);
   --ext-y: 0px;
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-x));
+  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-right)) calc(-1 * var(--ext-y))
+    calc(-1 * var(--ext-left));
   z-index: var(--z-behind);
   pointer-events: none;
   background:
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
     linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom calc(var(--ext-y) - 1px) /
       100% 1px no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100% no-repeat,
-    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
-      100% no-repeat;
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-left) top 0 / 1px 100%
+      no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-right) - 1px) top 0 /
+      1px 100% no-repeat;
 }
 
+.plan-capture::before,
 .feature-split .subpage-card-muted::before {
-  --ext-x: 0px;
+  --ext-left: 0px;
+  --ext-right: var(--drawing-origin);
 }
 
-.app-capture::before {
-  --ext-y: 24px;
+.task-capture::before {
+  --ext-left: var(--drawing-origin);
+  --ext-right: 0px;
 }
 
 .pricing-options::before,
@@ -534,6 +541,12 @@ button {
 }
 
 @media (max-width: 1100px) {
+  .plan-capture::before,
+  .task-capture::before,
+  .feature-split .subpage-card-muted::before {
+    --ext-left: var(--drawing-origin);
+    --ext-right: var(--drawing-origin);
+  }
   .pricing-options::before,
   .surface-grid::before,
   .subpage-grid-3::before,

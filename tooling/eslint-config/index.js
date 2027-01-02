@@ -231,11 +231,22 @@ const fetchInEffectRules = [
   },
 ];
 
+/** A hand-drawn switch drifts in size from the shared one, which is how two sizes once sat side by side. */
+const NO_HAND_BUILT_SWITCH = {
+  selector: "JSXAttribute[name.name='role'] > Literal[value='switch']",
+  message: 'Use `Switch` from @docket/ui/primitives. Docket has one switch in one size.',
+};
+
 export const dataLayerConfig = [
   {
     files: DATA_LAYER_SURFACES,
     rules: {
-      'no-restricted-syntax': ['error', NO_NESTED_INLINE_OBJECT_TYPE, ...fetchInEffectRules],
+      'no-restricted-syntax': [
+        'error',
+        NO_NESTED_INLINE_OBJECT_TYPE,
+        NO_HAND_BUILT_SWITCH,
+        ...fetchInEffectRules,
+      ],
     },
   },
 ];

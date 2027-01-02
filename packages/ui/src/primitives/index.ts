@@ -220,6 +220,7 @@ export { Skeleton, SkeletonChip, SkeletonGlyph, SkeletonText } from './skeleton'
 export type { SkeletonTextProps, SkeletonTextScale } from './skeleton';
 export { StepTracker, type StepTrackerProps } from './step-tracker';
 export { Switch, type SwitchProps } from './switch';
+export { TagInput, type TagInputProps } from './tag-input';
 export {
   Tab,
   TabList,

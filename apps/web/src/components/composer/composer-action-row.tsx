@@ -1,7 +1,6 @@
 'use client';
 
-import { Button } from '@docket/ui/primitives';
-import { cn } from '@docket/ui/lib/utils';
+import { Button, Switch } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import { ComposerClosePrompt, type ComposerClosePromptProps } from './composer-close-prompt';
@@ -38,41 +37,28 @@ export function ComposerActionRow({
       {drafts ? (
         <ComposerDraftsChip drafts={drafts} noun={draftNoun} disabled={editDisabled} />
       ) : null}
-      {continuation ? (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={continuation.checked}
-          disabled={editDisabled}
-          onClick={() => {
-            continuation.onCheckedChange(!continuation.checked);
-          }}
-          className="text-on-surface-variant hover:bg-surface-container-high text-label-large touch-target mr-auto inline-flex h-8 items-center gap-2 rounded-md px-2 whitespace-nowrap disabled:opacity-50"
+      {/* "Create more" changes what the Create button does next, so the two sit together. */}
+      <div className="ml-auto flex items-center gap-4">
+        {continuation ? (
+          <label className="text-on-surface-variant text-label-large inline-flex items-center gap-2 whitespace-nowrap">
+            <Switch
+              checked={continuation.checked}
+              disabled={editDisabled}
+              onCheckedChange={continuation.onCheckedChange}
+            />
+            Create more
+          </label>
+        ) : null}
+        <Button
+          type="submit"
+          form={formId}
+          disabled={creating || !canSubmit}
+          aria-busy={creating}
+          className="disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-100"
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'bg-outline-variant inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors',
-              continuation.checked && 'bg-primary justify-end',
-            )}
-          >
-            <span className="bg-surface h-3 w-3 rounded-full" />
-          </span>
-          Create more
-        </button>
-      ) : null}
-      <Button
-        type="submit"
-        form={formId}
-        disabled={creating || !canSubmit}
-        aria-busy={creating}
-        className={cn(
-          'disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-100',
-          !continuation && 'ml-auto',
-        )}
-      >
-        {creating ? 'Creating…' : submitLabel}
-      </Button>
+          {creating ? 'Creating…' : submitLabel}
+        </Button>
+      </div>
     </div>
   );
 }

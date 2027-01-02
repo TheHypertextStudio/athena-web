@@ -6,7 +6,7 @@ import {
   type EstimationScale,
   type WorkspaceSettingsOut,
 } from '../../../../../../lib/contracts/organization';
-import { Field, Select, Skeleton } from '@docket/ui/primitives';
+import { Field, Select, Skeleton, Switch } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryLoadFailure } from '@/components/feedback';
 import { useTypedRoute } from '@/lib/app-location';
@@ -202,11 +202,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             ))}
           </fieldset>
 
-          <SettingRowStatus
-            pending={saveDepth.isPending}
-            saved={saveDepth.isSuccess}
-            idleLabel={`Current maximum: ${settingsQ.data.initiativeMaxDepth}`}
-          />
+          <SettingRowStatus pending={saveDepth.isPending} saved={saveDepth.isSuccess} />
 
           <div>
             <h3 id="parent-completion" className="text-on-surface text-title-small">
@@ -218,36 +214,21 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             </p>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autoCompleteParents}
+          <Switch
             aria-label="Complete parent tasks automatically"
+            checked={autoCompleteParents}
             disabled={permissionLoading || !canManage || saveParentCompletion.isPending}
-            onClick={() => {
-              const next = !autoCompleteParents;
+            onCheckedChange={(next) => {
               setAutoCompleteParents(next);
               if (next !== settingsQ.data.autoCompleteParentTasks) {
                 saveParentCompletion.mutate(next);
               }
             }}
-            className="text-on-surface hover:bg-surface-container-high text-body-medium focus-visible:ring-ring inline-flex w-fit items-center gap-2 rounded-md px-2 py-1.5 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <span
-              aria-hidden="true"
-              className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                autoCompleteParents ? 'bg-primary justify-end' : 'bg-outline-variant'
-              }`}
-            >
-              <span className="bg-surface h-3 w-3 rounded-full" />
-            </span>
-            {autoCompleteParents ? 'On' : 'Off'}
-          </button>
+          />
 
           <SettingRowStatus
             pending={saveParentCompletion.isPending}
             saved={saveParentCompletion.isSuccess}
-            idleLabel={autoCompleteParents ? 'On' : 'Off'}
           />
 
           <AgentPickupSetting orgId={orgId} value={settingsQ.data.agentPickup} />
@@ -299,11 +280,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             })}
           </fieldset>
 
-          <SettingRowStatus
-            pending={saveScale.isPending}
-            saved={saveScale.isSuccess}
-            idleLabel={`Current scale: ${ESTIMATION_SCALE_LABEL[settingsQ.data.estimationScale]}`}
-          />
+          <SettingRowStatus pending={saveScale.isPending} saved={saveScale.isSuccess} />
 
           <div>
             <h3 id="fiscal-calendar" className="text-on-surface text-title-small">
@@ -336,11 +313,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             </Select>
           </Field>
 
-          <SettingRowStatus
-            pending={saveFiscalMonth.isPending}
-            saved={saveFiscalMonth.isSuccess}
-            idleLabel={`Current start: ${MONTH_NAMES[settingsQ.data.fiscalYearStartMonth] ?? 'January'}`}
-          />
+          <SettingRowStatus pending={saveFiscalMonth.isPending} saved={saveFiscalMonth.isSuccess} />
         </section>
       )}
     </SettingsSectionPage>

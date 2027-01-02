@@ -1053,7 +1053,7 @@ naming it.
 
 What survives is `BORDER_EARNED_FILES`, an exemption rather than a scope — the rule reads those
 files and finds a border it agrees with. Each is one of §8's three cases: `field.tsx` is the
-editable affordance; `switch.tsx` draws the control itself; `chip.tsx` and `badge.tsx` are MD3's
+editable affordance; `chip.tsx` and `badge.tsx` are MD3's
 outlined variants, where the line _is_ the variant; and
 `AppShell.tsx`'s skip link is `page` tone landing over content of the same tone, so the ramp
 separates nothing and only a line can. Adding a file there means arguing it into one of those

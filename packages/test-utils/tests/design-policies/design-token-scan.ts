@@ -115,9 +115,6 @@ export const RULE_ROOTS: Partial<Record<DesignTokenRule, readonly string[]>> = {
  *
  * - **A field's editable affordance.** `field.tsx` — the outline is what says "type here", and
  *   `Input`, `Textarea` and `Select` all resolve through it.
- * - **A control's own outline.** `switch.tsx` draws a track; without the border there is no
- *   control, only a fill that appears when on. `checkbox.tsx` left this list when its unchecked box
- *   became a tonal fill that clears 3:1 on its own.
  * - **MD3's outlined variants**, where the line *is* the variant: `chip.tsx` (`outline-width 1dp`
  *   unselected, per the chip spec) and `badge.tsx`, whose `outline` variant has no fill and would
  *   otherwise be bare text. `button.tsx` left this list with its Outlined variant: a button is
@@ -156,7 +153,6 @@ export const BORDER_EARNED_FILES: readonly string[] = [
   'packages/ui/src/primitives/card.tsx',
   'packages/ui/src/primitives/chip.tsx',
   'packages/ui/src/primitives/field.tsx',
-  'packages/ui/src/primitives/switch.tsx',
 ];
 
 /** One flagged value, located precisely enough to fix without searching. */

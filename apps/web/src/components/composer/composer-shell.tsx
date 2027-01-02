@@ -57,6 +57,7 @@ import { FreeformTextEditor } from '@/components/editor/freeform-text';
 import {
   ComposerBodyRegion,
   ComposerIdentityHeader,
+  type ComposerIdentityDetail,
   PropertyStrip,
 } from './composer-shell-regions';
 import { ComposerActionRow } from './composer-action-row';
@@ -134,7 +135,7 @@ export interface ComposerShellProps {
    */
   leadingFields?: ReactNode | undefined;
   /** An identifying field that belongs with the title, such as a team's key. */
-  titleDetail?: ReactNode | undefined;
+  identityDetail?: ComposerIdentityDetail | undefined;
   /** Supplemental draft sections that use the body without reducing the description's height. */
   supplementalSections?: readonly ComposerSupplementalSection[] | undefined;
   /** The current title text. */
@@ -257,7 +258,7 @@ export function ComposerShell({
   propertyLayout = 'compact',
   continuation,
   leadingFields,
-  titleDetail,
+  identityDetail,
   supplementalSections = [],
   title,
   onTitleChange,
@@ -424,7 +425,7 @@ export function ComposerShell({
               legacyContextVisible={legacyContextVisible}
               bodyPlaceholder={bodyPlaceholder}
               leadingFields={leadingFields}
-              titleDetail={titleDetail}
+              identityDetail={identityDetail}
               editDisabled={editDisabled}
               title={title}
               onTitleChange={onTitleChange}
@@ -464,7 +465,7 @@ export function ComposerShell({
              *  interleave them with its own text. */}
             <DialogFooter
               inset="responsive"
-              className="flex-col gap-3 sm:flex-col sm:items-stretch sm:justify-start"
+              className="flex-col items-stretch gap-3 sm:flex-col sm:justify-start"
             >
               {!confirmingDiscard && propertyLayout === 'compact' ? (
                 <PropertyStrip ariaLabel={propertyAriaLabel}>{children}</PropertyStrip>

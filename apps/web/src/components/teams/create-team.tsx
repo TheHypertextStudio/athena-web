@@ -41,7 +41,7 @@ import { WorkspacePicker } from '@/components/create-object/workspace-picker';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { queryKeys } from '@/lib/query';
 
-import { teamGuidanceSection, TeamKeyField, TeamTriageProperty } from './team-composer-fields';
+import { teamGuidanceSection, TeamTriageProperty, useTeamKeyDetail } from './team-composer-fields';
 import { teamNamePatch } from './team-draft-codec';
 import { useTeamDraftPersistence } from './use-team-draft-persistence';
 import { useTeamSubmission } from './use-team-submission';
@@ -165,6 +165,16 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
     globalCreation,
   });
 
+  const keyDetail = useTeamKeyDetail({
+    value: draft.key,
+    teamNoun,
+    disabled: creating,
+    error: keyError,
+    onChange: (key) => {
+      updateDraft(() => ({ keyDirty: true, key }));
+    },
+  });
+
   return (
     <ComposerShell
       open={open}
@@ -185,17 +195,7 @@ export const CreateTeamDialog = withComposerReset(function CreateTeamComposer({
         },
       }}
       title={draft.name}
-      titleDetail={
-        <TeamKeyField
-          value={draft.key}
-          teamNoun={teamNoun}
-          disabled={creating}
-          error={keyError}
-          onChange={(key) => {
-            updateDraft(() => ({ keyDirty: true, key }));
-          }}
-        />
-      }
+      identityDetail={keyDetail}
       onTitleChange={onNameChange}
       titleInputRef={continuation.titleInputRef}
       titlePlaceholder={`${teamNoun} name`}

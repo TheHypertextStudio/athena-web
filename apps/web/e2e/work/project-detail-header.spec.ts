@@ -215,7 +215,7 @@ test('long project names and unset essential fields remain usable on a phone', a
   await expect(page.getByRole('region', { name: 'Description', exact: true })).toBeVisible();
   await expect(
     page.getByRole('textbox', { name: 'Description', exact: true }).locator('.is-editor-empty'),
-  ).toHaveAttribute('data-placeholder', 'Describe this work and the reason for the work…');
+  ).toHaveAttribute('data-placeholder', 'Describe the work and the purpose…');
   const emptyBox = await page
     .getByRole('region', { name: 'Description', exact: true })
     .locator('.entity-document')

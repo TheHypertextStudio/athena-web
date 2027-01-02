@@ -88,7 +88,8 @@ describe('composer body editor parity', () => {
     const editor = screen.getByRole('textbox', { name: 'Add a description' });
     const dialogBody = editor.closest('[data-overlay-scroll-owner]');
     const create = screen.getByRole('button', { name: 'Create initiative' });
-    const actionRow = create.parentElement;
+    // "Create more" and Create share one group at the end of the action row.
+    const actionRow = create.parentElement?.parentElement;
     const footer = actionRow?.parentElement;
     const expand = screen.getByRole('button', { name: 'Expand editor' });
     const createMore = screen.getByRole('switch', { name: 'Create more' });
@@ -120,7 +121,7 @@ describe('composer body editor parity', () => {
       'sm:px-6',
       'sm:py-4',
       'sm:flex-col',
-      'sm:items-stretch',
+      'items-stretch',
       'sm:justify-start',
     );
     expect(create).toHaveClass(
@@ -129,7 +130,9 @@ describe('composer body editor parity', () => {
       'disabled:opacity-100',
     );
     expect(expand).toHaveClass('hidden', 'h-7', 'w-7', 'sm:inline-flex', 'touch-target');
-    expect(createMore).toHaveClass('touch-target');
+    // The switch draws 16px tall and takes a 44px tap area on touch.
+    expect(createMore).toHaveClass('h-4', 'coarse:after:-inset-y-3.5');
+    expect(createMore.closest('label')?.parentElement).toBe(create.parentElement);
     expect(expand.querySelector('[data-testid="FullscreenOutlinedIcon"]')).not.toBeNull();
     expect(screen.queryByRole('tablist', { name: 'Composer sections' })).toBeNull();
 

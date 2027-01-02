@@ -71,6 +71,13 @@ const BUTTON_COLOR: Readonly<Record<ButtonVariant, string>> = {
   'ghost-destructive': 'text-error hover:text-error focus:text-error hover:bg-error/10',
 };
 
+/** Variants that paint a fill at rest; the open-menu look darkens these. See components.css. */
+const BUTTON_FILL: Readonly<Partial<Record<ButtonVariant, 'solid' | 'tonal'>>> = {
+  default: 'solid',
+  secondary: 'tonal',
+  destructive: 'solid',
+};
+
 /**
  * The button's pre-scale size vocabulary, retained so existing callsites keep their exact pixel
  * height while screens migrate to `controlSize`.
@@ -84,13 +91,6 @@ const BUTTON_COLOR: Readonly<Record<ButtonVariant, string>> = {
  *
  * Delete this axis (and {@link LEGACY_BUTTON_SIZE}) once no callsite passes `size`.
  */
-/** Variants that paint a fill at rest; the open-menu look darkens these. See components.css. */
-const BUTTON_FILL: Readonly<Partial<Record<ButtonVariant, 'solid' | 'tonal'>>> = {
-  default: 'solid',
-  secondary: 'tonal',
-  destructive: 'solid',
-};
-
 export type LegacyButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
 /** Legacy size name → control step. Chosen so every existing callsite renders unchanged. */

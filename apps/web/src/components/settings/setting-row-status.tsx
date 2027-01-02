@@ -5,7 +5,8 @@
  *
  * @remarks
  * One implementation for every autosaving settings surface. A save that fails leaves `saved` false,
- * so the line goes quiet; the mutation presents the failure itself as a notice.
+ * so the line goes quiet; the mutation presents the failure itself as a notice. The control shows the
+ * current value, so the line never repeats it.
  */
 import { type JSX } from 'react';
 
@@ -15,23 +16,13 @@ export interface SettingRowStatusProps {
   readonly pending: boolean;
   /** Whether the mutation's most recent run succeeded. */
   readonly saved: boolean;
-  /**
-   * What to show once settled with no unsaved change in flight (e.g. "Current maximum: 2").
-   *
-   * @remarks
-   * Omit for a plain field that has nothing worth restating when idle (the common case — most
-   * rows just go quiet). Fields whose current value isn't otherwise visible in the control itself
-   * (a segmented picker with no persistent label, say) can use this to keep saying what's
-   * currently saved even between edits.
-   */
-  readonly idleLabel?: string;
 }
 
 /** The line's text for the field's current save state. */
-function statusText({ pending, saved, idleLabel }: SettingRowStatusProps): string {
+function statusText({ pending, saved }: SettingRowStatusProps): string {
   if (pending) return 'Saving…';
   if (saved) return 'Saved';
-  return idleLabel ?? '';
+  return '';
 }
 
 /** Inline "Saving… / Saved" affordance shared by every autosaving settings field. */
